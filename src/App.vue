@@ -1,46 +1,67 @@
 <template>
   <div class="site-root">
+    <div v-if="!activeArticle" class="home-scroll-bar" aria-hidden="true">
+      <div class="home-scroll-fill" :style="{ width: `${scrollProgress}%` }"></div>
+    </div>
+
     <LiquidOrbCanvas :theme="theme" :material-mode="materialMode" />
     <div class="ambient-grid" aria-hidden="true"></div>
 
     <Navbar
       :profile="siteContent.profile"
       :theme="theme"
+      :active-section="activeSection"
+      :scrolled="isScrolled"
       @toggle-theme="toggleTheme"
       @navigate="handleNavigateSection"
     />
 
-    <main v-if="activeArticle">
-      <ArticleDetailPage
-        :article="activeArticle"
-        :all-articles="siteContent.articles"
-        @back="handleBackToBlog"
-        @select-article="openArticle"
-        @navigate-section="handleNavigateSection"
-      />
-    </main>
+    <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
+      <main v-if="activeArticle" key="article">
+        <ArticleDetailPage
+          :article="activeArticle"
+          :all-articles="siteContent.articles"
+          @back="handleBackToBlog"
+          @select-article="openArticle"
+          @navigate-section="handleNavigateSection"
+        />
+      </main>
 
-    <main v-else>
-      <HeroSection
-        :profile="siteContent.profile"
-        v-model:material-mode="materialMode"
-      />
-      <ServicesShowcaseSection :services="siteContent.services" />
-      <BlogSection
-        :articles="siteContent.articles"
-        @open-article="openArticle"
-      />
-      <LabSection
-        :lab-items="siteContent.labItems"
-        :work-highlights="siteContent.workHighlights"
-      />
-      <ContactSection
-        :contact="siteContent.contact"
-        :email="siteContent.profile.email"
-      />
-    </main>
+      <main v-else key="home">
+        <HeroSection
+          :profile="siteContent.profile"
+          v-model:material-mode="materialMode"
+        />
+        <ServicesShowcaseSection :services="siteContent.services" />
+        <BlogSection
+          :articles="siteContent.articles"
+          @open-article="openArticle"
+        />
+        <LabSection
+          :lab-items="siteContent.labItems"
+          :work-highlights="siteContent.workHighlights"
+        />
+        <ContactSection
+          :contact="siteContent.contact"
+          :email="siteContent.profile.email"
+        />
+      </main>
+    </Transition>
 
     <SiteFooter :footer="siteContent.footer" />
+
+    <!-- Floating Back-to-Top Button -->
+    <Transition name="modal-pop">
+      <button
+        v-if="showBackTop"
+        type="button"
+        class="back-to-top"
+        aria-label="回到顶部"
+        @click="scrollToTop"
+      >
+        ↑
+      </button>
+    </Transition>
   </div>
 </template>
 
@@ -61,6 +82,12 @@ import SiteFooter from './components/SiteFooter.vue'
 const { theme, toggleTheme } = useTheme()
 const materialMode = ref('chrome')
 const activeArticleId = ref(parseBlogHash())
+const activeSection = ref('top')
+const isScrolled = ref(false)
+const showBackTop = ref(false)
+const scrollProgress = ref(0)
+
+const sectionIds = ['top', 'services', 'blog', 'lab', 'contact']
 
 const activeArticle = computed(() =>
   activeArticleId.value
@@ -80,12 +107,21 @@ function syncHash() {
   activeArticleId.value = parseBlogHash()
   if (!activeArticleId.value) {
     nextTick(() => setupRevealObserver(true))
+  } else {
+    activeSection.value = 'blog'
+  }
+}
+
+function handlePageAfterEnter() {
+  if (!activeArticleId.value) {
+    setupRevealObserver(true)
   }
 }
 
 function openArticle(articleId) {
   window.location.hash = `#/blog/${encodeURIComponent(articleId)}`
   activeArticleId.value = articleId
+  activeSection.value = 'blog'
   window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
@@ -98,6 +134,7 @@ async function handleNavigateSection(sectionId = 'top') {
     activeArticleId.value = null
     window.history.replaceState(null, '', sectionId === 'top' ? '#top' : `#${sectionId}`)
   }
+  activeSection.value = sectionId
   await nextTick()
   setupRevealObserver(true)
   if (sectionId === 'top') {
@@ -108,6 +145,36 @@ async function handleNavigateSection(sectionId = 'top') {
   if (target) {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function handleScroll() {
+  const y = window.scrollY
+  isScrolled.value = y > 24
+  showBackTop.value = y > 480
+
+  const doc = document.documentElement
+  const scrollable = doc.scrollHeight - doc.clientHeight
+  scrollProgress.value =
+    scrollable > 0 ? Math.min(100, Math.max(0, Math.round((y / scrollable) * 100))) : 0
+
+  if (activeArticleId.value) {
+    activeSection.value = 'blog'
+    return
+  }
+
+  let current = 'top'
+  const triggerLine = y + 180
+  for (const id of sectionIds) {
+    const el = document.getElementById(id)
+    if (el && el.offsetTop <= triggerLine) {
+      current = id
+    }
+  }
+  activeSection.value = current
 }
 
 function setupRevealObserver(forceVisibleOnReturn = false) {
@@ -135,6 +202,8 @@ function setupRevealObserver(forceVisibleOnReturn = false) {
 
 onMounted(() => {
   window.addEventListener('hashchange', syncHash)
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  handleScroll()
   if (!activeArticleId.value) {
     setupRevealObserver(false)
   }
@@ -142,6 +211,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', syncHash)
+  window.removeEventListener('scroll', handleScroll)
   observer?.disconnect()
 })
 </script>
@@ -150,5 +220,51 @@ onBeforeUnmount(() => {
 .site-root {
   position: relative;
   min-height: 100vh;
+}
+
+.home-scroll-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.home-scroll-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
+  transition: width 0.1s linear;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 26px;
+  bottom: 28px;
+  z-index: 45;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--nav-bg);
+  color: var(--text-primary);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--card-shadow);
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: transform 0.25s var(--ease-out-expo), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-ice);
+}
+
+.back-to-top:active {
+  transform: scale(0.94);
 }
 </style>

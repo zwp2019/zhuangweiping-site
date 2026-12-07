@@ -39,7 +39,12 @@
         </div>
 
         <!-- 2-column responsive illustrated blog grid -->
-        <div v-if="filteredArticles.length" class="blog-grid">
+        <TransitionGroup
+          v-if="filteredArticles.length"
+          name="blog-list"
+          tag="div"
+          class="blog-grid"
+        >
           <a
             v-for="(article, idx) in filteredArticles"
             :key="article.id"
@@ -74,7 +79,7 @@
               </div>
             </div>
           </a>
-        </div>
+        </TransitionGroup>
 
         <div v-else class="empty-state">
           未找到匹配「{{ searchQuery }}」的博文，换个关键词试试。
@@ -198,6 +203,7 @@ function handleCardMouseMove(e) {
 }
 
 .blog-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;

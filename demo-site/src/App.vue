@@ -11,7 +11,7 @@
     </div>
 
     <!-- Sticky DTC Store Navbar -->
-    <header class="nav-wrap">
+    <header class="nav-wrap" :class="{ 'is-scrolled': isScrolled }">
       <nav class="container nav-bar" aria-label="SOLAERA 主导航">
         <a href="#hero" class="brand">
           <span class="brand-mark">S</span>
@@ -43,7 +43,7 @@
             {{ theme === 'light' ? '☾ 深色' : '☀ 浅色' }}
           </button>
 
-          <button type="button" class="bag-trigger" @click="showCart = true">
+          <button type="button" class="bag-trigger" :class="{ bump: bagBump }" @click="showCart = true">
             <span>购物袋</span>
             <span class="bag-count">{{ totalItems }}</span>
           </button>
@@ -88,7 +88,12 @@
           </div>
         </div>
 
-        <div class="hero-showcase">
+        <div
+          class="hero-showcase"
+          @pointermove="handleHeroPointerMove"
+          @pointerleave="resetHeroPointer"
+        >
+          <div class="hero-sheen" aria-hidden="true"></div>
           <img src="/commerce-hero.png" alt="SOLAERA Aura One 声学氛围灯" class="hero-img" />
           <div class="hero-card-float">
             <span class="float-tag">海外仓现货 · 全球免邮</span>
@@ -122,7 +127,7 @@
     <!-- Catalog & Swatch Picker -->
     <section id="catalog" class="section">
       <div class="container">
-        <div class="section-top">
+        <div class="section-top ecom-reveal">
           <div>
             <span class="eyebrow">Curated Hardware Catalog</span>
             <h2>热销跨境单品与即时选款</h2>
@@ -147,7 +152,7 @@
           </div>
         </div>
 
-        <div class="product-grid">
+        <TransitionGroup name="catalog-move" tag="div" class="product-grid ecom-reveal">
           <article v-for="product in filteredProducts" :key="product.id" class="product-card">
             <button type="button" class="product-media" @click="openQuickView(product)">
               <span class="product-badge">{{ product.badge }}</span>
@@ -184,7 +189,7 @@
 
               <div class="product-footer">
                 <div class="price-box">
-                  <strong class="price-now">{{ formatMoney(product.priceUsd) }}</strong>
+                  <strong class="price-now" :class="{ flash: priceFlash }">{{ formatMoney(product.priceUsd) }}</strong>
                   <span class="price-old">{{ formatMoney(product.compareAtUsd) }}</span>
                 </div>
 
@@ -199,14 +204,14 @@
               </div>
             </div>
           </article>
-        </div>
+        </TransitionGroup>
       </div>
     </section>
 
     <!-- Global Fulfillment & Payment Infrastructure -->
     <section id="fulfillment" class="section section-alt">
       <div class="container">
-        <div class="section-head-center">
+        <div class="section-head-center ecom-reveal">
           <span class="eyebrow">Global Fulfillment & Localized Checkout</span>
           <h2>全球海外仓路由与本地化支付网关</h2>
           <p class="section-sub">
@@ -214,7 +219,7 @@
           </p>
         </div>
 
-        <div class="fulfillment-box">
+        <div class="fulfillment-box ecom-reveal">
           <div class="region-list" role="tablist" aria-label="选择目标配送国家或地区">
             <button
               v-for="region in shippingRegions"
@@ -234,32 +239,34 @@
             </button>
           </div>
 
-          <div class="region-detail">
-            <div class="detail-top">
-              <span class="detail-badge">{{ activeRegion.flag }} {{ activeRegion.name }}</span>
-              <span class="ddp-tag">✓ {{ activeRegion.taxRule }}</span>
-            </div>
-
-            <h3>{{ activeRegion.warehouse }}</h3>
-
-            <div class="detail-grid">
-              <div class="detail-cell">
-                <span>预计清关与派送时效</span>
-                <strong>{{ activeRegion.transit }}</strong>
+          <Transition name="region-fade" mode="out-in">
+            <div :key="activeRegion.id" class="region-detail">
+              <div class="detail-top">
+                <span class="detail-badge">{{ activeRegion.flag }} {{ activeRegion.name }}</span>
+                <span class="ddp-tag">✓ {{ activeRegion.taxRule }}</span>
               </div>
-              <div class="detail-cell">
-                <span>本地尾程承运商</span>
-                <strong>{{ activeRegion.carrier }}</strong>
-              </div>
-            </div>
 
-            <div class="payment-rails">
-              <span class="rail-label">已接入本地支付网关</span>
-              <div class="rail-chips">
-                <span v-for="pay in activeRegion.payments" :key="pay" class="rail-chip">{{ pay }}</span>
+              <h3>{{ activeRegion.warehouse }}</h3>
+
+              <div class="detail-grid">
+                <div class="detail-cell">
+                  <span>预计清关与派送时效</span>
+                  <strong>{{ activeRegion.transit }}</strong>
+                </div>
+                <div class="detail-cell">
+                  <span>本地尾程承运商</span>
+                  <strong>{{ activeRegion.carrier }}</strong>
+                </div>
+              </div>
+
+              <div class="payment-rails">
+                <span class="rail-label">已接入本地支付网关</span>
+                <div class="rail-chips">
+                  <span v-for="pay in activeRegion.payments" :key="pay" class="rail-chip">{{ pay }}</span>
+                </div>
               </div>
             </div>
-          </div>
+          </Transition>
         </div>
       </div>
     </section>
@@ -267,7 +274,7 @@
     <!-- Global Verified Buyer Reviews + B2B CTA -->
     <section id="reviews" class="section">
       <div class="container">
-        <div class="section-top">
+        <div class="section-top ecom-reveal">
           <div>
             <span class="eyebrow">Verified Global Reviews</span>
             <h2>来自纽约、柏林与东京的真实买家评价</h2>
@@ -277,7 +284,7 @@
           </button>
         </div>
 
-        <div class="reviews-grid">
+        <div class="reviews-grid ecom-reveal">
           <article v-for="rev in customerReviews" :key="rev.id" class="review-card">
             <div class="review-stars">★★★★★ · {{ rev.product }}</div>
             <p class="review-quote">“{{ rev.quote }}”</p>
@@ -308,13 +315,14 @@
 
     <!-- Product Quick View Modal -->
     <Teleport to="body">
-      <div
-        v-if="quickViewProduct"
-        class="overlay-backdrop"
-        role="dialog"
-        aria-modal="true"
-        @click.self="quickViewProduct = null"
-      >
+      <Transition name="modal-scale">
+        <div
+          v-if="quickViewProduct"
+          class="overlay-backdrop"
+          role="dialog"
+          aria-modal="true"
+          @click.self="quickViewProduct = null"
+        >
         <div class="modal-panel quickview-modal">
           <button type="button" class="close-btn" aria-label="关闭" @click="quickViewProduct = null">✕</button>
           <div class="qv-grid">
@@ -352,18 +360,20 @@
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
 
     <!-- Slide-Out Shopping Bag Drawer -->
     <Teleport to="body">
-      <div
-        v-if="showCart"
-        class="overlay-backdrop drawer-backdrop"
-        role="dialog"
-        aria-modal="true"
-        @click.self="showCart = false"
-      >
+      <Transition name="drawer-slide">
+        <div
+          v-if="showCart"
+          class="overlay-backdrop drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          @click.self="showCart = false"
+        >
         <aside class="cart-drawer">
           <div class="drawer-head">
             <h3>购物袋（{{ totalItems }}）</h3>
@@ -431,17 +441,19 @@
           </div>
         </aside>
       </div>
+      </Transition>
     </Teleport>
 
     <!-- Custom Cross-Border Storefront / B2B Inquiry Modal -->
     <Teleport to="body">
-      <div
-        v-if="showInquiryModal"
-        class="overlay-backdrop"
-        role="dialog"
-        aria-modal="true"
-        @click.self="showInquiryModal = false"
-      >
+      <Transition name="modal-scale">
+        <div
+          v-if="showInquiryModal"
+          class="overlay-backdrop"
+          role="dialog"
+          aria-modal="true"
+          @click.self="showInquiryModal = false"
+        >
         <div class="modal-panel inquiry-modal">
           <button type="button" class="close-btn" aria-label="关闭" @click="showInquiryModal = false">✕</button>
           <span class="eyebrow">Cross-Border DTC / B2B Inquiry</span>
@@ -474,12 +486,26 @@
           </form>
         </div>
       </div>
+      </Transition>
     </Teleport>
+
+    <!-- Floating Back-to-Top Button -->
+    <Transition name="modal-scale">
+      <button
+        v-if="showBackTop"
+        type="button"
+        class="back-to-top"
+        aria-label="回到顶部"
+        @click="scrollToTop"
+      >
+        ↑
+      </button>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   currencies,
   categoryFilters,
@@ -501,6 +527,12 @@ const promoApplied = ref(false)
 const promoError = ref('')
 const checkoutDone = ref(false)
 const inquirySubmitted = ref(false)
+const bagBump = ref(false)
+const priceFlash = ref(false)
+const isScrolled = ref(false)
+const showBackTop = ref(false)
+
+let revealObserver = null
 
 const inquiryForm = reactive({
   company: '',
@@ -581,7 +613,86 @@ function addToCart(product) {
   }
   checkoutDone.value = false
   showCart.value = true
+  bagBump.value = false
+  requestAnimationFrame(() => {
+    bagBump.value = true
+  })
+  setTimeout(() => {
+    bagBump.value = false
+  }, 420)
 }
+
+function handleHeroPointerMove(e) {
+  const el = e.currentTarget
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+  el.style.setProperty('--my', `${e.clientY - rect.top}px`)
+}
+
+function resetHeroPointer(e) {
+  const el = e.currentTarget
+  el.style.removeProperty('--mx')
+  el.style.removeProperty('--my')
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function handleStoreScroll() {
+  const y = window.scrollY
+  isScrolled.value = y > 24
+  showBackTop.value = y > 480
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Escape') {
+    quickViewProduct.value = null
+    showCart.value = false
+    showInquiryModal.value = false
+  }
+}
+
+watch(currencyCode, () => {
+  priceFlash.value = false
+  requestAnimationFrame(() => {
+    priceFlash.value = true
+  })
+  setTimeout(() => {
+    priceFlash.value = false
+  }, 420)
+})
+
+onMounted(() => {
+  window.addEventListener('scroll', handleStoreScroll, { passive: true })
+  window.addEventListener('keydown', handleKeydown)
+  handleStoreScroll()
+
+  const elements = document.querySelectorAll('.ecom-reveal')
+  if (!('IntersectionObserver' in window)) {
+    elements.forEach((el) => el.classList.add('is-visible'))
+    return
+  }
+
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          revealObserver?.unobserve(entry.target)
+        }
+      })
+    },
+    { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+  )
+  elements.forEach((el) => revealObserver.observe(el))
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleStoreScroll)
+  window.removeEventListener('keydown', handleKeydown)
+  revealObserver?.disconnect()
+})
 
 function quickAddFeatured() {
   addToCart(products[0])
@@ -661,6 +772,12 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   background: var(--nav-bg);
   backdrop-filter: blur(18px) saturate(140%);
   border-bottom: 1px solid var(--border);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.nav-wrap.is-scrolled {
+  border-bottom-color: var(--border-strong);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.26);
 }
 
 .nav-bar {
@@ -766,6 +883,11 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   color: var(--btn-fg);
   font-size: 12.5px;
   font-weight: 600;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bag-trigger.bump {
+  animation: bagBounce 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bag-count {
@@ -923,6 +1045,29 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   overflow: hidden;
   border: 1px solid var(--border);
   box-shadow: var(--card-shadow);
+  transition: border-color 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-showcase:hover {
+  border-color: var(--border-strong);
+}
+
+.hero-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(223, 177, 117, 0.16),
+    transparent 65%
+  );
+}
+
+.hero-showcase:hover .hero-sheen {
+  opacity: 1;
 }
 
 .hero-img {
@@ -1030,6 +1175,7 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
 }
 
 .product-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 22px;
@@ -1179,6 +1325,11 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
 .price-now {
   font-size: 19px;
   font-weight: 700;
+  display: inline-block;
+}
+
+.price-now.flash {
+  animation: priceFlash 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .price-old {
@@ -1760,6 +1911,32 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   background: var(--surface-subtle);
   color: var(--text-primary);
   font-size: 14px;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 26px;
+  bottom: 28px;
+  z-index: 45;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--nav-bg);
+  color: var(--text-primary);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--card-shadow);
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
 }
 
 @media (max-width: 980px) {

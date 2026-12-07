@@ -26,43 +26,45 @@
 
       <!-- Interactive Split Showcase Card -->
       <div class="glass-card showcase-card reveal" @pointermove="handleCardMouseMove">
-        <div class="showcase-info">
-          <div class="info-badges">
-            <span class="case-type-pill">{{ currentTab.caseType }}</span>
-            <span class="delivery-pill">{{ currentTab.badge }}</span>
-          </div>
+        <Transition name="tab-slide" mode="out-in">
+          <div :key="activeTabId" class="showcase-split">
+            <div class="showcase-info">
+              <div class="info-badges">
+                <span class="case-type-pill">{{ currentTab.caseType }}</span>
+                <span class="delivery-pill">{{ currentTab.badge }}</span>
+              </div>
 
-          <h3 class="case-title">{{ currentTab.caseTitle }}</h3>
-          <p class="case-summary">{{ currentTab.summary }}</p>
+              <h3 class="case-title">{{ currentTab.caseTitle }}</h3>
+              <p class="case-summary">{{ currentTab.summary }}</p>
 
-          <ul class="deliverables-list">
-            <li v-for="item in currentTab.deliverables" :key="item">
-              <span class="check-icon" aria-hidden="true">✓</span>
-              <span>{{ item }}</span>
-            </li>
-          </ul>
+              <ul class="deliverables-list">
+                <li v-for="item in currentTab.deliverables" :key="item">
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span>{{ item }}</span>
+                </li>
+              </ul>
 
-          <div class="case-actions">
-            <a href="#contact" class="btn-primary">
-              <span>咨询此类项目</span>
-              <span aria-hidden="true">→</span>
-            </a>
+              <div class="case-actions">
+                <a href="#contact" class="btn-primary">
+                  <span>咨询此类项目</span>
+                  <span aria-hidden="true">→</span>
+                </a>
 
-            <a
-              v-if="currentTab.demoUrl"
-              :href="currentTab.demoUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-glass"
-            >
-              <span>访问官网示例 demo.zhuangweiping.cn</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
+                <a
+                  v-if="currentTab.demoUrl"
+                  :href="currentTab.demoUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-glass"
+                >
+                  <span>访问官网示例 demo.zhuangweiping.cn</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
 
-        <!-- Right Interactive Device Mockup Stage -->
-        <div class="showcase-stage">
+            <!-- Right Interactive Device Mockup Stage -->
+            <div class="showcase-stage">
           <!-- 1. Luxury Dark-Obsidian Interactive Cross-Border Storefront Preview -->
           <div v-if="currentTab.id === 'website'" class="browser-mockup">
             <div class="browser-chrome">
@@ -100,7 +102,7 @@
                       {{ cur }}
                     </button>
                   </div>
-                  <span class="sp-bag-badge">Bag {{ demoBagCount }}</span>
+                  <span class="sp-bag-badge" :class="{ pulse: bagPulse }">Bag {{ demoBagCount }}</span>
                 </div>
               </div>
 
@@ -297,7 +299,9 @@
               </div>
             </div>
           </div>
-        </div>
+            </div>
+          </div>
+        </Transition>
       </div>
 
       <!-- Visual Showcase Image Gallery for Active Tab -->
@@ -306,30 +310,33 @@
           <span class="gallery-eyebrow">VISUAL SHOWCASE GALLERY</span>
           <span class="gallery-hint">点击任意效果图可放大查看</span>
         </div>
-        <div
-          class="gallery-grid"
-          :class="{
-            single: currentTab.gallery.length === 1,
-            'two-col': currentTab.gallery.length === 2 || currentTab.gallery.length === 4
-          }"
-        >
-          <button
-            v-for="img in currentTab.gallery"
-            :key="img.src"
-            type="button"
-            class="glass-card gallery-card"
-            @click="lightboxImage = img"
-            @pointermove="handleCardMouseMove"
+        <Transition name="tab-slide" mode="out-in">
+          <div
+            :key="activeTabId"
+            class="gallery-grid"
+            :class="{
+              single: currentTab.gallery.length === 1,
+              'two-col': currentTab.gallery.length === 2 || currentTab.gallery.length === 4
+            }"
           >
-            <div class="gallery-img-wrap">
-              <img :src="img.src" :alt="img.title" loading="lazy" />
-            </div>
-            <div class="gallery-meta">
-              <div class="gallery-title">{{ img.title }}</div>
-              <div class="gallery-caption">{{ img.caption }}</div>
-            </div>
-          </button>
-        </div>
+            <button
+              v-for="img in currentTab.gallery"
+              :key="img.src"
+              type="button"
+              class="glass-card gallery-card"
+              @click="lightboxImage = img"
+              @pointermove="handleCardMouseMove"
+            >
+              <div class="gallery-img-wrap">
+                <img :src="img.src" :alt="img.title" loading="lazy" />
+              </div>
+              <div class="gallery-meta">
+                <div class="gallery-title">{{ img.title }}</div>
+                <div class="gallery-caption">{{ img.caption }}</div>
+              </div>
+            </button>
+          </div>
+        </Transition>
       </div>
 
       <!-- 4-Step Collaboration Workflow -->
@@ -344,24 +351,26 @@
 
     <!-- High-Res Lightbox Modal -->
     <Teleport to="body">
-      <div
-        v-if="lightboxImage"
-        class="lightbox-backdrop"
-        role="dialog"
-        aria-modal="true"
-        @click.self="lightboxImage = null"
-      >
-        <div class="lightbox-card">
-          <div class="lightbox-bar">
-            <span>{{ lightboxImage.title }}</span>
-            <button type="button" class="lightbox-close" @click="lightboxImage = null">
-              关闭 ✕
-            </button>
+      <Transition name="modal-pop">
+        <div
+          v-if="lightboxImage"
+          class="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          @click.self="lightboxImage = null"
+        >
+          <div class="lightbox-card">
+            <div class="lightbox-bar">
+              <span>{{ lightboxImage.title }}</span>
+              <button type="button" class="lightbox-close" @click="lightboxImage = null">
+                关闭 ✕
+              </button>
+            </div>
+            <img :src="lightboxImage.src" :alt="lightboxImage.title" class="lightbox-img" />
+            <p class="lightbox-caption">{{ lightboxImage.caption }}</p>
           </div>
-          <img :src="lightboxImage.src" :alt="lightboxImage.title" class="lightbox-img" />
-          <p class="lightbox-caption">{{ lightboxImage.caption }}</p>
         </div>
-      </div>
+      </Transition>
     </Teleport>
   </section>
 </template>
@@ -384,6 +393,7 @@ const appMode = ref('ios')
 const demoCurrency = ref('USD')
 const demoBagCount = ref(2)
 const demoToast = ref('')
+const bagPulse = ref(false)
 
 const demoPreviewItems = [
   { name: 'M1 Hi-Fi DAC', usd: 299, img: '/showcase/store/m1-dac.png' },
@@ -399,6 +409,13 @@ function formatDemoMoney(usd) {
 
 function addDemoPreviewItem(itemName = 'Aura One') {
   demoBagCount.value += 1
+  bagPulse.value = false
+  requestAnimationFrame(() => {
+    bagPulse.value = true
+  })
+  setTimeout(() => {
+    bagPulse.value = false
+  }, 420)
   demoToast.value = `已将 ${itemName} 加入示例购物袋`
   setTimeout(() => {
     demoToast.value = ''
@@ -499,12 +516,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 }
 
 .showcase-card {
+  padding: 32px;
+  margin-bottom: 20px;
+}
+
+.showcase-split {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 32px;
-  padding: 32px;
   align-items: center;
-  margin-bottom: 20px;
 }
 
 .info-badges {
@@ -735,6 +755,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   font-size: 10.5px;
   font-weight: 600;
   color: #f1cb96;
+  transition: transform 0.25s var(--ease-out-expo), border-color 0.25s ease;
+}
+
+.sp-bag-badge.pulse {
+  animation: miniBagBounce 0.38s var(--ease-out-expo);
+  border-color: #dfb175;
+}
+
+@keyframes miniBagBounce {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .sp-hero {
@@ -1332,8 +1370,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 
 @media (max-width: 920px) {
   .showcase-card {
-    grid-template-columns: 1fr;
     padding: 24px;
+  }
+  .showcase-split {
+    grid-template-columns: 1fr;
   }
   .deliverables-list,
   .workflow-grid,

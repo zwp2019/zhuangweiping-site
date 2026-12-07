@@ -260,6 +260,59 @@ button {
   transform: translateY(-2px);
 }
 
+.btn-primary:active,
+.btn-glass:active {
+  transform: scale(0.97);
+}
+
+/* Global Vue Transition Presets */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-out-expo);
+}
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.tab-slide-enter-active,
+.tab-slide-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s var(--ease-out-expo);
+}
+.tab-slide-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.tab-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.modal-pop-enter-active,
+.modal-pop-leave-active {
+  transition: opacity 0.22s ease, transform 0.24s var(--ease-out-expo);
+}
+.modal-pop-enter-from,
+.modal-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.blog-list-move,
+.blog-list-enter-active,
+.blog-list-leave-active {
+  transition: opacity 0.3s ease, transform 0.35s var(--ease-out-expo);
+}
+.blog-list-enter-from,
+.blog-list-leave-to {
+  opacity: 0;
+  transform: scale(0.96) translateY(8px);
+}
+.blog-list-leave-active {
+  position: absolute;
+}
+
 .pill-tag {
   display: inline-flex;
   align-items: center;
@@ -308,8 +361,18 @@ button {
   }
   .glass-card,
   .btn-primary,
-  .btn-glass {
+  .btn-glass,
+  .page-fade-enter-active,
+  .page-fade-leave-active,
+  .tab-slide-enter-active,
+  .tab-slide-leave-active,
+  .modal-pop-enter-active,
+  .modal-pop-leave-active,
+  .blog-list-move,
+  .blog-list-enter-active,
+  .blog-list-leave-active {
     transition: none;
+    animation: none;
   }
 }
 

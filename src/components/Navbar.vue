@@ -1,17 +1,17 @@
 <template>
   <header class="navbar-wrap">
-    <nav class="navbar container" aria-label="主导航">
+    <nav class="navbar container" :class="{ 'is-scrolled': scrolled }" aria-label="主导航">
       <a href="#top" class="brand" @click.prevent="$emit('navigate', 'top')">
         <span class="brand-mark">{{ profile.monogram }}</span>
         <span class="brand-domain">{{ profile.domain }}</span>
       </a>
 
       <div class="nav-links">
-        <a href="#top" @click.prevent="$emit('navigate', 'top')">概览</a>
-        <a href="#services" @click.prevent="$emit('navigate', 'services')">接单与案例</a>
-        <a href="#blog" @click.prevent="$emit('navigate', 'blog')">技术博客</a>
-        <a href="#lab" @click.prevent="$emit('navigate', 'lab')">工程履历</a>
-        <a href="#contact" @click.prevent="$emit('navigate', 'contact')">联系合作</a>
+        <a href="#top" :class="{ 'is-active': activeSection === 'top' }" @click.prevent="$emit('navigate', 'top')">概览</a>
+        <a href="#services" :class="{ 'is-active': activeSection === 'services' }" @click.prevent="$emit('navigate', 'services')">接单与案例</a>
+        <a href="#blog" :class="{ 'is-active': activeSection === 'blog' }" @click.prevent="$emit('navigate', 'blog')">技术博客</a>
+        <a href="#lab" :class="{ 'is-active': activeSection === 'lab' }" @click.prevent="$emit('navigate', 'lab')">工程履历</a>
+        <a href="#contact" :class="{ 'is-active': activeSection === 'contact' }" @click.prevent="$emit('navigate', 'contact')">联系合作</a>
       </div>
 
       <div class="nav-actions">
@@ -49,6 +49,14 @@ defineProps({
   theme: {
     type: String,
     default: 'dark'
+  },
+  activeSection: {
+    type: String,
+    default: 'top'
+  },
+  scrolled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -78,6 +86,12 @@ defineEmits(['toggle-theme', 'navigate'])
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   box-shadow: var(--card-shadow);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, padding 0.3s ease;
+}
+
+.navbar.is-scrolled {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .brand {
@@ -118,11 +132,32 @@ defineEmits(['toggle-theme', 'navigate'])
 }
 
 .nav-links a {
+  position: relative;
+  padding: 4px 0;
   transition: color 0.2s ease;
 }
 
-.nav-links a:hover {
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent-ice);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.25s var(--ease-out-expo);
+}
+
+.nav-links a:hover,
+.nav-links a.is-active {
   color: var(--text-primary);
+}
+
+.nav-links a.is-active::after {
+  transform: scaleX(1);
 }
 
 .nav-actions {
@@ -173,11 +208,33 @@ defineEmits(['toggle-theme', 'navigate'])
 }
 
 .status-dot {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--accent-green);
   box-shadow: 0 0 10px var(--accent-green);
+}
+
+.status-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent-green);
+  opacity: 0;
+  animation: statusPulse 2.4s ease-out infinite;
+}
+
+@keyframes statusPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
 }
 
 @media (max-width: 860px) {

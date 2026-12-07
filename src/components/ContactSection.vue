@@ -178,6 +178,13 @@ function handleCardMouseMove(e) {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.qr-box:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 20px 44px rgba(125, 211, 252, 0.22);
+  border-color: var(--accent-ice);
 }
 
 .qr-image {
