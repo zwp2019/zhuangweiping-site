@@ -1,17 +1,17 @@
 <template>
   <header class="navbar-wrap">
     <nav class="navbar container" aria-label="主导航">
-      <a href="#top" class="brand">
+      <a href="#top" class="brand" @click.prevent="$emit('navigate', 'top')">
         <span class="brand-mark">{{ profile.monogram }}</span>
         <span class="brand-domain">{{ profile.domain }}</span>
       </a>
 
       <div class="nav-links">
-        <a href="#top">概览</a>
-        <a href="#services">接单与案例</a>
-        <a href="#blog">技术博客</a>
-        <a href="#lab">工程履历</a>
-        <a href="#contact">联系合作</a>
+        <a href="#top" @click.prevent="$emit('navigate', 'top')">概览</a>
+        <a href="#services" @click.prevent="$emit('navigate', 'services')">接单与案例</a>
+        <a href="#blog" @click.prevent="$emit('navigate', 'blog')">技术博客</a>
+        <a href="#lab" @click.prevent="$emit('navigate', 'lab')">工程履历</a>
+        <a href="#contact" @click.prevent="$emit('navigate', 'contact')">联系合作</a>
       </div>
 
       <div class="nav-actions">
@@ -31,7 +31,7 @@
           <span class="theme-label">{{ theme === 'dark' ? '浅色' : '深色' }}</span>
         </button>
 
-        <a href="#contact" class="status-pill">
+        <a href="#contact" class="status-pill" @click.prevent="$emit('navigate', 'contact')">
           <span class="status-dot" aria-hidden="true"></span>
           <span>{{ profile.availability }}</span>
         </a>
@@ -52,7 +52,7 @@ defineProps({
   }
 })
 
-defineEmits(['toggle-theme'])
+defineEmits(['toggle-theme', 'navigate'])
 </script>
 
 <style scoped>

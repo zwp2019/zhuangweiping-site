@@ -1,132 +1,241 @@
 <template>
-  <div class="demo-app">
-    <div class="bg-glow" aria-hidden="true"></div>
-
-    <!-- Top Back Bar -->
-    <div class="top-notice">
-      <div class="container notice-inner">
-        <span>本站点为 <strong>庄卫平（zhuangweiping.cn）</strong> 企业官网定制线上演示示例</span>
-        <a href="https://zhuangweiping.cn" class="back-link">← 返回庄卫平主页</a>
+  <div class="store-app">
+    <!-- Top Global Shipping + Portfolio Return Bar -->
+    <div class="announcement-bar">
+      <div class="container announcement-inner">
+        <span>满 <strong>{{ formatMoney(150) }}</strong> 全球免邮 · 美/欧/英/日/澳海外仓 DDP 包税直达</span>
+        <a href="https://zhuangweiping.cn" class="portfolio-return">
+          庄卫平（zhuangweiping.cn）跨境电商定制示例 · ← 返回主页
+        </a>
       </div>
     </div>
 
-    <!-- Sticky Enterprise Navbar -->
+    <!-- Sticky DTC Store Navbar -->
     <header class="nav-wrap">
-      <nav class="container nav-bar">
+      <nav class="container nav-bar" aria-label="SOLAERA 主导航">
         <a href="#hero" class="brand">
-          <span class="brand-icon">N</span>
-          <span>星云智联 · NebulaIoT</span>
+          <span class="brand-mark">S</span>
+          <span class="brand-text">SOLAERA</span>
         </a>
 
         <div class="nav-links">
-          <a href="#platform">核心平台</a>
-          <a href="#solutions">行业方案</a>
-          <a href="#testimonials">客户评价</a>
+          <a href="#catalog">精选单品</a>
+          <a href="#fulfillment">全球履约</a>
+          <a href="#reviews">海外口碑</a>
+          <button type="button" class="nav-link-btn" @click="showInquiryModal = true">B2B / 独立站定制</button>
         </div>
 
         <div class="nav-actions">
-          <button type="button" class="theme-btn" @click="toggleTheme">
-            {{ theme === 'dark' ? '☀ 浅色' : '☾ 深色' }}
+          <div class="currency-picker" role="group" aria-label="切换结算币种">
+            <button
+              v-for="cur in currencies"
+              :key="cur.code"
+              type="button"
+              class="currency-pill"
+              :class="{ active: currencyCode === cur.code }"
+              @click="currencyCode = cur.code"
+            >
+              {{ cur.code }}
+            </button>
+          </div>
+
+          <button type="button" class="icon-pill" @click="toggleTheme">
+            {{ theme === 'light' ? '☾ 深色' : '☀ 浅色' }}
           </button>
-          <button type="button" class="btn-primary nav-cta" @click="showDemoForm = true">
-            预约演示
+
+          <button type="button" class="bag-trigger" @click="showCart = true">
+            <span>购物袋</span>
+            <span class="bag-count">{{ totalItems }}</span>
           </button>
         </div>
       </nav>
     </header>
 
-    <!-- Hero Section -->
+    <!-- Editorial Hero -->
     <section id="hero" class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="live-status">
+          <div class="hero-eyebrow">
             <span class="dot"></span>
-            <span>系统运行中 · 28,450 台工业终端在线 · P99 68ms</span>
+            <span>GLOBAL DTC FLAGSHIP · 2026 全球直邮系列</span>
           </div>
-          <h1>让工业现场的每一台设备，实时可感、智能预警。</h1>
-          <p>
-            NebulaIoT 星云智联提供高并发物联网关接入、毫秒级告警削峰与信创全栈兼容能力，帮助制造园区、能源配电与政企客户实现 7×24 小时无人值守运维。
+          <h1>为全球桌面美学打造的<br /><span>声光与精密硬件。</span></h1>
+          <p class="hero-desc">
+            SOLAERA 致力于将 CNC 阳极铝工艺与声学灯光体验带给全球创作者。支持实时多币种切换、本地海外仓 24 小时出库与 DDP 完税直达。
           </p>
-          <div class="hero-btns">
-            <button type="button" class="btn-primary" @click="showDemoForm = true">
-              申请免费方案演示 →
+
+          <div class="hero-actions">
+            <a href="#catalog" class="btn-primary">探索热销系列 →</a>
+            <button type="button" class="btn-ghost" @click="quickAddFeatured">
+              立即选购 Aura One（{{ formatMoney(349) }}）
             </button>
-            <a href="#platform" class="btn-ghost">查看技术架构</a>
           </div>
-          <div class="hero-kpis">
-            <div><strong>99.95%</strong><span>网关集群 SLA</span></div>
-            <div><strong>300+</strong><span>工业规约支持</span></div>
-            <div><strong>40ms</strong><span>千万级数据检索</span></div>
+
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong>42 个</strong>
+              <span>国家和地区包税直达</span>
+            </div>
+            <div class="metric-item">
+              <strong>4.9 ★</strong>
+              <span>2,840+ 海外真实好评</span>
+            </div>
+            <div class="metric-item">
+              <strong>24 小时</strong>
+              <span>美 / 欧 / 日海外仓直发</span>
+            </div>
           </div>
         </div>
 
-        <div class="hero-visual glass-panel">
-          <img
-            v-if="hasHeroImg"
-            src="/corp-demo-hero.png"
-            alt="NebulaIoT 云边协同平台"
-            class="hero-img"
-            @error="hasHeroImg = false"
-          />
-          <div v-else class="hero-fallback-art">
-            <div class="ring ring-1"></div>
-            <div class="ring ring-2"></div>
-            <div class="core-node">Nebula Core</div>
+        <div class="hero-showcase">
+          <img src="/commerce-hero.png" alt="SOLAERA Aura One 声学氛围灯" class="hero-img" />
+          <div class="hero-card-float">
+            <span class="float-tag">海外仓现货 · 全球免邮</span>
+            <strong>Aura One 声学氛围灯</strong>
+            <span>{{ formatMoney(349) }} · 支持 Stripe / Apple Pay</span>
           </div>
-          <div class="visual-caption">
-            <span>EDGE-CLOUD TELEMETRY ENGINE</span>
-            <strong>实时边缘数据中枢</strong>
-          </div>
-        </div>
-      </div>
-
-      <!-- Trusted Partners Bar -->
-      <div class="container partners">
-        <span class="partners-label">适用领域与兼容生态</span>
-        <div class="partners-list">
-          <span>智慧园区消防</span>
-          <span>openEuler 信创</span>
-          <span>openGauss 数据库</span>
-          <span>Modbus / GB28181</span>
-          <span>Spring Cloud 微服务</span>
         </div>
       </div>
     </section>
 
-    <!-- Interactive Architecture Switcher -->
-    <section id="platform" class="section">
+    <!-- Catalog & Swatch Picker -->
+    <section id="catalog" class="section">
       <div class="container">
-        <div class="sec-head">
-          <span class="eyebrow">ARCHITECTURE</span>
-          <h2>三层云边协同架构（点击切换层）</h2>
+        <div class="section-top">
+          <div>
+            <span class="eyebrow">Curated Hardware Catalog</span>
+            <h2>热销跨境单品与即时选款</h2>
+            <p class="section-sub">
+              支持切换外观配色、查看本地电源与合规认证，价格按当前选定币种（{{ currencyCode }}）实时换算。
+            </p>
+          </div>
+
+          <div class="category-tabs" role="tablist" aria-label="商品分类筛选">
+            <button
+              v-for="cat in categoryFilters"
+              :key="cat.id"
+              type="button"
+              role="tab"
+              :aria-selected="selectedCategory === cat.id"
+              class="cat-tab"
+              :class="{ active: selectedCategory === cat.id }"
+              @click="selectedCategory = cat.id"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
         </div>
 
-        <div class="arch-layout glass-panel">
-          <div class="arch-tabs">
-            <button
-              v-for="layer in layers"
-              :key="layer.id"
-              type="button"
-              class="arch-tab"
-              :class="{ active: activeLayerId === layer.id }"
-              @click="activeLayerId = layer.id"
-            >
-              <span class="arch-num">{{ layer.num }}</span>
-              <div>
-                <strong>{{ layer.title }}</strong>
-                <span>{{ layer.sub }}</span>
+        <div class="product-grid">
+          <article v-for="product in filteredProducts" :key="product.id" class="product-card">
+            <button type="button" class="product-media" @click="openQuickView(product)">
+              <span class="product-badge">{{ product.badge }}</span>
+              <img :src="product.image" :alt="product.name" />
+              <span class="quick-hint">快速预览规格 ↗</span>
+            </button>
+
+            <div class="product-body">
+              <div class="product-meta">
+                <span>{{ product.categoryLabel }}</span>
+                <span>★ {{ product.rating }} ({{ product.reviewCount }})</span>
               </div>
+
+              <h3>{{ product.name }}</h3>
+              <p class="product-sub">{{ product.subtitle }}</p>
+
+              <!-- Variant Color Swatches -->
+              <div class="swatch-row">
+                <div class="swatches">
+                  <button
+                    v-for="v in product.variants"
+                    :key="v.name"
+                    type="button"
+                    class="swatch-btn"
+                    :class="{ active: getSelectedVariant(product).name === v.name }"
+                    :style="{ backgroundColor: v.hex }"
+                    :title="v.name"
+                    :aria-label="`选择配色 ${v.name}`"
+                    @click="selectVariant(product.id, v)"
+                  ></button>
+                </div>
+                <span class="variant-name">{{ getSelectedVariant(product).name }}</span>
+              </div>
+
+              <div class="product-footer">
+                <div class="price-box">
+                  <strong class="price-now">{{ formatMoney(product.priceUsd) }}</strong>
+                  <span class="price-old">{{ formatMoney(product.compareAtUsd) }}</span>
+                </div>
+
+                <div class="card-btns">
+                  <button type="button" class="btn-outline-sm" @click="openQuickView(product)">
+                    详情
+                  </button>
+                  <button type="button" class="btn-solid-sm" @click="addToCart(product)">
+                    加入购物袋
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Fulfillment & Payment Infrastructure -->
+    <section id="fulfillment" class="section section-alt">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="eyebrow">Global Fulfillment & Localized Checkout</span>
+          <h2>全球海外仓路由与本地化支付网关</h2>
+          <p class="section-sub">
+            点击目标市场国家/地区，实时预览对应的海外仓库存路由、DDP 完税规则与本地支付通道。
+          </p>
+        </div>
+
+        <div class="fulfillment-box">
+          <div class="region-list" role="tablist" aria-label="选择目标配送国家或地区">
+            <button
+              v-for="region in shippingRegions"
+              :key="region.id"
+              type="button"
+              role="tab"
+              :aria-selected="selectedRegionId === region.id"
+              class="region-btn"
+              :class="{ active: selectedRegionId === region.id }"
+              @click="selectedRegionId = region.id"
+            >
+              <span class="region-flag">{{ region.flag }}</span>
+              <span class="region-info">
+                <strong>{{ region.name }}</strong>
+                <small>{{ region.transit }}</small>
+              </span>
             </button>
           </div>
 
-          <div class="arch-detail">
-            <span class="detail-badge">{{ currentLayer.badge }}</span>
-            <h3>{{ currentLayer.heading }}</h3>
-            <p>{{ currentLayer.desc }}</p>
-            <div class="spec-grid">
-              <div v-for="spec in currentLayer.specs" :key="spec.k" class="spec-card">
-                <span>{{ spec.k }}</span>
-                <strong>{{ spec.v }}</strong>
+          <div class="region-detail">
+            <div class="detail-top">
+              <span class="detail-badge">{{ activeRegion.flag }} {{ activeRegion.name }}</span>
+              <span class="ddp-tag">✓ {{ activeRegion.taxRule }}</span>
+            </div>
+
+            <h3>{{ activeRegion.warehouse }}</h3>
+
+            <div class="detail-grid">
+              <div class="detail-cell">
+                <span>预计清关与派送时效</span>
+                <strong>{{ activeRegion.transit }}</strong>
+              </div>
+              <div class="detail-cell">
+                <span>本地尾程承运商</span>
+                <strong>{{ activeRegion.carrier }}</strong>
+              </div>
+            </div>
+
+            <div class="payment-rails">
+              <span class="rail-label">已接入本地支付网关</span>
+              <div class="rail-chips">
+                <span v-for="pay in activeRegion.payments" :key="pay" class="rail-chip">{{ pay }}</span>
               </div>
             </div>
           </div>
@@ -134,67 +243,213 @@
       </div>
     </section>
 
-    <!-- Industry Solutions Bento -->
-    <section id="solutions" class="section">
+    <!-- Global Verified Buyer Reviews + B2B CTA -->
+    <section id="reviews" class="section">
       <div class="container">
-        <div class="sec-head">
-          <span class="eyebrow">INDUSTRY SOLUTIONS</span>
-          <h2>四大核心行业解决方案</h2>
+        <div class="section-top">
+          <div>
+            <span class="eyebrow">Verified Global Reviews</span>
+            <h2>来自纽约、柏林与东京的真实买家评价</h2>
+          </div>
+          <button type="button" class="btn-primary" @click="showInquiryModal = true">
+            定制同款跨境独立站 / B2B 合作 →
+          </button>
         </div>
 
-        <div class="solutions-grid">
-          <article v-for="sol in solutions" :key="sol.title" class="glass-panel sol-card">
-            <span class="sol-tag">{{ sol.tag }}</span>
-            <h3>{{ sol.title }}</h3>
-            <p>{{ sol.desc }}</p>
+        <div class="reviews-grid">
+          <article v-for="rev in customerReviews" :key="rev.id" class="review-card">
+            <div class="review-stars">★★★★★ · {{ rev.product }}</div>
+            <p class="review-quote">“{{ rev.quote }}”</p>
+            <div class="review-author">
+              <strong>{{ rev.author }}</strong>
+              <span>{{ rev.location }}</span>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Testimonials -->
-    <section id="testimonials" class="section">
-      <div class="container">
-        <div class="sec-head">
-          <span class="eyebrow">CUSTOMER VOICE</span>
-          <h2>客户交付反馈（演示数据）</h2>
-        </div>
-
-        <div class="quote-grid">
-          <blockquote v-for="q in quotes" :key="q.author" class="glass-panel quote-card">
-            <p>“{{ q.text }}”</p>
-            <footer>— {{ q.author }}</footer>
-          </blockquote>
-        </div>
-      </div>
-    </section>
-
     <!-- Footer -->
-    <footer class="demo-footer">
+    <footer class="store-footer">
       <div class="container footer-inner">
-        <span>星云智联 NebulaIoT（演示站点 · demo.zhuangweiping.cn）</span>
-        <a href="https://zhuangweiping.cn">由 庄卫平 · 全栈开发定制 →</a>
+        <div>
+          <strong class="footer-brand">SOLAERA · Global DTC Storefront Demo</strong>
+          <p class="footer-note">
+            本站点为庄卫平（zhuangweiping.cn）打造的跨境电商独立站前端样板，可按需对接 Shopify Headless / WooCommerce / 自研 Java 订单中心与 Stripe 支付。
+          </p>
+        </div>
+        <div class="footer-links">
+          <a href="https://zhuangweiping.cn" class="btn-ghost">返回庄卫平主页</a>
+          <button type="button" class="btn-primary" @click="showInquiryModal = true">咨询建站报价</button>
+        </div>
       </div>
     </footer>
 
-    <!-- Demo Inquiry Modal -->
+    <!-- Product Quick View Modal -->
     <Teleport to="body">
-      <div v-if="showDemoForm" class="modal-mask" @click.self="closeModal">
-        <div class="modal-box glass-panel">
-          <div class="modal-head">
-            <strong>预约企业官网 / 平台定制演示</strong>
-            <button type="button" class="close-x" @click="closeModal">✕</button>
+      <div
+        v-if="quickViewProduct"
+        class="overlay-backdrop"
+        role="dialog"
+        aria-modal="true"
+        @click.self="quickViewProduct = null"
+      >
+        <div class="modal-panel quickview-modal">
+          <button type="button" class="close-btn" aria-label="关闭" @click="quickViewProduct = null">✕</button>
+          <div class="qv-grid">
+            <div class="qv-media">
+              <img :src="quickViewProduct.image" :alt="quickViewProduct.name" />
+            </div>
+            <div class="qv-info">
+              <span class="eyebrow">{{ quickViewProduct.badge }}</span>
+              <h3>{{ quickViewProduct.name }}</h3>
+              <div class="qv-price">
+                <strong>{{ formatMoney(quickViewProduct.priceUsd) }}</strong>
+                <span class="price-old">{{ formatMoney(quickViewProduct.compareAtUsd) }}</span>
+              </div>
+              <p class="qv-desc">{{ quickViewProduct.description }}</p>
+              <ul class="qv-specs">
+                <li v-for="s in quickViewProduct.specs" :key="s">{{ s }}</li>
+              </ul>
+              <div class="qv-swatches">
+                <span>配色选择：<b>{{ getSelectedVariant(quickViewProduct).name }}</b></span>
+                <div class="swatches">
+                  <button
+                    v-for="v in quickViewProduct.variants"
+                    :key="v.name"
+                    type="button"
+                    class="swatch-btn"
+                    :class="{ active: getSelectedVariant(quickViewProduct).name === v.name }"
+                    :style="{ backgroundColor: v.hex }"
+                    @click="selectVariant(quickViewProduct.id, v)"
+                  ></button>
+                </div>
+              </div>
+              <button type="button" class="btn-primary full-w" @click="addFromQuickView">
+                加入购物袋 · {{ formatMoney(quickViewProduct.priceUsd) }}
+              </button>
+            </div>
           </div>
-          <div v-if="submitted" class="submit-ok">
-            <h4>演示提交成功（示例表单）</h4>
-            <p>真实商单中此处将直连您的 Spring Boot 后台并推送微信提醒。</p>
-            <a href="https://zhuangweiping.cn/#contact" class="btn-primary">联系庄卫平定制同款 →</a>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Slide-Out Shopping Bag Drawer -->
+    <Teleport to="body">
+      <div
+        v-if="showCart"
+        class="overlay-backdrop drawer-backdrop"
+        role="dialog"
+        aria-modal="true"
+        @click.self="showCart = false"
+      >
+        <aside class="cart-drawer">
+          <div class="drawer-head">
+            <h3>购物袋（{{ totalItems }}）</h3>
+            <button type="button" class="close-btn" aria-label="关闭购物袋" @click="showCart = false">✕</button>
           </div>
-          <form v-else class="demo-form" @submit.prevent="submitted = true">
-            <input v-model="form.company" type="text" placeholder="公司 / 团队名称" required />
-            <input v-model="form.contact" type="text" placeholder="联系人与微信号/电话" required />
-            <textarea v-model="form.need" rows="3" placeholder="简述想做的官网、小程序或系统需求"></textarea>
-            <button type="submit" class="btn-primary submit-btn">提交预约（交互演示）</button>
+
+          <div class="free-shipping-bar">
+            <p v-if="subtotalUsd >= 150">✓ 已解锁 <strong>全球免邮 + DDP 关税补贴</strong></p>
+            <p v-else>再购 <strong>{{ formatMoney(150 - subtotalUsd) }}</strong> 即可解锁全球免邮</p>
+            <div class="progress-track">
+              <div class="progress-fill" :style="{ width: `${Math.min(100, (subtotalUsd / 150) * 100)}%` }"></div>
+            </div>
+          </div>
+
+          <div class="drawer-items">
+            <div v-if="!cartItems.length" class="cart-empty">
+              <p>当前购物袋还是空的，挑一件桌面声光好物加入试试吧。</p>
+              <a href="#catalog" class="btn-ghost" @click="showCart = false">去逛热销商品</a>
+            </div>
+
+            <div v-for="item in cartItems" :key="item.key" class="cart-row">
+              <img :src="item.image" :alt="item.name" class="cart-thumb" />
+              <div class="cart-meta">
+                <strong>{{ item.name }}</strong>
+                <span class="cart-var">{{ item.variantName }}</span>
+                <div class="cart-controls">
+                  <div class="qty-box">
+                    <button type="button" aria-label="减少数量" @click="updateQty(item.key, -1)">−</button>
+                    <span>{{ item.qty }}</span>
+                    <button type="button" aria-label="增加数量" @click="updateQty(item.key, 1)">+</button>
+                  </div>
+                  <b>{{ formatMoney(item.priceUsd * item.qty) }}</b>
+                </div>
+              </div>
+              <button type="button" class="remove-link" @click="removeItem(item.key)">移除</button>
+            </div>
+          </div>
+
+          <div v-if="cartItems.length" class="drawer-footer">
+            <form class="promo-form" @submit.prevent="applyPromo">
+              <input
+                v-model="promoInput"
+                type="text"
+                placeholder="输入优惠码（试一试 WELCOME10）"
+                aria-label="优惠码输入框"
+              />
+              <button type="submit" class="btn-ghost">应用</button>
+            </form>
+            <p v-if="promoApplied" class="promo-ok">✓ 已应用 WELCOME10（享整单 9 折优惠）</p>
+            <p v-else-if="promoError" class="promo-err">{{ promoError }}</p>
+
+            <div class="sum-lines">
+              <div><span>商品小计</span><span>{{ formatMoney(subtotalUsd) }}</span></div>
+              <div v-if="promoApplied"><span>优惠折扣 (10%)</span><span class="discount">-{{ formatMoney(discountUsd) }}</span></div>
+              <div><span>预估运费</span><span>{{ subtotalUsd >= 150 ? '免邮 $0' : formatMoney(18) }}</span></div>
+              <div class="sum-total"><span>应付总额（含 DDP 税费）</span><strong>{{ formatMoney(finalTotalUsd) }}</strong></div>
+            </div>
+
+            <button type="button" class="btn-primary full-w" @click="checkoutDone = true">
+              模拟 Stripe / Apple Pay 结账 →
+            </button>
+            <p v-if="checkoutDone" class="checkout-toast">
+              ✓ 已模拟生成跨境演示订单（结算币种 {{ currencyCode }}，总额 {{ formatMoney(finalTotalUsd) }}）。如需接入真实 Stripe/PayPal 与 ERP 履约，欢迎联系庄卫平。
+            </p>
+          </div>
+        </aside>
+      </div>
+    </Teleport>
+
+    <!-- Custom Cross-Border Storefront / B2B Inquiry Modal -->
+    <Teleport to="body">
+      <div
+        v-if="showInquiryModal"
+        class="overlay-backdrop"
+        role="dialog"
+        aria-modal="true"
+        @click.self="showInquiryModal = false"
+      >
+        <div class="modal-panel inquiry-modal">
+          <button type="button" class="close-btn" aria-label="关闭" @click="showInquiryModal = false">✕</button>
+          <span class="eyebrow">Cross-Border DTC / B2B Inquiry</span>
+          <h3>定制同款品牌出海独立站或渠道批发</h3>
+          <p class="inquiry-sub">
+            可按需求交付 Headless Vue/Next.js + Stripe/PayPal/Klarna 支付 + 多海外仓路由 + Java 后端订单系统（交互演示表单）。
+          </p>
+
+          <form class="inquiry-form" @submit.prevent="inquirySubmitted = true">
+            <label>
+              <span>公司 / 品牌名称</span>
+              <input v-model="inquiryForm.company" type="text" required placeholder="例如：深圳某消费电子出海品牌" />
+            </label>
+            <label>
+              <span>联系方式（微信 / 邮箱）</span>
+              <input v-model="inquiryForm.contact" type="text" required placeholder="方便回传方案报价" />
+            </label>
+            <label>
+              <span>目标站点类型</span>
+              <select v-model="inquiryForm.scope">
+                <option value="dtc">DTC 品牌独立站（含购物车与多币种结算）</option>
+                <option value="b2b">外贸 B2B 询盘展示官网（多语言 + SEO）</option>
+                <option value="erp">跨境独立站 + Java OMS/海外仓接口对接</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary full-w">提交演示意向</button>
+            <p v-if="inquirySubmitted" class="promo-ok">
+              ✓ 演示表单提交成功！真实项目咨询请返回 zhuangweiping.cn 扫码加微信或邮件联系。
+            </p>
           </form>
         </div>
       </div>
@@ -203,153 +458,187 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import {
+  currencies,
+  categoryFilters,
+  products,
+  shippingRegions,
+  customerReviews
+} from './data/storeData.js'
 
-const theme = ref('dark')
-const hasHeroImg = ref(true)
-const activeLayerId = ref('edge')
-const showDemoForm = ref(false)
-const submitted = ref(false)
-const form = ref({ company: '', contact: '', need: '' })
+const theme = ref('light')
+const currencyCode = ref('USD')
+const selectedCategory = ref('ALL')
+const selectedRegionId = ref('US')
+const selectedVariants = reactive({})
+const quickViewProduct = ref(null)
+const showCart = ref(false)
+const showInquiryModal = ref(false)
+const promoInput = ref('')
+const promoApplied = ref(false)
+const promoError = ref('')
+const checkoutDone = ref(false)
+const inquirySubmitted = ref(false)
+
+const inquiryForm = reactive({
+  company: '',
+  contact: '',
+  scope: 'dtc'
+})
+
+// Pre-seed 1 flagship item so Shopping Bag drawer feels rich immediately
+const cartItems = ref([
+  {
+    key: 'aura-one::砂岩钛黑',
+    id: 'aura-one',
+    name: 'SOLAERA Aura One 声学氛围灯',
+    variantName: '砂岩钛黑',
+    priceUsd: 349,
+    image: '/products/aura-one.png',
+    qty: 1
+  }
+])
 
 function toggleTheme() {
-  theme.value = theme.value === 'dark' ? 'light' : 'dark'
-  document.documentElement.dataset.theme = theme.value
+  const next = theme.value === 'light' ? 'dark' : 'light'
+  theme.value = next
+  document.documentElement.setAttribute('data-theme', next)
 }
 
-function closeModal() {
-  showDemoForm.value = false
-  submitted.value = false
+const currentCurrency = computed(
+  () => currencies.find((c) => c.code === currencyCode.value) || currencies[0]
+)
+
+function formatMoney(usdAmount) {
+  const cur = currentCurrency.value
+  const converted = usdAmount * cur.rate
+  const digits = cur.code === 'CNY' ? 0 : Number.isInteger(converted) ? 0 : 2
+  return `${cur.symbol}${converted.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  })}`
 }
 
-const layers = [
-  {
-    id: 'edge',
-    num: '01',
-    title: '边缘网关接入层',
-    sub: 'Netty TCP / Modbus / GB28181',
-    badge: '高并发接入',
-    heading: '万台工业终端毫秒级长连接与协议解析',
-    desc: '通过 Netty 自定义解码器与心跳保活，支持串口服务器、消防探测器、充电桩与国标摄像头稳定接入，断网自动补传。',
-    specs: [
-      { k: '单节点并发', v: '10,000+ 连接' },
-      { k: '帧解码延迟', v: '< 2ms' },
-      { k: '断线重连保护', v: '退避 + 幂等' }
-    ]
-  },
-  {
-    id: 'mq',
-    num: '02',
-    title: '消息削峰与数据中枢',
-    sub: 'RabbitMQ / Redis / MySQL · openGauss',
-    badge: '零丢失高可用',
-    heading: '突发告警洪峰削峰填谷与千万级极速检索',
-    desc: '告警报文异步进队列防锁表，热状态进 Redis 缓存，千万级历史流水采用游标分页改写，查询稳定 40ms 以内。',
-    specs: [
-      { k: '高峰吞吐', v: '50,000 msg/s' },
-      { k: '历史查询', v: '3s → 40ms' },
-      { k: '国产数据库', v: 'openGauss 适配' }
-    ]
-  },
-  {
-    id: 'ai',
-    num: '03',
-    title: 'AI 研判与多端协同',
-    sub: 'SSE 流式分析 / 小程序 / App 派单',
-    badge: '业务闭环',
-    heading: '大模型流式隐患归因与移动端工单闭环',
-    desc: '巡检隐患自动调用大模型流式归纳处置建议，同步推送到微信小程序与 iOS/安卓运维 App，完成扫码复核。',
-    specs: [
-      { k: '流式首字延迟', v: '< 400ms' },
-      { k: '多端协同', v: 'Web + 小程序 + App' },
-      { k: '合规部署', v: 'openEuler 私有化' }
-    ]
-  }
-]
+const filteredProducts = computed(() => {
+  if (selectedCategory.value === 'ALL') return products
+  return products.filter((p) => p.category === selectedCategory.value)
+})
 
-const currentLayer = computed(() => layers.find((l) => l.id === activeLayerId.value) || layers[0])
+const activeRegion = computed(
+  () => shippingRegions.find((r) => r.id === selectedRegionId.value) || shippingRegions[0]
+)
 
-const solutions = [
-  {
-    tag: '01 · 智慧园区',
-    title: '消防物联网监测预警平台',
-    desc: '对接烟感、水压、电气火灾与视频监控，实现异常秒级定位、工单派发与维保台账留痕。'
-  },
-  {
-    tag: '02 · 能源运维',
-    title: '充电桩与配电间云边协同',
-    desc: '实时采集电流电压与温度曲线，异常断电集中恢复时平滑消峰，降低现场巡检人力成本。'
-  },
-  {
-    tag: '03 · 金融政企',
-    title: '信创全栈国产化迁移方案',
-    desc: '完整覆盖 openEuler 操作系统、openGauss 数据库改造及全量迁移核验，平稳替代传统栈。'
-  },
-  {
-    tag: '04 · 智能分析',
-    title: '大模型辅助巡检与报告生成',
-    desc: '接入主流 LLM 并支持 SSE 流式输出，一键生成周期隐患分析报告，显著提升运营效率。'
-  }
-]
+function getSelectedVariant(product) {
+  return selectedVariants[product.id] || product.variants[0]
+}
 
-const quotes = [
-  {
-    text: '从设备网关对接到可视化大屏和移动端工单，一套架构直接跑通，线上稳定性非常省心。',
-    author: '某华东物联网科技公司 · 技术负责人'
-  },
-  {
-    text: '官网改造上线后，客户咨询转化明显提升，后台改文案和文章也非常轻量直接。',
-    author: '某智能制造服务商 · 市场总监'
+function selectVariant(productId, variant) {
+  selectedVariants[productId] = variant
+}
+
+function openQuickView(product) {
+  quickViewProduct.value = product
+}
+
+function addToCart(product) {
+  const variant = getSelectedVariant(product)
+  const key = `${product.id}::${variant.name}`
+  const existing = cartItems.value.find((item) => item.key === key)
+  if (existing) {
+    existing.qty += 1
+  } else {
+    cartItems.value.push({
+      key,
+      id: product.id,
+      name: product.name,
+      variantName: variant.name,
+      priceUsd: product.priceUsd,
+      image: product.image,
+      qty: 1
+    })
   }
-]
+  checkoutDone.value = false
+  showCart.value = true
+}
+
+function quickAddFeatured() {
+  addToCart(products[0])
+}
+
+function addFromQuickView() {
+  if (!quickViewProduct.value) return
+  const target = quickViewProduct.value
+  quickViewProduct.value = null
+  addToCart(target)
+}
+
+function updateQty(key, delta) {
+  const target = cartItems.value.find((item) => item.key === key)
+  if (!target) return
+  target.qty += delta
+  if (target.qty <= 0) {
+    cartItems.value = cartItems.value.filter((item) => item.key !== key)
+  }
+  checkoutDone.value = false
+}
+
+function removeItem(key) {
+  cartItems.value = cartItems.value.filter((item) => item.key !== key)
+  checkoutDone.value = false
+}
+
+function applyPromo() {
+  const code = promoInput.value.trim().toUpperCase()
+  if (code === 'WELCOME10') {
+    promoApplied.value = true
+    promoError.value = ''
+  } else {
+    promoApplied.value = false
+    promoError.value = '无效优惠码，请使用示例码 WELCOME10'
+  }
+}
+
+const totalItems = computed(() => cartItems.value.reduce((acc, item) => acc + item.qty, 0))
+const subtotalUsd = computed(() =>
+  cartItems.value.reduce((acc, item) => acc + item.priceUsd * item.qty, 0)
+)
+const discountUsd = computed(() => (promoApplied.value ? subtotalUsd.value * 0.1 : 0))
+const shippingUsd = computed(() =>
+  subtotalUsd.value === 0 || subtotalUsd.value >= 150 ? 0 : 18
+)
+const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd.value + shippingUsd.value))
 </script>
 
 <style scoped>
-.demo-app {
-  position: relative;
-  min-height: 100vh;
-}
-
-.bg-glow {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(circle at 75% 18%, rgba(56, 189, 248, 0.14), transparent 42%),
-    radial-gradient(circle at 20% 70%, rgba(129, 140, 248, 0.1), transparent 46%);
-}
-
-.top-notice {
-  position: relative;
-  z-index: 20;
-  background: var(--surface-subtle);
-  border-bottom: 1px solid var(--border);
+.announcement-bar {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
   font-size: 12px;
-  color: var(--text-secondary);
+  padding: 8px 0;
 }
 
-.notice-inner {
+.announcement-inner {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.back-link {
-  color: var(--accent);
+.portfolio-return {
   font-weight: 600;
+  opacity: 0.9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .nav-wrap {
   position: sticky;
   top: 0;
-  z-index: 18;
-  backdrop-filter: blur(20px);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  z-index: 40;
+  background: var(--nav-bg);
+  backdrop-filter: blur(18px) saturate(140%);
   border-bottom: 1px solid var(--border);
 }
 
@@ -358,38 +647,52 @@ const quotes = [
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 64px;
+  padding: 13px 24px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-weight: 700;
-  font-size: 15px;
 }
 
-.brand-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #fff;
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 800;
   font-size: 14px;
+}
+
+.brand-text {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
 }
 
 .nav-links {
   display: flex;
-  gap: 26px;
+  align-items: center;
+  gap: 24px;
   font-size: 13.5px;
   color: var(--text-secondary);
 }
 
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-link-btn:hover {
   color: var(--text-primary);
+}
+
+.nav-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
 }
 
 .nav-actions {
@@ -398,45 +701,86 @@ const quotes = [
   gap: 10px;
 }
 
-.theme-btn {
-  padding: 7px 12px;
+.currency-picker {
+  display: inline-flex;
+  padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.currency-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.currency-pill.active {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+.icon-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
 }
 
-.nav-cta {
-  padding: 8px 16px;
-  font-size: 13px;
+.bag-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-bg);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-/* Hero */
+.bag-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+
 .hero {
-  position: relative;
-  z-index: 2;
-  padding: 68px 0 40px;
+  padding: 58px 0 72px;
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 36px;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 44px;
   align-items: center;
 }
 
-.live-status {
+.hero-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--text-secondary);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   margin-bottom: 18px;
 }
 
@@ -444,393 +788,928 @@ const quotes = [
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 10px var(--green);
+  background: var(--accent);
 }
 
 .hero-copy h1 {
-  margin: 0 0 16px;
-  font-size: clamp(32px, 4.2vw, 50px);
+  margin: 0 0 18px;
+  font-size: clamp(34px, 4.4vw, 52px);
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
-.hero-copy p {
-  margin: 0 0 24px;
-  font-size: 15.5px;
+.hero-copy h1 span {
+  color: var(--accent);
+}
+
+.hero-desc {
+  margin: 0 0 26px;
   color: var(--text-secondary);
-  max-width: 540px;
+  font-size: 16px;
+  line-height: 1.75;
 }
 
-.hero-btns {
+.hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 30px;
 }
 
-.hero-kpis {
+.hero-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 
-.hero-kpis strong {
+.metric-item {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.metric-item strong {
   display: block;
-  font-size: 22px;
+  font-size: 20px;
 }
 
-.hero-kpis span {
+.metric-item span {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
-.hero-visual {
-  padding: 14px;
+.hero-showcase {
+  position: relative;
+  border-radius: 24px;
   overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
 }
 
 .hero-img {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 14px;
-  display: block;
 }
 
-.hero-fallback-art {
-  height: 260px;
-  border-radius: 14px;
-  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.85));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.ring {
+.hero-card-float {
   position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(125, 211, 252, 0.35);
-}
-
-.ring-1 { width: 150px; height: 150px; }
-.ring-2 { width: 220px; height: 220px; opacity: 0.5; }
-.core-node { font-weight: 700; color: #fff; font-size: 14px; }
-
-.visual-caption {
+  left: 20px;
+  bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(17, 18, 22, 0.82);
+  color: #f8fafc;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 6px 2px;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.float-tag {
+  font-size: 11px;
+  color: #d9a96c;
+  font-weight: 700;
+}
+
+.hero-card-float strong {
+  font-size: 16px;
+}
+
+.hero-card-float span:last-child {
   font-size: 12px;
+  color: #cbd5e1;
 }
 
-.visual-caption span {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--accent);
+.section {
+  padding: 72px 0;
 }
 
-.partners {
-  margin-top: 44px;
-  padding: 18px 24px;
+.section-alt {
+  background: var(--bg-elevated);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
+}
+
+.section-top {
   display: flex;
-  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-}
-
-.partners-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.partners-list {
-  display: flex;
+  gap: 24px;
   flex-wrap: wrap;
-  gap: 22px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-/* Sections */
-.section {
-  position: relative;
-  z-index: 2;
-  padding: 64px 0;
-}
-
-.sec-head {
-  margin-bottom: 26px;
+  margin-bottom: 34px;
 }
 
 .eyebrow {
+  display: inline-block;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--accent);
+  margin-bottom: 8px;
 }
 
-.sec-head h2 {
-  margin: 6px 0 0;
-  font-size: clamp(24px, 3.2vw, 34px);
+.section h2 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.25;
 }
 
-.arch-layout {
+.section-sub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  max-width: 560px;
+}
+
+.section-head-center {
+  margin-bottom: 34px;
+}
+
+.category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-tab {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cat-tab.active {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border-color: var(--btn-bg);
+}
+
+.product-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 24px;
-  padding: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
 }
 
-.arch-tabs {
+.product-card {
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--card-shadow);
+  border-color: var(--border-strong);
+}
+
+.product-media {
+  position: relative;
+  border: none;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+.product-media img {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.product-card:hover .product-media img {
+  transform: scale(1.03);
+}
+
+.product-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 21, 25, 0.78);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.quick-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #141519;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.product-media:hover .quick-hint {
+  opacity: 1;
+}
+
+.product-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.product-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.product-body h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.product-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.swatch-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  padding: 0;
+}
+
+.swatch-btn.active {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.variant-name {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.product-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.price-box {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.price-now {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.price-old {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.card-btns {
+  display: flex;
+  gap: 7px;
+}
+
+.btn-outline-sm {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-solid-sm {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-bg);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fulfillment-box {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.region-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.arch-tab {
-  text-align: left;
+.region-btn {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: inherit;
+  background: var(--surface);
+  color: var(--text-primary);
+  text-align: left;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.arch-tab.active {
+.region-btn.active {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  box-shadow: 0 0 0 1px var(--accent) inset;
 }
 
-.arch-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
+.region-flag {
+  font-size: 24px;
 }
 
-.arch-tab strong {
+.region-info strong {
   display: block;
-  font-size: 15px;
+  font-size: 14.5px;
 }
 
-.arch-tab span {
+.region-info small {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
-.arch-detail {
-  padding: 10px;
+.region-detail {
+  padding: 28px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.detail-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .detail-badge {
-  display: inline-block;
-  font-size: 11px;
   font-weight: 700;
-  color: var(--accent);
-  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.ddp-tag {
+  padding: 5px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  margin-bottom: 10px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.arch-detail h3 {
-  margin: 0 0 10px;
-  font-size: 22px;
+.region-detail h3 {
+  margin: 0;
+  font-size: 23px;
 }
 
-.arch-detail p {
-  margin: 0 0 20px;
-  font-size: 14.5px;
-  color: var(--text-secondary);
-}
-
-.spec-grid {
+.detail-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
 }
 
-.spec-card {
-  padding: 12px;
-  border-radius: 12px;
+.detail-cell {
+  padding: 14px;
+  border-radius: 14px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
-.spec-card span {
+.detail-cell span {
   display: block;
-  font-size: 11.5px;
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
 }
 
-.spec-card strong {
+.detail-cell strong {
   font-size: 15px;
-  color: var(--text-primary);
 }
 
-.solutions-grid {
+.rail-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.rail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rail-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.reviews-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
 }
 
-.sol-card {
+.review-card {
   padding: 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.sol-tag {
-  font-size: 11.5px;
-  font-weight: 700;
+.review-stars {
+  font-size: 12.5px;
   color: var(--accent);
+  font-weight: 700;
 }
 
-.sol-card h3 {
-  margin: 8px 0 8px;
-  font-size: 18px;
-}
-
-.sol-card p {
+.review-quote {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
+  line-height: 1.7;
   color: var(--text-secondary);
 }
 
-.quote-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.quote-card {
-  margin: 0;
-  padding: 24px;
-}
-
-.quote-card p {
-  margin: 0 0 12px;
-  font-size: 15px;
-  line-height: 1.7;
-}
-
-.quote-card footer {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.demo-footer {
-  position: relative;
-  z-index: 2;
-  padding: 28px 0 40px;
+.review-author {
+  margin-top: auto;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.review-author span {
   color: var(--text-muted);
+}
+
+.store-footer {
+  border-top: 1px solid var(--border);
+  padding: 36px 0 48px;
 }
 
 .footer-inner {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 24px;
+  flex-wrap: wrap;
 }
 
-.footer-inner a {
-  color: var(--accent);
-  font-weight: 600;
+.footer-brand {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
 }
 
-/* Modal */
-.modal-mask {
+.footer-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 620px;
+}
+
+.footer-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Overlays & Drawers */
+.overlay-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: rgba(5, 7, 12, 0.74);
-  backdrop-filter: blur(12px);
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
 }
 
-.modal-box {
-  width: 100%;
-  max-width: 440px;
-  padding: 24px;
+.drawer-backdrop {
+  justify-content: flex-end;
+  padding: 0;
 }
 
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+.modal-panel {
+  position: relative;
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: var(--card-shadow);
 }
 
-.close-x {
-  width: 28px;
-  height: 28px;
+.inquiry-modal {
+  width: min(520px, 100%);
+}
+
+.close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface-subtle);
   color: var(--text-primary);
 }
 
-.demo-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.qv-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 24px;
+  align-items: center;
 }
 
-.demo-form input,
-.demo-form textarea {
+.qv-media img {
+  border-radius: 16px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 13.5px;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
 }
 
-.submit-btn {
-  justify-content: center;
-}
-
-.submit-ok {
-  text-align: center;
-  padding: 12px 0;
-}
-
-.submit-ok h4 {
+.qv-info h3 {
   margin: 0 0 8px;
-  color: var(--green);
+  font-size: 22px;
 }
 
-.submit-ok p {
-  margin: 0 0 16px;
-  font-size: 13.5px;
+.qv-price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.qv-price strong {
+  font-size: 24px;
+}
+
+.qv-desc {
+  margin: 0 0 12px;
+  font-size: 14px;
   color: var(--text-secondary);
 }
 
-@media (max-width: 860px) {
+.qv-specs {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qv-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.full-w {
+  width: 100%;
+}
+
+/* Cart Drawer */
+.cart-drawer {
+  width: min(440px, 100%);
+  height: 100vh;
+  background: var(--surface);
+  color: var(--text-primary);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+
+.drawer-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-head .close-btn {
+  position: static;
+}
+
+.drawer-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.free-shipping-bar {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.free-shipping-bar p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.drawer-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-empty {
+  margin: auto 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.cart-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.cart-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.cart-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.cart-meta strong {
+  display: block;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-var {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.cart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qty-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.qty-box button {
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+.remove-link {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.drawer-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.promo-form {
+  display: flex;
+  gap: 8px;
+}
+
+.promo-form input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.promo-ok {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.promo-err {
+  margin: 0;
+  font-size: 12.5px;
+  color: #dc2626;
+}
+
+.sum-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sum-lines > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.discount {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.sum-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.checkout-toast {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.inquiry-sub {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.inquiry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.inquiry-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inquiry-form input,
+.inquiry-form select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+@media (max-width: 980px) {
   .hero-grid,
-  .arch-layout,
-  .solutions-grid,
-  .quote-grid,
-  .spec-grid {
+  .fulfillment-box,
+  .qv-grid {
     grid-template-columns: 1fr;
   }
+
+  .product-grid,
+  .reviews-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .product-grid,
+  .reviews-grid,
+  .hero-metrics,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .currency-picker {
     display: none;
   }
 }

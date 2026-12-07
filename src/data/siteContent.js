@@ -27,19 +27,19 @@ export const siteContent = {
     tabs: [
       {
         id: 'website',
-        label: '企业官网',
+        label: '企业官网 / 独立站',
         badge: '1–2 周交付',
         caseType: '独立部署示例站',
-        caseTitle: '高端品牌官网 / 3D 交互展示站定制',
+        caseTitle: '高端品牌官网 / 跨境电商独立站定制',
         summary:
-          '面向科技公司、制造企业与工作室定制高质感响应式官网。支持深浅双主题、Three.js 3D 视觉亮点、全球边缘高速托管、SEO 基础优化与 ICP 备案指引。',
-        deliverables: ['定制高质感 UI 与动效', 'PC / 手机全端自适应', 'HTTPS 部署与域名解析', '完整源码交付'],
+          '面向品牌出海、跨境 DTC 卖家与科技企业定制高转化响应式官网。支持多币种切换、全球海外仓 DDP 路由展示、购物袋结算交互、深浅双主题与全球边缘高速托管。',
+        deliverables: ['定制高质感 UI 与品牌视觉', '多语言 / 多币种与购物袋交互', 'Cloudflare 全球边缘极速托管', '完整源码交付'],
         demoUrl: 'https://demo.zhuangweiping.cn',
         gallery: [
           {
             src: '/showcase/corp-demo-hero.png',
-            title: '星云智联 · 企业官网定制示例（demo.zhuangweiping.cn）',
-            caption: '独立上线的 B2B 工业物联网科技官网演示站，含 3D 视觉、架构切换与预约表单'
+            title: 'SOLAERA · 跨境电商 DTC 独立站定制示例（demo.zhuangweiping.cn）',
+            caption: '已上线的品牌出海独立站演示：含多币种实时切换（USD/EUR/GBP/CNY）、海外仓路由、优惠码购物袋抽屉'
           }
         ]
       },
@@ -111,10 +111,10 @@ export const siteContent = {
     {
       id: 'corp-demo-site',
       status: '独立上线',
-      tag: 'Web · 企业官网示例',
-      title: 'demo.zhuangweiping.cn 企业官网样板',
+      tag: 'Web · 跨境独立站示例',
+      title: 'demo.zhuangweiping.cn 跨境电商示范站',
       summary:
-        '专门为官网接单打造的独立可交互示范站（星云智联 NebulaIoT），包含 3D 视觉、架构切换、行业方案矩阵与预约表单，欢迎点开体验。',
+        '专为品牌出海与官网接单打造的 DTC 独立站样板（SOLAERA），内置 4 币种切换、色卡选款、海外仓 DDP 路由与优惠码购物袋抽屉。',
       stack: ['Vue 3', 'Vite 7', 'Cloudflare'],
       href: 'https://demo.zhuangweiping.cn'
     },
