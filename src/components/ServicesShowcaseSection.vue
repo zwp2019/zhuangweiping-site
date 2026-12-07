@@ -63,11 +63,11 @@
 
         <!-- Right Interactive Device Mockup Stage -->
         <div class="showcase-stage">
-          <!-- 1. Corporate Website Desktop Browser Mockup -->
+          <!-- 1. Luxury Dark-Obsidian Interactive Cross-Border Storefront Preview -->
           <div v-if="currentTab.id === 'website'" class="browser-mockup">
             <div class="browser-chrome">
               <div class="traffic-lights" aria-hidden="true">
-                <span></span><span></span><span></span>
+                <span class="tl-red"></span><span class="tl-yellow"></span><span class="tl-green"></span>
               </div>
               <div class="url-bar">https://demo.zhuangweiping.cn</div>
               <a
@@ -76,26 +76,77 @@
                 rel="noopener noreferrer"
                 class="demo-launch-btn"
               >
-                打开示例站 ↗
+                打开完整示例站 ↗
               </a>
             </div>
 
-            <div class="browser-viewport">
-              <div class="mini-corp-nav">
-                <span class="mini-corp-logo">SOLAERA · Global DTC</span>
-                <div class="mini-corp-links">
-                  <span>精选单品</span><span>全球履约</span><span>海外口碑</span>
+            <div class="store-preview">
+              <!-- Store Mini Navbar -->
+              <div class="sp-nav">
+                <div class="sp-brand">
+                  <span class="sp-mark">S</span>
+                  <span>SOLAERA</span>
+                </div>
+                <div class="sp-controls">
+                  <div class="sp-currencies" role="group" aria-label="示例站币种预览">
+                    <button
+                      v-for="cur in ['USD', 'EUR', 'CNY']"
+                      :key="cur"
+                      type="button"
+                      class="sp-cur-btn"
+                      :class="{ active: demoCurrency === cur }"
+                      @click="demoCurrency = cur"
+                    >
+                      {{ cur }}
+                    </button>
+                  </div>
+                  <span class="sp-bag-badge">Bag {{ demoBagCount }}</span>
                 </div>
               </div>
-              <div class="mini-corp-hero">
-                <span class="mini-eyebrow">CROSS-BORDER E-COMMERCE</span>
-                <h4>为全球桌面美学打造的声光硬件</h4>
-                <p>独立部署的跨境 DTC 示范站（支持 4 币种、海外仓路由与购物袋）</p>
-                <div class="mini-kpi-row">
-                  <div class="mini-kpi"><strong>42 国</strong><span>包税直达</span></div>
-                  <div class="mini-kpi"><strong>4 币种</strong><span>实时换算</span></div>
-                  <div class="mini-kpi"><strong>4.9 ★</strong><span>海外实评</span></div>
+
+              <!-- Cinematic Product Banner -->
+              <div class="sp-hero">
+                <img
+                  src="/showcase/store/commerce-hero.png"
+                  alt="SOLAERA Aura One"
+                  class="sp-hero-bg"
+                />
+                <div class="sp-hero-scrim"></div>
+                <div class="sp-hero-content">
+                  <span class="sp-eyebrow">GLOBAL DTC · 2026</span>
+                  <h4>Aura One 声学氛围灯</h4>
+                  <p>360° 全向声学腔体 · 42 国 DDP 包税直达</p>
+                  <div class="sp-hero-row">
+                    <strong class="sp-hero-price">{{ formatDemoMoney(349) }}</strong>
+                    <button type="button" class="sp-add-btn" @click="addDemoPreviewItem('Aura One')">
+                      + 加购体验
+                    </button>
+                  </div>
+                  <div v-if="demoToast" class="sp-toast">{{ demoToast }}</div>
                 </div>
+              </div>
+
+              <!-- 3-Item Real Hardware Strip -->
+              <div class="sp-products">
+                <button
+                  v-for="item in demoPreviewItems"
+                  :key="item.name"
+                  type="button"
+                  class="sp-prod-card"
+                  @click="addDemoPreviewItem(item.name)"
+                >
+                  <img :src="item.img" :alt="item.name" />
+                  <div class="sp-prod-meta">
+                    <span class="sp-prod-name">{{ item.name }}</span>
+                    <strong class="sp-prod-price">{{ formatDemoMoney(item.usd) }}</strong>
+                  </div>
+                </button>
+              </div>
+
+              <div class="sp-foot">
+                <span>42 国 DDP 包税</span>
+                <span>Stripe / Apple Pay</span>
+                <span>深浅双主题</span>
               </div>
             </div>
           </div>
@@ -330,6 +381,29 @@ const lightboxImage = ref(null)
 const mpSubTab = ref('work')
 const scanToast = ref('')
 const appMode = ref('ios')
+const demoCurrency = ref('USD')
+const demoBagCount = ref(2)
+const demoToast = ref('')
+
+const demoPreviewItems = [
+  { name: 'M1 Hi-Fi DAC', usd: 299, img: '/showcase/store/m1-dac.png' },
+  { name: 'Halo Qi2 Dock', usd: 129, img: '/showcase/store/halo-dock.png' },
+  { name: 'Nomad 140W', usd: 149, img: '/showcase/store/nomad-power.png' }
+]
+
+function formatDemoMoney(usd) {
+  if (demoCurrency.value === 'EUR') return `€${Math.round(usd * 0.92)}`
+  if (demoCurrency.value === 'CNY') return `¥${Math.round(usd * 7.25).toLocaleString('en-US')}`
+  return `$${usd}`
+}
+
+function addDemoPreviewItem(itemName = 'Aura One') {
+  demoBagCount.value += 1
+  demoToast.value = `已将 ${itemName} 加入示例购物袋`
+  setTimeout(() => {
+    demoToast.value = ''
+  }, 1800)
+}
 
 const mpOrders = reactive([
   { id: 1, title: 'B3 消控室水压传感器巡检', area: '1号楼负三层', done: false },
@@ -519,14 +593,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   min-height: 360px;
 }
 
-/* Browser Mockup */
+/* Luxury Dark-Obsidian Interactive Storefront Browser Mockup */
 .browser-mockup {
   width: 100%;
-  border-radius: 16px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  border-radius: 18px;
+  background: #090a0f;
+  border: 1px solid rgba(223, 177, 117, 0.28);
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.42);
   overflow: hidden;
+  color: #f5f5f2;
 }
 
 .browser-chrome {
@@ -535,20 +610,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-subtle);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #12141c;
 }
 
 .traffic-lights {
   display: flex;
-  gap: 5px;
+  gap: 6px;
 }
 
 .traffic-lights span {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--border-strong);
+}
+
+.tl-red {
+  background: #ff5f56;
+}
+.tl-yellow {
+  background: #ffbd2e;
+}
+.tl-green {
+  background: #27c93f;
 }
 
 .url-bar {
@@ -556,91 +640,242 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   text-align: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-  color: var(--text-muted);
+  color: #9ca3af;
   padding: 4px 8px;
   border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: #08090d;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .demo-launch-btn {
-  background: rgba(125, 211, 252, 0.16);
-  color: var(--accent-ice);
+  background: rgba(223, 177, 117, 0.16);
+  border: 1px solid rgba(223, 177, 117, 0.38);
+  color: #f1cb96;
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 9px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
-.browser-viewport {
-  padding: 20px;
+.store-preview {
+  padding: 14px;
+  background: radial-gradient(circle at 75% 15%, rgba(223, 177, 117, 0.12), #090a0f 65%);
 }
 
-.mini-corp-nav {
+.sp-nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.mini-corp-logo {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.mini-corp-links {
+.sp-brand {
   display: flex;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--text-muted);
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #f5f5f2;
 }
 
-.mini-eyebrow {
+.sp-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: #dfb175;
+  color: #090a0d;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.sp-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-currencies {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #141620;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sp-cur-btn {
+  border: none;
+  background: transparent;
+  color: #9ca3af;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--accent-ice);
+  padding: 3px 7px;
+  border-radius: 999px;
 }
 
-.mini-corp-hero h4 {
-  margin: 6px 0 8px;
-  font-size: 18px;
-  line-height: 1.3;
-  color: var(--text-primary);
+.sp-cur-btn.active {
+  background: #dfb175;
+  color: #08090d;
 }
 
-.mini-corp-hero p {
-  margin: 0 0 18px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
+.sp-bag-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #f1cb96;
 }
 
-.mini-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.sp-hero {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(223, 177, 117, 0.24);
+  min-height: 158px;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+
+.sp-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 38%;
+}
+
+.sp-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 9, 13, 0.94) 0%, rgba(8, 9, 13, 0.72) 55%, rgba(8, 9, 13, 0.18) 100%);
+}
+
+.sp-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 72%;
+}
+
+.sp-eyebrow {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #dfb175;
+  margin-bottom: 4px;
+}
+
+.sp-hero-content h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.sp-hero-content p {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.sp-hero-row {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
-.mini-kpi {
-  padding: 10px;
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  text-align: center;
-}
-
-.mini-kpi strong {
-  display: block;
+.sp-hero-price {
   font-size: 15px;
-  color: var(--text-primary);
+  color: #f1cb96;
 }
 
-.mini-kpi span {
+.sp-add-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background: #dfb175;
+  color: #08090d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sp-toast {
+  margin-top: 6px;
   font-size: 10.5px;
-  color: var(--text-muted);
+  color: #34d399;
+  font-weight: 600;
+}
+
+.sp-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sp-prod-card {
+  text-align: left;
+  padding: 6px;
+  border-radius: 10px;
+  background: #13151e;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.sp-prod-card:hover {
+  border-color: rgba(223, 177, 117, 0.55);
+  transform: translateY(-1px);
+}
+
+.sp-prod-card img {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border-radius: 7px;
+  margin-bottom: 6px;
+}
+
+.sp-prod-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.sp-prod-name {
+  font-size: 10px;
+  color: #e5e7eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-prod-price {
+  font-size: 10.5px;
+  color: #dfb175;
+  flex-shrink: 0;
+}
+
+.sp-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #9ca3af;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 /* Phone Mockups */

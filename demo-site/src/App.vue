@@ -53,6 +53,7 @@
 
     <!-- Editorial Hero -->
     <section id="hero" class="hero">
+      <div class="hero-spotlight" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="hero-eyebrow">
@@ -93,6 +94,26 @@
             <span class="float-tag">海外仓现货 · 全球免邮</span>
             <strong>Aura One 声学氛围灯</strong>
             <span>{{ formatMoney(349) }} · 支持 Stripe / Apple Pay</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Trust & Live Fulfillment Marquee Strip -->
+      <div class="trust-marquee" aria-label="全球合规与跨境履约保障">
+        <div class="trust-track">
+          <div v-for="loop in 2" :key="loop" class="trust-group">
+            <span>STRIPE VERIFIED</span>
+            <span>·</span>
+            <span>APPLE PAY</span>
+            <span>·</span>
+            <span>DHL EXPRESS</span>
+            <span>·</span>
+            <span>42 COUNTRIES DDP</span>
+            <span>·</span>
+            <span>2-YEAR GLOBAL WARRANTY</span>
+            <span>·</span>
+            <span>24H OVERSEAS WAREHOUSE</span>
+            <span>·</span>
           </div>
         </div>
       </div>
@@ -467,7 +488,7 @@ import {
   customerReviews
 } from './data/storeData.js'
 
-const theme = ref('light')
+const theme = ref('dark')
 const currencyCode = ref('USD')
 const selectedCategory = ref('ALL')
 const selectedRegionId = ref('US')
@@ -752,18 +773,35 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--btn-fg);
+  color: var(--btn-bg);
   font-size: 11px;
+  font-weight: 700;
   display: grid;
   place-items: center;
 }
 
 .hero {
-  padding: 58px 0 72px;
+  position: relative;
+  overflow: hidden;
+  padding: 64px 0 42px;
+}
+
+.hero-spotlight {
+  position: absolute;
+  top: -180px;
+  left: 55%;
+  transform: translateX(-50%);
+  width: 960px;
+  height: 620px;
+  background: radial-gradient(circle, rgba(223, 177, 117, 0.16) 0%, transparent 66%);
+  filter: blur(40px);
+  pointer-events: none;
 }
 
 .hero-grid {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1.02fr 0.98fr;
   gap: 44px;
@@ -799,7 +837,47 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
 }
 
 .hero-copy h1 span {
-  color: var(--accent);
+  background: linear-gradient(120deg, var(--accent) 0%, #f4d6aa 52%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.trust-marquee {
+  position: relative;
+  z-index: 2;
+  margin-top: 52px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+  padding: 13px 0;
+}
+
+.trust-track {
+  display: flex;
+  width: max-content;
+  animation: trustScroll 28s linear infinite;
+}
+
+.trust-group {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-right: 24px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+@keyframes trustScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 .hero-desc {
@@ -969,7 +1047,7 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
 
 .product-card:hover {
   transform: translateY(-4px);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--card-shadow), 0 0 0 1px rgba(223, 177, 117, 0.24);
   border-color: var(--border-strong);
 }
 
