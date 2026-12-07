@@ -119,7 +119,7 @@
               如正在规划物联网平台、政企系统或商业小程序/App，欢迎直接预约技术架构沟通。
             </p>
             <button type="button" class="cta-btn" @click="$emit('navigate-section', 'contact')">
-              联系庄卫平沟通需求 →
+              立即沟通项目需求 →
             </button>
           </div>
         </aside>

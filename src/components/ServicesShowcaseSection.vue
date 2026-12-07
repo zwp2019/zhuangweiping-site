@@ -82,19 +82,19 @@
 
             <div class="browser-viewport">
               <div class="mini-corp-nav">
-                <span class="mini-corp-logo">NebulaIoT · 星云智联</span>
+                <span class="mini-corp-logo">SOLAERA · Global DTC</span>
                 <div class="mini-corp-links">
-                  <span>核心平台</span><span>行业方案</span><span>客户评价</span>
+                  <span>精选单品</span><span>全球履约</span><span>海外口碑</span>
                 </div>
               </div>
               <div class="mini-corp-hero">
-                <span class="mini-eyebrow">INDUSTRIAL IOT &amp; AI</span>
-                <h4>连接万台工业终端，构建云边协同智能中枢</h4>
-                <p>独立部署的 B2B 企业官网演示站（支持深浅主题与预约交互）</p>
+                <span class="mini-eyebrow">CROSS-BORDER E-COMMERCE</span>
+                <h4>为全球桌面美学打造的声光硬件</h4>
+                <p>独立部署的跨境 DTC 示范站（支持 4 币种、海外仓路由与购物袋）</p>
                 <div class="mini-kpi-row">
-                  <div class="mini-kpi"><strong>99.95%</strong><span>在线率</span></div>
-                  <div class="mini-kpi"><strong>&lt;68ms</strong><span>P99 延迟</span></div>
-                  <div class="mini-kpi"><strong>28,450+</strong><span>在线终端</span></div>
+                  <div class="mini-kpi"><strong>42 国</strong><span>包税直达</span></div>
+                  <div class="mini-kpi"><strong>4 币种</strong><span>实时换算</span></div>
+                  <div class="mini-kpi"><strong>4.9 ★</strong><span>海外实评</span></div>
                 </div>
               </div>
             </div>
@@ -257,7 +257,10 @@
         </div>
         <div
           class="gallery-grid"
-          :class="{ single: currentTab.gallery.length === 1 }"
+          :class="{
+            single: currentTab.gallery.length === 1,
+            'two-col': currentTab.gallery.length === 2 || currentTab.gallery.length === 4
+          }"
         >
           <button
             v-for="img in currentTab.gallery"
@@ -945,6 +948,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   grid-template-columns: minmax(0, 1fr);
 }
 
+.gallery-grid.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .gallery-card {
   text-align: left;
   padding: 0;
@@ -1095,7 +1102,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   }
   .deliverables-list,
   .workflow-grid,
-  .gallery-grid {
+  .gallery-grid,
+  .gallery-grid.two-col {
     grid-template-columns: 1fr;
   }
 }

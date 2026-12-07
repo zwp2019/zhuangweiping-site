@@ -3,7 +3,7 @@ import { blogArticles } from './articles.js'
 export const siteContent = {
   profile: {
     monogram: 'ZWP',
-    name: '庄卫平',
+    name: 'ZWP Studio',
     domain: 'zhuangweiping.cn',
     availability: '可接单 · 远程可联 · 芜湖/南京',
     headlineTop: '写稳健的全栈代码，',
@@ -55,8 +55,13 @@ export const siteContent = {
         gallery: [
           {
             src: '/showcase/miniprogram-showcase.png',
-            title: '企业巡检与预约服务小程序双屏展示',
+            title: '企业巡检与预约服务商业小程序',
             caption: '覆盖现场扫码巡检、工单流转、门店预约与后台实时统计'
+          },
+          {
+            src: '/showcase/miniprogram-game-showcase.png',
+            title: '微信小游戏与高互动轻应用样板',
+            caption: '支持策略博弈、桌面互动养成、好友排行与激励广告/内购变现闭环'
           }
         ]
       },
@@ -71,19 +76,24 @@ export const siteContent = {
         deliverables: ['iOS / 安卓双端打包交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
         gallery: [
           {
+            src: '/showcase/app-aquapocket.png',
+            title: '微缸 AquaPocket · 桌面养鱼 App & 桌面小组件',
+            caption: 'SwiftUI + WidgetKit 小组件 + 实时生态模拟，桌面直接喂鱼换水'
+          },
+          {
+            src: '/showcase/app-lastchamber.png',
+            title: '电弧对决 LastChamber · 策略轮盘博弈游戏 App',
+            caption: 'Swift + CoreHaptics 震动反馈 + StoreKit 内购 + 多语言全球上架'
+          },
+          {
+            src: '/showcase/app-shadowstick.png',
+            title: '影柴·刃零 ShadowStick · 水墨武侠火柴人格斗 App',
+            caption: 'SpriteKit 高速连招、三兵器自由轮切、蓝光偏斜与红光鬼步慢动作处决'
+          },
+          {
             src: '/showcase/ios-interview-copilot.png',
-            title: 'iOS 原生 · 实时静音语音 AI 提词 App',
-            caption: 'SwiftUI + Accelerate vDSP 声纹分离 + 本地知识库 + DeepSeek SSE 流式响应'
-          },
-          {
-            src: '/showcase/ios-android-iot.png',
-            title: 'iOS & 安卓双端 · 物联网与充电桩监控 App',
-            caption: '设备实时在线状态、告警推送、波形遥测与移动端运维指令下发'
-          },
-          {
-            src: '/showcase/android-enterprise-app.png',
-            title: '安卓端 · AI 巡检拍照与移动学习/效率应用',
-            caption: '集成相机 AI 识别、闯关题库与企业数据看板的多场景移动端方案'
+            title: 'AI 静音语音提词 & Java 面试闯关原生 App',
+            caption: 'SwiftUI + vDSP 声纹分离 + 本地题库与闯关刷题（已上架级视觉）'
           }
         ]
       }
@@ -121,10 +131,10 @@ export const siteContent = {
     {
       id: 'mobile-utilities',
       status: '持续沉淀',
-      tag: 'iOS · 安卓 · 桌面工具',
-      title: 'AI 相机 / 灵动岛组件 / 刷题与效率工具',
+      tag: 'iOS · 安卓 · 互动游戏',
+      title: '微缸桌面养鱼 / 电弧对决 / 影柴·刃零 / AI 相机',
       summary:
-        '平时围绕音视频、AI 图像、设备调试（GB28181/充电桩）和移动端交互做了不少实验原型，沉淀成可快速复用到商单里的成熟模块库。',
+        '围绕互动娱乐、物理引擎、音视频 AI（InterviewCopilot / AI 相机）与移动端交互打造了多款高完成度原生 App，沉淀为可直接复用的商单模块库。',
       stack: ['Swift', 'Android', 'uni-app', 'Java']
     }
   ],
@@ -156,7 +166,7 @@ export const siteContent = {
 
   footer: {
     brand: 'zhuangweiping.cn',
-    copyright: '© 2026 庄卫平 · Built with Vue 3 & Three.js',
+    copyright: '© 2026 ZWP Studio · Built with Vue 3 & Three.js',
     icpNumber: '皖ICP备XXXXXXXX号-1（若迁回国内托管后启用）',
     icpUrl: 'https://beian.miit.gov.cn/',
     policeNumber: 'GitHub: zwp2019/zhuangweiping-site'

@@ -5,7 +5,7 @@
       <div class="container announcement-inner">
         <span>满 <strong>{{ formatMoney(150) }}</strong> 全球免邮 · 美/欧/英/日/澳海外仓 DDP 包税直达</span>
         <a href="https://zhuangweiping.cn" class="portfolio-return">
-          庄卫平（zhuangweiping.cn）跨境电商定制示例 · ← 返回主页
+          跨境独立站定制演示 · ← 返回主站
         </a>
       </div>
     </div>
@@ -275,11 +275,11 @@
         <div>
           <strong class="footer-brand">SOLAERA · Global DTC Storefront Demo</strong>
           <p class="footer-note">
-            本站点为庄卫平（zhuangweiping.cn）打造的跨境电商独立站前端样板，可按需对接 Shopify Headless / WooCommerce / 自研 Java 订单中心与 Stripe 支付。
+            本站点为 ZWP Studio 打造的跨境电商独立站前端样板，可按需对接 Shopify Headless / WooCommerce / 自研 Java 订单中心与 Stripe 支付。
           </p>
         </div>
         <div class="footer-links">
-          <a href="https://zhuangweiping.cn" class="btn-ghost">返回庄卫平主页</a>
+          <a href="https://zhuangweiping.cn" class="btn-ghost">返回主站</a>
           <button type="button" class="btn-primary" @click="showInquiryModal = true">咨询建站报价</button>
         </div>
       </div>
@@ -405,7 +405,7 @@
               模拟 Stripe / Apple Pay 结账 →
             </button>
             <p v-if="checkoutDone" class="checkout-toast">
-              ✓ 已模拟生成跨境演示订单（结算币种 {{ currencyCode }}，总额 {{ formatMoney(finalTotalUsd) }}）。如需接入真实 Stripe/PayPal 与 ERP 履约，欢迎联系庄卫平。
+              ✓ 已模拟生成跨境演示订单（结算币种 {{ currencyCode }}，总额 {{ formatMoney(finalTotalUsd) }}）。如需接入真实 Stripe/PayPal 与 ERP 履约，欢迎返回主站联系咨询。
             </p>
           </div>
         </aside>
