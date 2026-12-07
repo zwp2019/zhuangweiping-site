@@ -5,7 +5,7 @@ export const siteContent = {
     monogram: 'ZWP',
     name: 'ZWP Studio',
     domain: 'zhuangweiping.cn',
-    availability: '可接单 · 远程可联 · 芜湖/南京',
+    availability: '可接单 · 远程可联',
     headlineTop: '写稳健的全栈代码，',
     headlineBottom: '承接官网、小程序与 App 定制。',
     role: '7 年 Java 后端与全栈工程师 · 接单定制 / 技术博客',
