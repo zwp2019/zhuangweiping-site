@@ -1,0 +1,1102 @@
+<template>
+  <section id="services" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">{{ services.eyebrow }}</span>
+        <h2 class="section-title">{{ services.title }}</h2>
+        <p class="section-subtitle">{{ services.subtitle }}</p>
+      </div>
+
+      <!-- 3-Tab Switcher -->
+      <div class="service-tabs reveal" role="tablist" aria-label="可承接业务类型">
+        <button
+          v-for="tab in services.tabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          :aria-selected="activeTabId === tab.id"
+          class="service-tab"
+          :class="{ active: activeTabId === tab.id }"
+          @click="activeTabId = tab.id"
+        >
+          <span class="tab-label">{{ tab.label }}</span>
+          <span class="tab-badge">{{ tab.badge }}</span>
+        </button>
+      </div>
+
+      <!-- Interactive Split Showcase Card -->
+      <div class="glass-card showcase-card reveal" @pointermove="handleCardMouseMove">
+        <div class="showcase-info">
+          <div class="info-badges">
+            <span class="case-type-pill">{{ currentTab.caseType }}</span>
+            <span class="delivery-pill">{{ currentTab.badge }}</span>
+          </div>
+
+          <h3 class="case-title">{{ currentTab.caseTitle }}</h3>
+          <p class="case-summary">{{ currentTab.summary }}</p>
+
+          <ul class="deliverables-list">
+            <li v-for="item in currentTab.deliverables" :key="item">
+              <span class="check-icon" aria-hidden="true">✓</span>
+              <span>{{ item }}</span>
+            </li>
+          </ul>
+
+          <div class="case-actions">
+            <a href="#contact" class="btn-primary">
+              <span>咨询此类项目</span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            <a
+              v-if="currentTab.demoUrl"
+              :href="currentTab.demoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-glass"
+            >
+              <span>访问官网示例 demo.zhuangweiping.cn</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Interactive Device Mockup Stage -->
+        <div class="showcase-stage">
+          <!-- 1. Corporate Website Desktop Browser Mockup -->
+          <div v-if="currentTab.id === 'website'" class="browser-mockup">
+            <div class="browser-chrome">
+              <div class="traffic-lights" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="url-bar">https://demo.zhuangweiping.cn</div>
+              <a
+                :href="currentTab.demoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="demo-launch-btn"
+              >
+                打开示例站 ↗
+              </a>
+            </div>
+
+            <div class="browser-viewport">
+              <div class="mini-corp-nav">
+                <span class="mini-corp-logo">NebulaIoT · 星云智联</span>
+                <div class="mini-corp-links">
+                  <span>核心平台</span><span>行业方案</span><span>客户评价</span>
+                </div>
+              </div>
+              <div class="mini-corp-hero">
+                <span class="mini-eyebrow">INDUSTRIAL IOT &amp; AI</span>
+                <h4>连接万台工业终端，构建云边协同智能中枢</h4>
+                <p>独立部署的 B2B 企业官网演示站（支持深浅主题与预约交互）</p>
+                <div class="mini-kpi-row">
+                  <div class="mini-kpi"><strong>99.95%</strong><span>在线率</span></div>
+                  <div class="mini-kpi"><strong>&lt;68ms</strong><span>P99 延迟</span></div>
+                  <div class="mini-kpi"><strong>28,450+</strong><span>在线终端</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Interactive WeChat Mini-Program Phone Mockup -->
+          <div v-else-if="currentTab.id === 'miniprogram'" class="phone-mockup">
+            <div class="phone-notch">
+              <span class="notch-cam"></span>
+            </div>
+
+            <div class="mp-header">
+              <span class="mp-title">智慧巡检工单 · 小程序</span>
+              <span class="mp-capsule" aria-hidden="true">••• | ◉</span>
+            </div>
+
+            <div class="phone-screen">
+              <div v-if="mpSubTab === 'work'" class="mp-body">
+                <div class="mp-banner">
+                  <div>
+                    <div class="mp-banner-label">今日园区巡检进度</div>
+                    <div class="mp-banner-val">{{ doneCount }} / {{ mpOrders.length }} 已闭环</div>
+                  </div>
+                  <button type="button" class="mp-scan-btn" @click="triggerMockScan">
+                    模拟扫码
+                  </button>
+                </div>
+
+                <div v-if="scanToast" class="mp-toast">{{ scanToast }}</div>
+
+                <div class="mp-section-label">点击卡片切换工单状态（可交互）：</div>
+                <button
+                  v-for="order in mpOrders"
+                  :key="order.id"
+                  type="button"
+                  class="mp-order-card"
+                  @click="order.done = !order.done"
+                >
+                  <div class="mp-order-main">
+                    <div class="mp-order-title">{{ order.title }}</div>
+                    <div class="mp-order-sub">{{ order.area }}</div>
+                  </div>
+                  <span class="mp-status" :class="{ done: order.done }">
+                    {{ order.done ? '已闭环 ✓' : '待处理' }}
+                  </span>
+                </button>
+              </div>
+
+              <div v-else class="mp-body">
+                <div class="mp-section-label">全量工单台账（脱敏演示）</div>
+                <div v-for="order in mpOrders" :key="order.id" class="mp-order-card static">
+                  <div class="mp-order-main">
+                    <div class="mp-order-title">{{ order.title }}</div>
+                    <div class="mp-order-sub">{{ order.area }} · 负责人：张工</div>
+                  </div>
+                  <span class="mp-status" :class="{ done: order.done }">
+                    {{ order.done ? '已完成' : '处理中' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mp-tabbar">
+                <button
+                  type="button"
+                  :class="{ active: mpSubTab === 'work' }"
+                  @click="mpSubTab = 'work'"
+                >
+                  工作台
+                </button>
+                <button
+                  type="button"
+                  :class="{ active: mpSubTab === 'list' }"
+                  @click="mpSubTab = 'list'"
+                >
+                  工单列表
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Native iOS + Cross-Platform App Phone Mockup -->
+          <div v-else class="phone-mockup">
+            <div class="phone-island"></div>
+
+            <div class="app-mode-switch">
+              <button
+                type="button"
+                :class="{ active: appMode === 'ios' }"
+                @click="appMode = 'ios'"
+              >
+                iOS 原生 SwiftUI
+              </button>
+              <button
+                type="button"
+                :class="{ active: appMode === 'cross' }"
+                @click="appMode = 'cross'"
+              >
+                安卓/iOS 双端
+              </button>
+            </div>
+
+            <div class="phone-screen">
+              <div v-if="appMode === 'ios'" class="app-screen-content">
+                <div class="app-status-row">
+                  <span class="app-pill red">● 静音收音中</span>
+                  <span class="app-pill orange">面试官提问</span>
+                </div>
+                <div class="app-hero-box">
+                  <div class="app-q">Q: Redis 缓存穿透和击穿怎么解决？</div>
+                  <div class="app-badge-hit">⚡ 知识库命中 4ms</div>
+                  <p class="app-a">
+                    核心结论：穿透用布隆过滤器+缓存空值；击穿用互斥锁或逻辑过期异步重建。
+                  </p>
+                </div>
+                <div class="app-wave" aria-hidden="true">
+                  <span v-for="n in 12" :key="n" :style="{ '--i': n }"></span>
+                </div>
+              </div>
+
+              <div v-else class="app-screen-content">
+                <div class="app-status-row">
+                  <span class="app-pill ice">iOS + Android 同源</span>
+                  <span class="app-pill green">实时在线</span>
+                </div>
+                <div class="app-kpi-grid">
+                  <div class="app-kpi">
+                    <strong>99.8%</strong>
+                    <span>设备在线率</span>
+                  </div>
+                  <div class="app-kpi">
+                    <strong>12,480</strong>
+                    <span>接入终端数</span>
+                  </div>
+                </div>
+                <div class="app-alert-item">
+                  <span class="alert-dot"></span>
+                  <div>
+                    <div class="alert-t">2号配电室烟感复核</div>
+                    <div class="alert-s">MQTT 毫秒推送 · 刚刚</div>
+                  </div>
+                </div>
+                <div class="app-alert-item">
+                  <span class="alert-dot ok"></span>
+                  <div>
+                    <div class="alert-t">边缘网关固件同步完成</div>
+                    <div class="alert-s">Android / iOS 同步接收 · 3分钟前</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Showcase Image Gallery for Active Tab -->
+      <div v-if="currentTab.gallery && currentTab.gallery.length" class="gallery-wrap reveal">
+        <div class="gallery-header">
+          <span class="gallery-eyebrow">VISUAL SHOWCASE GALLERY</span>
+          <span class="gallery-hint">点击任意效果图可放大查看</span>
+        </div>
+        <div
+          class="gallery-grid"
+          :class="{ single: currentTab.gallery.length === 1 }"
+        >
+          <button
+            v-for="img in currentTab.gallery"
+            :key="img.src"
+            type="button"
+            class="glass-card gallery-card"
+            @click="lightboxImage = img"
+            @pointermove="handleCardMouseMove"
+          >
+            <div class="gallery-img-wrap">
+              <img :src="img.src" :alt="img.title" loading="lazy" />
+            </div>
+            <div class="gallery-meta">
+              <div class="gallery-title">{{ img.title }}</div>
+              <div class="gallery-caption">{{ img.caption }}</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Step Collaboration Workflow -->
+      <div class="workflow-grid reveal">
+        <div v-for="step in services.workflow" :key="step.step" class="workflow-card">
+          <span class="workflow-num">{{ step.step }}</span>
+          <h4 class="workflow-title">{{ step.title }}</h4>
+          <p class="workflow-desc">{{ step.desc }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- High-Res Lightbox Modal -->
+    <Teleport to="body">
+      <div
+        v-if="lightboxImage"
+        class="lightbox-backdrop"
+        role="dialog"
+        aria-modal="true"
+        @click.self="lightboxImage = null"
+      >
+        <div class="lightbox-card">
+          <div class="lightbox-bar">
+            <span>{{ lightboxImage.title }}</span>
+            <button type="button" class="lightbox-close" @click="lightboxImage = null">
+              关闭 ✕
+            </button>
+          </div>
+          <img :src="lightboxImage.src" :alt="lightboxImage.title" class="lightbox-img" />
+          <p class="lightbox-caption">{{ lightboxImage.caption }}</p>
+        </div>
+      </div>
+    </Teleport>
+  </section>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+
+const props = defineProps({
+  services: {
+    type: Object,
+    required: true
+  }
+})
+
+const activeTabId = ref('app')
+const lightboxImage = ref(null)
+const mpSubTab = ref('work')
+const scanToast = ref('')
+const appMode = ref('ios')
+
+const mpOrders = reactive([
+  { id: 1, title: 'B3 消控室水压传感器巡检', area: '1号楼负三层', done: false },
+  { id: 2, title: '配电房温度异常复核工单', area: '东区配电间', done: true },
+  { id: 3, title: '4G 网关离线重启核验', area: '2号厂房门口', done: false }
+])
+
+const currentTab = computed(
+  () => props.services.tabs.find((t) => t.id === activeTabId.value) || props.services.tabs[0]
+)
+
+const doneCount = computed(() => mpOrders.filter((o) => o.done).length)
+
+function triggerMockScan() {
+  const timeStr = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  scanToast.value = `扫码核验成功（${timeStr}）：设备在线正常`
+  const pending = mpOrders.find((o) => !o.done)
+  if (pending) {
+    pending.done = true
+  }
+  setTimeout(() => {
+    scanToast.value = ''
+  }, 2600)
+}
+
+function handleCardMouseMove(e) {
+  const card = e.currentTarget
+  const rect = card.getBoundingClientRect()
+  card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`)
+  card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`)
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Escape' && lightboxImage.value) {
+    lightboxImage.value = null
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
+</script>
+
+<style scoped>
+.service-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+}
+
+.service-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.service-tab:hover {
+  color: var(--text-primary);
+}
+
+.service-tab.active {
+  color: var(--btn-primary-fg);
+  background: var(--btn-primary-bg);
+  box-shadow: 0 8px 22px rgba(125, 211, 252, 0.16);
+}
+
+.tab-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.16);
+  color: var(--accent-ice);
+}
+
+.service-tab.active .tab-badge {
+  background: rgba(125, 211, 252, 0.24);
+  color: inherit;
+  opacity: 0.85;
+}
+
+.showcase-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 32px;
+  padding: 32px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.info-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.case-type-pill,
+.delivery-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.case-type-pill {
+  color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.14);
+}
+
+.delivery-pill {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.case-title {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.case-summary {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+
+.deliverables-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 26px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.deliverables-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.check-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--accent-green);
+  background: rgba(52, 211, 153, 0.15);
+  flex-shrink: 0;
+}
+
+.case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Mockup Stage */
+.showcase-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 360px;
+}
+
+/* Browser Mockup */
+.browser-mockup {
+  width: 100%;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.browser-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.traffic-lights {
+  display: flex;
+  gap: 5px;
+}
+
+.traffic-lights span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.url-bar {
+  flex: 1;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.demo-launch-btn {
+  background: rgba(125, 211, 252, 0.16);
+  color: var(--accent-ice);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+
+.browser-viewport {
+  padding: 20px;
+}
+
+.mini-corp-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mini-corp-logo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mini-corp-links {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mini-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-ice);
+}
+
+.mini-corp-hero h4 {
+  margin: 6px 0 8px;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.mini-corp-hero p {
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.mini-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mini-kpi {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.mini-kpi strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.mini-kpi span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* Phone Mockups */
+.phone-mockup {
+  width: 292px;
+  border-radius: 34px;
+  padding: 12px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone-notch {
+  width: 72px;
+  height: 14px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+}
+
+.notch-cam {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-ice);
+  opacity: 0.7;
+}
+
+.phone-island {
+  width: 82px;
+  height: 18px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+}
+
+.mp-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.mp-capsule {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.phone-screen {
+  border-radius: 20px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mp-body {
+  padding: 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.16));
+  border: 1px solid rgba(125, 211, 252, 0.3);
+}
+
+.mp-banner-label { font-size: 10px; color: var(--text-secondary); }
+.mp-banner-val { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+
+.mp-scan-btn {
+  border: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+.mp-toast {
+  font-size: 10.5px;
+  color: var(--accent-green);
+  background: rgba(52, 211, 153, 0.14);
+  padding: 5px 8px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.mp-section-label { font-size: 10.5px; color: var(--text-muted); }
+
+.mp-order-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: inherit;
+}
+
+.mp-order-card.static { cursor: default; }
+.mp-order-title { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
+.mp-order-sub { font-size: 10px; color: var(--text-muted); }
+
+.mp-status {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--accent-amber);
+  background: rgba(251, 191, 36, 0.15);
+  white-space: nowrap;
+}
+
+.mp-status.done {
+  color: var(--accent-green);
+  background: rgba(52, 211, 153, 0.15);
+}
+
+.mp-tabbar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.mp-tabbar button {
+  border: none;
+  background: transparent;
+  padding: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mp-tabbar button.active { color: var(--accent-ice); }
+
+.app-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.app-mode-switch button {
+  border: none;
+  background: transparent;
+  padding: 5px 6px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.app-mode-switch button.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+.app-screen-content {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.app-status-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.app-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.app-pill.red { color: #f87171; background: rgba(248, 113, 113, 0.14); }
+.app-pill.orange { color: #fb923c; background: rgba(251, 146, 60, 0.14); }
+.app-pill.ice { color: var(--accent-ice); background: rgba(125, 211, 252, 0.14); }
+.app-pill.green { color: var(--accent-green); background: rgba(52, 211, 153, 0.14); }
+
+.app-hero-box {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.app-q { font-size: 11.5px; font-weight: 650; color: #fb923c; margin-bottom: 6px; }
+.app-badge-hit { display: inline-block; font-size: 10px; font-weight: 600; color: var(--accent-green); margin-bottom: 6px; }
+.app-a { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--text-primary); }
+
+.app-wave {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+}
+
+.app-wave span {
+  width: 3px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent-ice);
+  animation: eqWave 1.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.08s);
+}
+
+@keyframes eqWave {
+  0%, 100% { height: 6px; opacity: 0.45; }
+  50% { height: 28px; opacity: 1; }
+}
+
+.app-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.app-kpi { padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.app-kpi strong { display: block; font-size: 15px; color: var(--text-primary); }
+.app-kpi span { font-size: 10px; color: var(--text-muted); }
+
+.app-alert-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.alert-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-amber); flex-shrink: 0; }
+.alert-dot.ok { background: var(--accent-green); }
+.alert-t { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
+.alert-s { font-size: 10px; color: var(--text-muted); }
+
+/* Visual Gallery Strip */
+.gallery-wrap {
+  margin-bottom: 20px;
+}
+
+.gallery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.gallery-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-ice);
+}
+
+.gallery-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gallery-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gallery-card {
+  text-align: left;
+  padding: 0;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-img-wrap {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.gallery-grid.single .gallery-img-wrap {
+  max-height: 360px;
+}
+
+.gallery-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s var(--ease-out-expo);
+}
+
+.gallery-card:hover .gallery-img-wrap img {
+  transform: scale(1.03);
+}
+
+.gallery-meta {
+  padding: 14px 16px;
+}
+
+.gallery-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.gallery-caption {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* 4-Step Workflow Strip */
+.workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.workflow-card {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+}
+
+.workflow-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-ice);
+}
+
+.workflow-title {
+  margin: 6px 0 4px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.workflow-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* Lightbox */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(5, 6, 10, 0.82);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lightbox-card {
+  width: 100%;
+  max-width: 900px;
+  border-radius: 20px;
+  background: var(--modal-bg);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6);
+}
+
+.lightbox-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lightbox-close {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.lightbox-img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  display: block;
+  background: #050507;
+}
+
+.lightbox-caption {
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 920px) {
+  .showcase-card {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+  .deliverables-list,
+  .workflow-grid,
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

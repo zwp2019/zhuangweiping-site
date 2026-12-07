@@ -1,0 +1,341 @@
+<template>
+  <section id="lab" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">Lab &amp; Experiments</span>
+        <h2 class="section-title">正在折腾的小东西</h2>
+        <p class="section-subtitle">
+          不端着也不画大饼——记录自己边学边做的小工具，和过去 7 年实打实做过的工程经历。
+        </p>
+      </div>
+
+      <!-- 3-column lightweight Lab grid -->
+      <div class="lab-grid">
+        <article
+          v-for="(item, index) in labItems"
+          :key="item.id"
+          class="glass-card lab-card reveal"
+          :class="{ 'is-backlog': item.id === 'idea-backlog' }"
+          :style="{ transitionDelay: `${index * 60}ms` }"
+          @pointermove="handleCardMouseMove"
+          @pointerleave="handleCardMouseLeave"
+        >
+          <!-- Mini visual preview per experiment -->
+          <div v-if="item.id === 'interview-copilot'" class="lab-stage" aria-hidden="true">
+            <div class="stage-copilot">
+              <span class="hud-pill green">● 静音收音</span>
+              <span class="hud-pill ice">⚡ 知识库 4ms</span>
+            </div>
+            <div class="voice-bars">
+              <span v-for="n in 8" :key="n" :style="{ '--i': n }"></span>
+            </div>
+          </div>
+
+          <div v-else-if="item.id === 'digital-garden'" class="lab-stage" aria-hidden="true">
+            <div class="stage-garden">
+              <span class="orb-dot"></span>
+              <span>Three.js GLSL · Dark / Light</span>
+            </div>
+          </div>
+
+          <div v-else class="lab-stage backlog-stage" aria-hidden="true">
+            <span>+ 下一个小工具想法留白处</span>
+          </div>
+
+          <div class="lab-top">
+            <span class="lab-tag">{{ item.tag }}</span>
+            <span class="lab-status">{{ item.status }}</span>
+          </div>
+
+          <h3 class="lab-title">{{ item.title }}</h3>
+          <p class="lab-summary">{{ item.summary }}</p>
+
+          <div class="lab-footer">
+            <div class="lab-stack">
+              <span v-for="tech in item.stack" :key="tech" class="pill-tag">
+                {{ tech }}
+              </span>
+            </div>
+            <a
+              v-if="item.href"
+              :href="item.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="lab-link"
+            >
+              访问 ↗
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <!-- Grounded 7-year engineering facts card -->
+      <div class="glass-card work-card reveal" @pointermove="handleCardMouseMove">
+        <div class="work-header">
+          <span class="section-eyebrow">Engineering Track</span>
+          <h3 class="work-title">过去 7 年在公司实际做过的事</h3>
+        </div>
+
+        <div class="work-rows">
+          <div v-for="row in workHighlights" :key="row.area" class="work-row">
+            <span class="work-area">{{ row.area }}</span>
+            <p class="work-text">{{ row.text }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+defineProps({
+  labItems: {
+    type: Array,
+    required: true
+  },
+  workHighlights: {
+    type: Array,
+    required: true
+  }
+})
+
+function handleCardMouseMove(e) {
+  const card = e.currentTarget
+  const rect = card.getBoundingClientRect()
+  const x = e.clientX - rect.left
+  const y = e.clientY - rect.top
+  card.style.setProperty('--mouse-x', `${x}px`)
+  card.style.setProperty('--mouse-y', `${y}px`)
+
+  if (card.classList.contains('lab-card')) {
+    const rx = ((y / rect.height) - 0.5) * -4.0
+    const ry = ((x / rect.width) - 0.5) * 4.0
+    card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`
+  }
+}
+
+function handleCardMouseLeave(e) {
+  if (e.currentTarget.classList.contains('lab-card')) {
+    e.currentTarget.style.transform = ''
+  }
+}
+</script>
+
+<style scoped>
+.lab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.lab-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  min-height: 295px;
+}
+
+.lab-card.is-backlog {
+  border-style: dashed;
+}
+
+.lab-stage {
+  height: 62px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stage-copilot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.hud-pill.green {
+  color: var(--accent-green);
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.hud-pill.ice {
+  color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.14);
+}
+
+.voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 24px;
+}
+
+.voice-bars span {
+  width: 2.5px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent-ice), var(--accent-pearl));
+  animation: eqBar 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.09s);
+}
+
+@keyframes eqBar {
+  0%, 100% { height: 6px; opacity: 0.5; }
+  50% { height: 22px; opacity: 1; }
+}
+
+.stage-garden {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.orb-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #ffffff, var(--accent-ice) 55%, var(--accent-pearl));
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.4);
+}
+
+.backlog-stage {
+  justify-content: center;
+  border-style: dashed;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lab-tag {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent-ice);
+}
+
+.lab-status {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.lab-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.lab-summary {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
+.lab-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.lab-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ice);
+  white-space: nowrap;
+}
+
+/* Grounded 7-year work highlights */
+.work-card {
+  padding: 26px 28px;
+}
+
+.work-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.work-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 640;
+  color: var(--text-primary);
+}
+
+.work-rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.work-row {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.work-area {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent-ice);
+}
+
+.work-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 960px) {
+  .lab-grid,
+  .work-rows {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -1,0 +1,23 @@
+{
+  "name": "zhuangweiping-personal-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "three": "^0.168.0",
+    "vue": "^3.4.38"
+  },
+  "devDependencies": {
+    "@cloudflare/config": "^1.0.0-rc.5",
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^7.3.8",
+    "wrangler": "^4.171.0"
+  }
+}

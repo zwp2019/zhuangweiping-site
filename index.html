@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050507" />
+    <title>庄卫平 · zhuangweiping.cn — Java 后端 / 全栈工程师 · 独立开发者</title>
+    <meta
+      name="description"
+      content="庄卫平（zhuangweiping.cn）个人主页：7年Java后端与全栈开发经验，专注高并发物联网架构、信创国产化迁移、AI流式应用与独立产品设计。"
+    />
+    <script>
+      ;(function () {
+        try {
+          var t = localStorage.getItem('zwp-theme')
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.dataset.theme = t
+            var m = document.querySelector('meta[name="theme-color"]')
+            if (m) m.setAttribute('content', t === 'light' ? '#f5f5f7' : '#050507')
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

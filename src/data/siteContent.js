@@ -1,0 +1,164 @@
+import { blogArticles } from './articles.js'
+
+export const siteContent = {
+  profile: {
+    monogram: 'ZWP',
+    name: '庄卫平',
+    domain: 'zhuangweiping.cn',
+    availability: '可接单 · 远程可联 · 芜湖/南京',
+    headlineTop: '写稳健的全栈代码，',
+    headlineBottom: '承接官网、小程序与 App 定制。',
+    role: '7 年 Java 后端与全栈工程师 · 接单定制 / 技术博客',
+    bio: '深耕企业级 Java 后端、物联网高并发接入与信创迁移；业余在这里记录踩坑博文，也直接承接企业官网、微信小程序、iOS 与安卓 App 从 0 到 1 的全栈交付。',
+    email: 'zwphu2020@163.com',
+    githubUrl: 'https://github.com/zwp2019/zhuangweiping-site',
+    stats: [
+      { value: '7 年', label: '前后端与移动端交付' },
+      { value: '全栈闭环', label: 'UI · 客户端 · 后端 · 部署' },
+      { value: '8 篇深文', label: '真实生产架构与踩坑笔记' }
+    ]
+  },
+
+  services: {
+    eyebrow: 'Services & Case Showcase',
+    title: '可承接定制服务与作品图集',
+    subtitle:
+      '支持从原型设计、前端/客户端、Java 后端接口到上线部署的一条龙交付；下方展示自研真机项目与行业演示样板。',
+    tabs: [
+      {
+        id: 'website',
+        label: '企业官网',
+        badge: '1–2 周交付',
+        caseType: '独立部署示例站',
+        caseTitle: '高端品牌官网 / 3D 交互展示站定制',
+        summary:
+          '面向科技公司、制造企业与工作室定制高质感响应式官网。支持深浅双主题、Three.js 3D 视觉亮点、全球边缘高速托管、SEO 基础优化与 ICP 备案指引。',
+        deliverables: ['定制高质感 UI 与动效', 'PC / 手机全端自适应', 'HTTPS 部署与域名解析', '完整源码交付'],
+        demoUrl: 'https://demo.zhuangweiping.cn',
+        gallery: [
+          {
+            src: '/showcase/corp-demo-hero.png',
+            title: '星云智联 · 企业官网定制示例（demo.zhuangweiping.cn）',
+            caption: '独立上线的 B2B 工业物联网科技官网演示站，含 3D 视觉、架构切换与预约表单'
+          }
+        ]
+      },
+      {
+        id: 'miniprogram',
+        label: '微信小程序',
+        badge: '2–4 周交付',
+        caseType: '脱敏交互样板',
+        caseTitle: '企业巡检工单 / 预约门店 / 轻量商城小程序',
+        summary:
+          '基于 uni-app 或原生小程序栈，配套 Vue 3 管理后台与 Spring Boot 后端接口。支持扫码核验、订阅消息、微信支付对接，并协助微信认证与提审上架。',
+        deliverables: ['微信小程序 + 管理后台', 'Java 后端接口与数据库', '微信认证与提审上架协助', '消息通知 / 扫码 / 支付对接'],
+        gallery: [
+          {
+            src: '/showcase/miniprogram-showcase.png',
+            title: '企业巡检与预约服务小程序双屏展示',
+            caption: '覆盖现场扫码巡检、工单流转、门店预约与后台实时统计'
+          }
+        ]
+      },
+      {
+        id: 'app',
+        label: 'iOS / 安卓 App',
+        badge: '3–6 周交付',
+        caseType: '自研真机 + 双端交付',
+        caseTitle: '原生 iOS 与安卓/iOS 跨端双端 App 开发',
+        summary:
+          '覆盖原生 iOS（SwiftUI / 端侧音视频 AI，参考自研静音语音助手与桌面交互工具）与安卓/iOS 双端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与题库学习类应用），配套稳定 Java 后端。',
+        deliverables: ['iOS / 安卓双端打包交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
+        gallery: [
+          {
+            src: '/showcase/ios-interview-copilot.png',
+            title: 'iOS 原生 · 实时静音语音 AI 提词 App',
+            caption: 'SwiftUI + Accelerate vDSP 声纹分离 + 本地知识库 + DeepSeek SSE 流式响应'
+          },
+          {
+            src: '/showcase/ios-android-iot.png',
+            title: 'iOS & 安卓双端 · 物联网与充电桩监控 App',
+            caption: '设备实时在线状态、告警推送、波形遥测与移动端运维指令下发'
+          },
+          {
+            src: '/showcase/android-enterprise-app.png',
+            title: '安卓端 · AI 巡检拍照与移动学习/效率应用',
+            caption: '集成相机 AI 识别、闯关题库与企业数据看板的多场景移动端方案'
+          }
+        ]
+      }
+    ],
+    workflow: [
+      { step: '01', title: '需求沟通与免费评估', desc: '梳理核心功能、工期与技术选型，给透明建议' },
+      { step: '02', title: '原型确认与明确报价', desc: '确定页面清单与接口范围，一口价无隐形增项' },
+      { step: '03', title: '分阶段开发与在线演示', desc: '提供测试包/预览链接实时跟进，随时沟通微调' },
+      { step: '04', title: '上线部署与售后质保', desc: '交付全部源码、协助上线与上架，提供免费维护期' }
+    ]
+  },
+
+  articles: blogArticles,
+
+  labItems: [
+    {
+      id: 'interview-copilot',
+      status: '自研真机运行',
+      tag: 'iOS · AI 辅助',
+      title: 'InterviewCopilot 静音面试提词 App',
+      summary:
+        '自研原生 iOS 应用。全程静音开麦，端侧声纹自动区分说话人，本地毫秒检索个人 Markdown/PDF 题库，未命中则流式调用 DeepSeek 极速回答。',
+      stack: ['SwiftUI', 'vDSP', 'DeepSeek SSE']
+    },
+    {
+      id: 'corp-demo-site',
+      status: '独立上线',
+      tag: 'Web · 企业官网示例',
+      title: 'demo.zhuangweiping.cn 企业官网样板',
+      summary:
+        '专门为官网接单打造的独立可交互示范站（星云智联 NebulaIoT），包含 3D 视觉、架构切换、行业方案矩阵与预约表单，欢迎点开体验。',
+      stack: ['Vue 3', 'Vite 7', 'Cloudflare'],
+      href: 'https://demo.zhuangweiping.cn'
+    },
+    {
+      id: 'mobile-utilities',
+      status: '持续沉淀',
+      tag: 'iOS · 安卓 · 桌面工具',
+      title: 'AI 相机 / 灵动岛组件 / 刷题与效率工具',
+      summary:
+        '平时围绕音视频、AI 图像、设备调试（GB28181/充电桩）和移动端交互做了不少实验原型，沉淀成可快速复用到商单里的成熟模块库。',
+      stack: ['Swift', 'Android', 'uni-app', 'Java']
+    }
+  ],
+
+  workHighlights: [
+    {
+      area: '物联网后端',
+      text: '负责智慧消防平台后端与 Netty / Modbus / GB28181 设备接入，稳定支撑单园区万台级探测器在线与 RabbitMQ 告警削峰。'
+    },
+    {
+      area: '数据库调优',
+      text: '针对千万级历史记录表做联合索引与游标分页改写，把高频慢查询接口从秒级压降至百毫秒内。'
+    },
+    {
+      area: '信创与 AI',
+      text: '参与银行网点 openEuler + openGauss 国产化适配与数据迁移校验，也落地过政企大模型 SSE 流式分析接口。'
+    }
+  ],
+
+  contact: {
+    eyebrow: 'Contact & Collaborate',
+    title: '接单咨询与技术交流',
+    description:
+      '需要做企业官网、微信小程序、iOS/安卓 App 定制，或者探讨物联网/Java 后端架构与大模型接入，都欢迎直接发邮件或扫码加微信沟通。',
+    topics: ['企业官网定制', '微信小程序开发', 'iOS / 安卓 App', 'Java 后端 / 架构咨询'],
+    wechatId: '加微信请备注来意（如：官网 / 小程序 / App 咨询）',
+    qrImagePath: '/wechat-qr.png'
+  },
+
+  footer: {
+    brand: 'zhuangweiping.cn',
+    copyright: '© 2026 庄卫平 · Built with Vue 3 & Three.js',
+    icpNumber: '皖ICP备XXXXXXXX号-1（若迁回国内托管后启用）',
+    icpUrl: 'https://beian.miit.gov.cn/',
+    policeNumber: 'GitHub: zwp2019/zhuangweiping-site'
+  }
+}

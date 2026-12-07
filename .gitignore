@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
+.DS_Store
+.env
+.env.*
+demo-site/node_modules/
+demo-site/dist/
+demo-site/.cloudflare/
+demo-site/.wrangler/
