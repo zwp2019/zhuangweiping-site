@@ -1,0 +1,79 @@
+name: Deploy to Baota ECS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ecs
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install & Build Main Site
+        run: |
+          npm ci
+          npm run build
+          test -f .cloudflare/output/v1/workers/default/assets/index.html
+
+      - name: Install & Build Demo Site
+        working-directory: demo-site
+        run: |
+          npm ci
+          npm run build
+          test -f .cloudflare/output/v1/workers/default/assets/index.html
+
+      - name: Sync Static Assets to Baota Server via SSH/rsync
+        env:
+          ECS_HOST: ${{ secrets.ECS_HOST }}
+          ECS_USER: ${{ secrets.ECS_USER }}
+          ECS_PORT: ${{ secrets.ECS_PORT }}
+          ECS_SSH_KEY: ${{ secrets.ECS_SSH_KEY }}
+          ECS_SITE_DIR: ${{ secrets.ECS_SITE_DIR }}
+          ECS_DEMO_DIR: ${{ secrets.ECS_DEMO_DIR }}
+        run: |
+          if [ -z "$ECS_HOST" ] || [ -z "$ECS_SSH_KEY" ]; then
+            echo "::notice::ECS_HOST 或 ECS_SSH_KEY 尚未配置，已跳过自动上传步骤。请在 GitHub Repository Secrets 配置后重新运行或推送触发。"
+            exit 0
+          fi
+
+          USER_NAME="${ECS_USER:-root}"
+          SSH_PORT="${ECS_PORT:-22}"
+          SITE_DIR="${ECS_SITE_DIR:-/www/website}"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$ECS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no -o ConnectTimeout=15"
+
+          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${SITE_DIR}'"
+          rsync -avz --delete --exclude='.assetsignore' --exclude='.DS_Store' \
+            -e "ssh $SSH_OPTS" \
+            .cloudflare/output/v1/workers/default/assets/ \
+            "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/"
+
+          if [ -n "$ECS_DEMO_DIR" ]; then
+            ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${ECS_DEMO_DIR}'"
+            rsync -avz --delete --exclude='.assetsignore' --exclude='.DS_Store' \
+              -e "ssh $SSH_OPTS" \
+              demo-site/.cloudflare/output/v1/workers/default/assets/ \
+              "${USER_NAME}@${ECS_HOST}:${ECS_DEMO_DIR}/"
+          fi
+
+          rm -f ~/.ssh/deploy_key

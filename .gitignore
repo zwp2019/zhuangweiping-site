@@ -9,3 +9,4 @@ demo-site/node_modules/
 demo-site/dist/
 demo-site/.cloudflare/
 demo-site/.wrangler/
+deploy/
