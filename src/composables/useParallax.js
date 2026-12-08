@@ -33,8 +33,11 @@ export function useParallax() {
       if (!speed) continue
       const rect = el.getBoundingClientRect()
       const centerDelta = (rect.top + rect.height * 0.5 - vh * 0.5) / vh
-      const clamped = Math.max(-1.2, Math.min(1.2, centerDelta))
-      const offset = clamped * speed * 140 * factor
+      const isImg = el.hasAttribute('data-parallax-img')
+      const bound = isImg ? 1.0 : 1.2
+      const clamped = Math.max(-bound, Math.min(bound, centerDelta))
+      const amplitude = isImg ? 96 : 140
+      const offset = clamped * speed * amplitude * factor
       el.style.setProperty('--py', `${offset.toFixed(2)}px`)
     }
   }

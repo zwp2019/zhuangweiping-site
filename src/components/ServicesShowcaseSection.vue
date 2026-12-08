@@ -26,7 +26,7 @@
 
       <!-- Interactive Split Showcase Card -->
       <div class="glass-card showcase-card reveal" @pointermove="handleCardMouseMove">
-        <Transition name="tab-slide" mode="out-in">
+        <Transition name="tab-slide" mode="out-in" @after-enter="onTabAfterEnter">
           <div :key="activeTabId" class="showcase-split">
             <div class="showcase-info">
               <div class="info-badges">
@@ -310,7 +310,7 @@
           <span class="gallery-eyebrow">VISUAL SHOWCASE GALLERY</span>
           <span class="gallery-hint">点击任意效果图可放大查看</span>
         </div>
-        <Transition name="tab-slide" mode="out-in">
+        <Transition name="tab-slide" mode="out-in" @after-enter="onTabAfterEnter">
           <div
             :key="activeTabId"
             class="gallery-grid"
@@ -376,7 +376,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 const props = defineProps({
   services: {
@@ -459,12 +459,9 @@ function handleKeydown(e) {
   }
 }
 
-watch(activeTabId, async () => {
-  await nextTick()
-  setTimeout(() => {
-    window.dispatchEvent(new Event('resize'))
-  }, 260)
-})
+function onTabAfterEnter() {
+  window.dispatchEvent(new Event('resize'))
+}
 
 onMounted(() => window.addEventListener('keydown', handleKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))

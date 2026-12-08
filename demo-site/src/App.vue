@@ -576,8 +576,11 @@ function applyStoreParallax(y) {
     if (!speed) continue
     const rect = el.getBoundingClientRect()
     const centerDelta = (rect.top + rect.height * 0.5 - vh * 0.5) / vh
-    const clamped = Math.max(-1.2, Math.min(1.2, centerDelta))
-    el.style.setProperty('--py', `${(clamped * speed * 140 * factor).toFixed(2)}px`)
+    const isImg = el.hasAttribute('data-parallax-img')
+    const bound = isImg ? 1.0 : 1.2
+    const clamped = Math.max(-bound, Math.min(bound, centerDelta))
+    const amplitude = isImg ? 96 : 140
+    el.style.setProperty('--py', `${(clamped * speed * amplitude * factor).toFixed(2)}px`)
   }
 }
 
