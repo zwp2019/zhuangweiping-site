@@ -63,14 +63,18 @@ jobs:
           SSH_OPTS="-i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no -o ConnectTimeout=15"
 
           ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${SITE_DIR}'"
-          rsync -avz --delete --exclude='.assetsignore' --exclude='.DS_Store' \
+          rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
+            --exclude='.assetsignore' --exclude='.DS_Store' \
+            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' --exclude='demo/' \
             -e "ssh $SSH_OPTS" \
             .cloudflare/output/v1/workers/default/assets/ \
             "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/"
 
           if [ -n "$ECS_DEMO_DIR" ]; then
             ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${ECS_DEMO_DIR}'"
-            rsync -avz --delete --exclude='.assetsignore' --exclude='.DS_Store' \
+            rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
+              --exclude='.assetsignore' --exclude='.DS_Store' \
+              --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' \
               -e "ssh $SSH_OPTS" \
               demo-site/.cloudflare/output/v1/workers/default/assets/ \
               "${USER_NAME}@${ECS_HOST}:${ECS_DEMO_DIR}/"
