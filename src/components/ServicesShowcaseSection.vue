@@ -385,7 +385,7 @@ const props = defineProps({
   }
 })
 
-const activeTabId = ref('app')
+const activeTabId = ref('website')
 const lightboxImage = ref(null)
 const mpSubTab = ref('work')
 const scanToast = ref('')
