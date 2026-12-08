@@ -26,14 +26,14 @@ jobs:
 
       - name: Install & Build Main Site
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
           test -f .cloudflare/output/v1/workers/default/assets/index.html
 
       - name: Install & Build Demo Site
         working-directory: demo-site
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
           test -f .cloudflare/output/v1/workers/default/assets/index.html
 
