@@ -28,12 +28,16 @@
         </div>
 
         <figure v-if="article.coverImage" class="cover-figure">
-          <img
-            :src="article.coverImage"
-            :alt="article.title"
-            class="cover-img"
-            @click="zoomImage = { src: article.coverImage, alt: article.title }"
-          />
+          <div class="cover-frame">
+            <img
+              :src="article.coverImage"
+              :alt="article.title"
+              class="cover-img"
+              data-parallax="0.16"
+              data-parallax-img
+              @click="zoomImage = { src: article.coverImage, alt: article.title }"
+            />
+          </div>
           <figcaption class="figure-caption">
             本文封面配图 · 点击图片可放大查看细节
           </figcaption>
@@ -378,13 +382,18 @@ onBeforeUnmount(() => {
   margin: 0 0 28px;
 }
 
+.cover-frame {
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--card-shadow);
+}
+
 .cover-img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 22px;
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--card-shadow);
+  display: block;
   cursor: zoom-in;
 }
 

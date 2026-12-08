@@ -69,6 +69,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { siteContent } from './data/siteContent.js'
 import { useTheme } from './composables/useTheme.js'
+import { useParallax } from './composables/useParallax.js'
 import LiquidOrbCanvas from './components/LiquidOrbCanvas.vue'
 import Navbar from './components/Navbar.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -80,6 +81,7 @@ import ContactSection from './components/ContactSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
 
 const { theme, toggleTheme } = useTheme()
+const { refreshParallax } = useParallax()
 const materialMode = ref('chrome')
 const activeArticleId = ref(parseBlogHash())
 const activeSection = ref('top')
@@ -106,9 +108,13 @@ function parseBlogHash() {
 function syncHash() {
   activeArticleId.value = parseBlogHash()
   if (!activeArticleId.value) {
-    nextTick(() => setupRevealObserver(true))
+    nextTick(() => {
+      setupRevealObserver(true)
+      refreshParallax()
+    })
   } else {
     activeSection.value = 'blog'
+    refreshParallax()
   }
 }
 
@@ -116,6 +122,7 @@ function handlePageAfterEnter() {
   if (!activeArticleId.value) {
     setupRevealObserver(true)
   }
+  refreshParallax()
 }
 
 function openArticle(articleId) {
@@ -137,6 +144,7 @@ async function handleNavigateSection(sectionId = 'top') {
   activeSection.value = sectionId
   await nextTick()
   setupRevealObserver(true)
+  refreshParallax()
   if (sectionId === 'top') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return

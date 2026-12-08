@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <!-- Signature ZWP Studio cyan-to-indigo gradient matching Navbar .brand-mark -->
+    <linearGradient id="bg-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="52%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#6366f1" />
+    </linearGradient>
+
+    <!-- Subtle top-left glass specular highlight -->
+    <radialGradient id="glass-sheen" cx="24%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+      <stop offset="48%" stop-color="#7dd3fc" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Subtle inner rim highlight -->
+    <linearGradient id="rim-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.32" />
+    </linearGradient>
+
+    <!-- Crisp white-to-ice monogram fill -->
+    <linearGradient id="z-grad" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e0f2fe" />
+    </linearGradient>
+
+    <filter id="z-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#0f172a" flood-opacity="0.22" />
+    </filter>
+  </defs>
+
+  <!-- Rounded square base -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg-grad)" />
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#glass-sheen)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" fill="none" stroke="url(#rim-grad)" stroke-width="1.5" />
+
+  <!-- Architectural geometric Z monogram (pixel-crisp at 16px & 32px) -->
+  <path
+    d="M17.5 17H45.5C47.16 17 48.1 18.88 47.12 20.22L28.7 39.5H46.5C47.6 39.5 48.5 40.4 48.5 41.5V45C48.5 46.1 47.6 47 46.5 47H18.5C16.84 47 15.9 45.12 16.88 43.78L35.3 24.5H17.5C16.4 24.5 15.5 23.6 15.5 22.5V19C15.5 17.9 16.4 17 17.5 17Z"
+    fill="url(#z-grad)"
+    filter="url(#z-shadow)"
+  />
+</svg>

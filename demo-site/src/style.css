@@ -251,4 +251,26 @@ img {
     transition: none;
     animation: none;
   }
+  [data-parallax],
+  [data-parallax-img] {
+    transform: none !important;
+  }
+}
+
+/* Smooth GPU-composited Parallax Utilities */
+[data-parallax] {
+  transform: translate3d(0, var(--py, 0px), 0);
+  will-change: transform;
+}
+
+[data-parallax-img] {
+  transform: scale(1.12) translate3d(0, var(--py, 0px), 0);
+  will-change: transform;
+}
+
+@media (max-width: 768px) {
+  [data-parallax],
+  [data-parallax-img] {
+    transform: none !important;
+  }
 }

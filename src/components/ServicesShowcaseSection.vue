@@ -64,7 +64,7 @@
             </div>
 
             <!-- Right Interactive Device Mockup Stage -->
-            <div class="showcase-stage">
+            <div class="showcase-stage" data-parallax="-0.10">
           <!-- 1. Luxury Dark-Obsidian Interactive Cross-Border Storefront Preview -->
           <div v-if="currentTab.id === 'website'" class="browser-mockup">
             <div class="browser-chrome">
@@ -328,7 +328,7 @@
               @pointermove="handleCardMouseMove"
             >
               <div class="gallery-img-wrap">
-                <img :src="img.src" :alt="img.title" loading="lazy" />
+                <img :src="img.src" :alt="img.title" loading="lazy" data-parallax="0.16" data-parallax-img />
               </div>
               <div class="gallery-meta">
                 <div class="gallery-title">{{ img.title }}</div>
@@ -376,7 +376,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   services: {
@@ -458,6 +458,13 @@ function handleKeydown(e) {
     lightboxImage.value = null
   }
 }
+
+watch(activeTabId, async () => {
+  await nextTick()
+  setTimeout(() => {
+    window.dispatchEvent(new Event('resize'))
+  }, 260)
+})
 
 onMounted(() => window.addEventListener('keydown', handleKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
@@ -1250,11 +1257,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.5s var(--ease-out-expo);
+  transition: scale 0.5s var(--ease-out-expo);
 }
 
 .gallery-card:hover .gallery-img-wrap img {
-  transform: scale(1.03);
+  scale: 1.04;
 }
 
 .gallery-meta {

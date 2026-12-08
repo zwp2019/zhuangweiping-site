@@ -1,7 +1,7 @@
 <template>
   <section id="top" class="hero section">
     <div class="container hero-layout">
-      <div class="hero-copy">
+      <div class="hero-copy" data-parallax="-0.08">
         <div class="hero-badge">
           <span class="badge-glow"></span>
           <span>{{ profile.name }} · {{ profile.role }}</span>
@@ -33,7 +33,7 @@
         </div>
       </div>
 
-      <div class="hero-orb-panel">
+      <div class="hero-orb-panel" data-parallax="-0.18">
         <div class="shader-dock">
           <div class="shader-dock-label">3D 流体材质 · 鼠标拖拽视角 / 点击页面激起波纹</div>
           <div class="shader-pills" role="group" aria-label="切换 3D 流体球体材质">

@@ -26,7 +26,7 @@
           </div>
         </div>
 
-        <div class="contact-right">
+        <div class="contact-right" data-parallax="-0.08">
           <div class="qr-box">
             <img
               v-if="contact.qrImagePath"

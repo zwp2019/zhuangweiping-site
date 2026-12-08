@@ -94,8 +94,14 @@
           @pointerleave="resetHeroPointer"
         >
           <div class="hero-sheen" aria-hidden="true"></div>
-          <img src="/commerce-hero.png" alt="SOLAERA Aura One 声学氛围灯" class="hero-img" />
-          <div class="hero-card-float">
+          <img
+            src="/commerce-hero.png"
+            alt="SOLAERA Aura One 声学氛围灯"
+            class="hero-img"
+            data-parallax="0.18"
+            data-parallax-img
+          />
+          <div class="hero-card-float" data-parallax="-0.14">
             <span class="float-tag">海外仓现货 · 全球免邮</span>
             <strong>Aura One 声学氛围灯</strong>
             <span>{{ formatMoney(349) }} · 支持 Stripe / Apple Pay</span>
@@ -156,7 +162,7 @@
           <article v-for="product in filteredProducts" :key="product.id" class="product-card">
             <button type="button" class="product-media" @click="openQuickView(product)">
               <span class="product-badge">{{ product.badge }}</span>
-              <img :src="product.image" :alt="product.name" />
+              <img :src="product.image" :alt="product.name" data-parallax="0.14" data-parallax-img />
               <span class="quick-hint">快速预览规格 ↗</span>
             </button>
 
@@ -220,7 +226,7 @@
         </div>
 
         <div class="fulfillment-box ecom-reveal">
-          <div class="region-list" role="tablist" aria-label="选择目标配送国家或地区">
+          <div class="region-list" role="tablist" aria-label="选择目标配送国家或地区" data-parallax="0.06">
             <button
               v-for="region in shippingRegions"
               :key="region.id"
@@ -239,8 +245,8 @@
             </button>
           </div>
 
-          <Transition name="region-fade" mode="out-in">
-            <div :key="activeRegion.id" class="region-detail">
+          <Transition name="region-fade" mode="out-in" @after-enter="refreshStoreParallax">
+            <div :key="activeRegion.id" class="region-detail" data-parallax="-0.08">
               <div class="detail-top">
                 <span class="detail-badge">{{ activeRegion.flag }} {{ activeRegion.name }}</span>
                 <span class="ddp-tag">✓ {{ activeRegion.taxRule }}</span>
@@ -285,7 +291,12 @@
         </div>
 
         <div class="reviews-grid ecom-reveal">
-          <article v-for="rev in customerReviews" :key="rev.id" class="review-card">
+          <article
+            v-for="(rev, idx) in customerReviews"
+            :key="rev.id"
+            class="review-card"
+            :data-parallax="idx === 1 ? '-0.08' : '0.06'"
+          >
             <div class="review-stars">★★★★★ · {{ rev.product }}</div>
             <p class="review-quote">“{{ rev.quote }}”</p>
             <div class="review-author">
@@ -505,7 +516,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   currencies,
   categoryFilters,
@@ -533,6 +544,66 @@ const isScrolled = ref(false)
 const showBackTop = ref(false)
 
 let revealObserver = null
+let parallaxRaf = null
+let pCurrentY = 0
+let pTargetY = 0
+let pLastY = -9999
+let pElements = []
+let pReducedMotion = false
+
+function scanStoreParallax() {
+  pElements = Array.from(document.querySelectorAll('[data-parallax]'))
+}
+
+function applyStoreParallax(y) {
+  const root = document.documentElement
+  const vw = window.innerWidth
+  const vh = window.innerHeight || 900
+
+  if (pReducedMotion || vw <= 768) {
+    root.style.setProperty('--parallax-y', '0px')
+    for (const el of pElements) {
+      el.style.setProperty('--py', '0px')
+    }
+    return
+  }
+
+  root.style.setProperty('--parallax-y', `${y.toFixed(2)}px`)
+  const factor = vw < 920 ? 0.5 : 1
+
+  for (const el of pElements) {
+    const speed = parseFloat(el.dataset.parallax || '0')
+    if (!speed) continue
+    const rect = el.getBoundingClientRect()
+    const centerDelta = (rect.top + rect.height * 0.5 - vh * 0.5) / vh
+    const clamped = Math.max(-1.2, Math.min(1.2, centerDelta))
+    el.style.setProperty('--py', `${(clamped * speed * 140 * factor).toFixed(2)}px`)
+  }
+}
+
+function tickStoreParallax() {
+  const diff = pTargetY - pCurrentY
+  if (Math.abs(diff) > 0.15) {
+    pCurrentY += diff * 0.12
+    applyStoreParallax(pCurrentY)
+    parallaxRaf = requestAnimationFrame(tickStoreParallax)
+  } else {
+    pCurrentY = pTargetY
+    if (Math.abs(pCurrentY - pLastY) > 0.05) {
+      applyStoreParallax(pCurrentY)
+      pLastY = pCurrentY
+    }
+    parallaxRaf = null
+  }
+}
+
+async function refreshStoreParallax() {
+  await nextTick()
+  scanStoreParallax()
+  pCurrentY = window.scrollY || 0
+  pTargetY = pCurrentY
+  applyStoreParallax(pCurrentY)
+}
 
 const inquiryForm = reactive({
   company: '',
@@ -643,6 +714,12 @@ function handleStoreScroll() {
   const y = window.scrollY
   isScrolled.value = y > 24
   showBackTop.value = y > 480
+  if (!pReducedMotion) {
+    pTargetY = y
+    if (parallaxRaf === null) {
+      parallaxRaf = requestAnimationFrame(tickStoreParallax)
+    }
+  }
 }
 
 function handleKeydown(e) {
@@ -663,8 +740,20 @@ watch(currencyCode, () => {
   }, 420)
 })
 
+watch(selectedCategory, async () => {
+  await nextTick()
+  setTimeout(refreshStoreParallax, 360)
+})
+
 onMounted(() => {
+  pReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false
+  scanStoreParallax()
+  pCurrentY = window.scrollY || 0
+  pTargetY = pCurrentY
+  applyStoreParallax(pCurrentY)
+
   window.addEventListener('scroll', handleStoreScroll, { passive: true })
+  window.addEventListener('resize', refreshStoreParallax, { passive: true })
   window.addEventListener('keydown', handleKeydown)
   handleStoreScroll()
 
@@ -690,7 +779,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleStoreScroll)
+  window.removeEventListener('resize', refreshStoreParallax)
   window.removeEventListener('keydown', handleKeydown)
+  if (parallaxRaf !== null) cancelAnimationFrame(parallaxRaf)
   revealObserver?.disconnect()
 })
 
@@ -913,7 +1004,8 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   position: absolute;
   top: -180px;
   left: 55%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, calc(var(--parallax-y, 0px) * -0.22), 0);
+  will-change: transform;
   width: 960px;
   height: 620px;
   background: radial-gradient(circle, rgba(223, 177, 117, 0.16) 0%, transparent 66%);
@@ -1210,11 +1302,11 @@ const finalTotalUsd = computed(() => Math.max(0, subtotalUsd.value - discountUsd
   width: 100%;
   aspect-ratio: 5 / 4;
   object-fit: cover;
-  transition: transform 0.35s ease;
+  transition: scale 0.35s ease;
 }
 
 .product-card:hover .product-media img {
-  transform: scale(1.03);
+  scale: 1.04;
 }
 
 .product-badge {

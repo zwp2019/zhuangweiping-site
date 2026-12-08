@@ -111,10 +111,10 @@ button {
   cursor: pointer;
 }
 
-/* Subtle architectural hairline grid overlay */
+/* Subtle architectural hairline grid overlay with parallax drift */
 .ambient-grid {
   position: fixed;
-  inset: 0;
+  inset: -120px 0 -240px 0;
   z-index: 1;
   pointer-events: none;
   background-image:
@@ -123,6 +123,19 @@ button {
   background-size: 72px 72px;
   mask-image: radial-gradient(ellipse 84% 72% at 50% 24%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 84% 72% at 50% 24%, #000 35%, transparent 100%);
+  transform: translate3d(0, calc(var(--parallax-y, 0px) * -0.18), 0);
+  will-change: transform;
+}
+
+/* Smooth GPU-composited Parallax Utilities */
+[data-parallax] {
+  transform: translate3d(0, var(--py, 0px), 0);
+  will-change: transform;
+}
+
+[data-parallax-img] {
+  transform: scale(1.12) translate3d(0, var(--py, 0px), 0);
+  will-change: transform;
 }
 
 .container {
@@ -359,6 +372,11 @@ button {
     transform: none;
     transition: none;
   }
+  .ambient-grid,
+  [data-parallax],
+  [data-parallax-img] {
+    transform: none !important;
+  }
   .glass-card,
   .btn-primary,
   .btn-glass,
@@ -377,6 +395,11 @@ button {
 }
 
 @media (max-width: 768px) {
+  .ambient-grid,
+  [data-parallax],
+  [data-parallax-img] {
+    transform: none !important;
+  }
   .section {
     padding: 68px 0;
   }
