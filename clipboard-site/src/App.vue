@@ -679,7 +679,7 @@ const copy = {
       titleLine2: '从此触手可及。',
       subtitle:
         '常驻菜单栏的轻量级原生效率工具。按下 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，极速检索复制过的文本、代码、链接、文件、色值与图片内文字——100% 本地离线，一次性买断无订阅。',
-      primaryCta: '购买买断授权 · ¥28 起',
+      primaryCta: '限时买断授权 · ¥10',
       secondaryCta: '在线体验画板',
       trustPills: ['一次性买断 · 无任何订阅', 'Apple Vision 端侧图片 OCR', '100% 本地 SQLite · 零网络请求']
     },
@@ -806,8 +806,8 @@ const copy = {
           badge: 'Mac App Store',
           name: '标准买断版',
           tagline: '由 Apple 官方分发签名，适合偏好沙盒安全与多设备家庭共享的用户。',
-          priceZh: '¥28',
-          priceEn: '$4.99',
+          priceZh: '¥10',
+          priceEn: '$1.99',
           billing: '一次性买断 · 永久使用（无续费订阅）',
           features: [
             'Mac App Store 官方下载与自动更新',
@@ -824,8 +824,8 @@ const copy = {
           badge: '推荐 · 完整直装版',
           name: '直装专业版 Pro',
           tagline: '独立 DMG / ZIP 安装包分发，解除沙盒限制，支持一键全自动直贴。',
-          priceZh: '¥38',
-          priceEn: '$6.99',
+          priceZh: '¥10',
+          priceEn: '$1.99',
           billing: '一次性买断 · 授权个人最多 3 台 Mac',
           features: [
             '包含标准版全部剪贴板历史、OCR 与收藏板功能',
@@ -867,7 +867,7 @@ const copy = {
     },
     purchaseModal: {
       title: '获取 Clipboard Board 授权',
-      qrHint: '微信扫码联系作者购买 / 获取安装包',
+      qrHint: '微信扫码购买 / 获取安装包',
       stepsTitle: '购买与交付流程',
       steps: [
         '使用微信扫描左侧二维码添加好友（请备注：剪贴板软件）。',
@@ -907,7 +907,7 @@ const copy = {
       titleLine2: 'Instantly Reachable.',
       subtitle:
         'A lightweight native menu-bar utility. Press ⌘⇧V anywhere to reveal a frosted card board at the bottom of your screen—search text, code, links, hex colors, files, and on-device OCR text inside images. 100% offline, one-time purchase.',
-      primaryCta: 'Buy Lifetime License · From $4.99',
+      primaryCta: 'Buy Lifetime License · $1.99',
       secondaryCta: 'Try Interactive Board',
       trustPills: ['One-time purchase · No subscription', 'On-device Apple Vision OCR', '100% local SQLite · Zero network']
     },
@@ -1034,8 +1034,8 @@ const copy = {
           badge: 'Mac App Store',
           name: 'Standard Edition',
           tagline: 'Signed and distributed by Apple with Family Sharing and automatic Store updates.',
-          priceZh: '¥28',
-          priceEn: '$4.99',
+          priceZh: '¥10',
+          priceEn: '$1.99',
           billing: 'One-time purchase · No subscription',
           features: [
             'Official Mac App Store delivery & updates',
@@ -1052,8 +1052,8 @@ const copy = {
           badge: 'Recommended · Direct Build',
           name: 'Direct Pro License',
           tagline: 'Standalone DMG / ZIP build unlocking direct auto-paste without sandbox prompts.',
-          priceZh: '¥38',
-          priceEn: '$6.99',
+          priceZh: '¥10',
+          priceEn: '$1.99',
           billing: 'One-time license · Up to 3 personal Macs',
           features: [
             'Everything in Standard Edition included',
@@ -1099,7 +1099,7 @@ const copy = {
       stepsTitle: 'How to Get Licensed',
       steps: [
         'Scan the WeChat QR code (include note: Clipboard Board).',
-        'Specify Direct Pro License ($6.99 / ¥38) or Standard Edition.',
+        'Specify Direct Pro License ($1.99 / ¥10) or Standard Edition.',
         'Receive your standalone installer and direct support immediately after confirmation.'
       ],
       emailLabel: 'Or reach out by email:',
