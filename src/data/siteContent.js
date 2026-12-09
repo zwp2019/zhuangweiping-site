@@ -67,13 +67,13 @@ export const siteContent = {
       },
       {
         id: 'app',
-        label: 'iOS / 安卓 App',
+        label: 'iOS / 安卓 / macOS',
         badge: '3–6 周交付',
         caseType: '自研真机 + 双端交付',
-        caseTitle: '原生 iOS 与安卓/iOS 跨端双端 App 开发',
+        caseTitle: '原生 iOS / macOS 与安卓跨端应用开发',
         summary:
-          '覆盖原生 iOS（SwiftUI / WidgetKit 桌面小组件 / SpriteKit 互动引擎）与安卓/iOS 双端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与企业级移动应用），配套稳定 Java 后端。',
-        deliverables: ['iOS / 安卓双端打包交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
+          '覆盖原生 iOS / macOS（SwiftUI / AppKit / WidgetKit / Vision OCR / SpriteKit）与安卓/iOS 跨端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与企业级移动应用），配套稳定 Java 后端。',
+        deliverables: ['iOS / 安卓 / macOS 原生与跨端交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
         gallery: [
           {
             src: '/showcase/app-aquapocket.png',
@@ -89,6 +89,11 @@ export const siteContent = {
             src: '/showcase/app-shadowstick.png',
             title: '影柴·刃零 ShadowStick · 水墨武侠火柴人格斗 App',
             caption: 'SpriteKit 高速连招、三兵器自由轮切、蓝光偏斜与红光鬼步慢动作处决'
+          },
+          {
+            src: '/showcase/app-clipboard-mac.png',
+            title: '剪贴板管理器 Clipboard Board · 原生 macOS 效率工具',
+            caption: 'SwiftUI + AppKit + Apple Vision 本地图片 OCR + 本地 SQLite，⌘⇧V 呼出底部卡片画板，100% 离线开源'
           }
         ]
       }
@@ -114,6 +119,17 @@ export const siteContent = {
       stack: ['SwiftUI', 'WidgetKit', 'CoreAnimation']
     },
     {
+      id: 'clipboard-manager-mac',
+      status: '开源自研',
+      tag: 'macOS · 效率工具',
+      title: '剪贴板管理器 Clipboard Board for macOS',
+      summary:
+        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，零第三方依赖且 100% 离线。',
+      stack: ['SwiftUI', 'AppKit', 'Vision OCR', 'SQLite'],
+      href: 'https://github.com/zwp2019/clipboard-manager-mac',
+      linkLabel: 'GitHub ↗'
+    },
+    {
       id: 'corp-demo-site',
       status: '独立上线',
       tag: 'Web · 跨境独立站示例',
@@ -121,7 +137,8 @@ export const siteContent = {
       summary:
         '专为品牌出海与官网接单打造的 DTC 独立站样板（SOLAERA），内置 4 币种切换、色卡选款、海外仓 DDP 路由与优惠码购物袋抽屉。',
       stack: ['Vue 3', 'Vite 7', 'Cloudflare'],
-      href: 'https://demo.zhuangweiping.cn'
+      href: 'https://demo.zhuangweiping.cn',
+      linkLabel: '访问示例 ↗'
     },
     {
       id: 'mobile-utilities',

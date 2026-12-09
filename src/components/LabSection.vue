@@ -31,6 +31,33 @@
             </div>
           </div>
 
+          <div v-else-if="item.id === 'clipboard-manager-mac'" class="lab-stage" aria-hidden="true">
+            <div class="stage-copilot">
+              <span class="hud-pill ice">⌘⇧V 底部画板</span>
+              <span class="hud-pill green">✦ Vision OCR</span>
+            </div>
+            <div class="clipboard-chips">
+              <span class="chip-dot" style="--chip: #f43f5e" title="Image"></span>
+              <span class="chip-dot" style="--chip: #6366f1" title="Color"></span>
+              <span class="chip-dot" style="--chip: #a855f7" title="Code"></span>
+              <span class="chip-dot" style="--chip: #38bdf8" title="Link"></span>
+            </div>
+          </div>
+
+          <div v-else-if="item.id === 'corp-demo-site'" class="lab-stage" aria-hidden="true">
+            <div class="stage-garden">
+              <span class="orb-dot"></span>
+              <span>SOLAERA DTC · 4 币种 · DDP</span>
+            </div>
+          </div>
+
+          <div v-else-if="item.id === 'mobile-utilities'" class="lab-stage" aria-hidden="true">
+            <div class="stage-copilot">
+              <span class="hud-pill ice">● SpriteKit · Swift</span>
+              <span class="hud-pill green">✦ 多端模块库</span>
+            </div>
+          </div>
+
           <div v-else-if="item.id === 'digital-garden'" class="lab-stage" aria-hidden="true">
             <div class="stage-garden">
               <span class="orb-dot"></span>
@@ -63,7 +90,7 @@
               rel="noopener noreferrer"
               class="lab-link"
             >
-              访问 ↗
+              {{ item.linkLabel || '访问 ↗' }}
             </a>
           </div>
         </article>
@@ -124,7 +151,7 @@ function handleCardMouseLeave(e) {
 <style scoped>
 .lab-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 20px;
 }
@@ -190,6 +217,21 @@ function handleCardMouseLeave(e) {
   background: linear-gradient(180deg, var(--accent-ice), var(--accent-pearl));
   animation: eqBar 1.2s ease-in-out infinite;
   animation-delay: calc(var(--i) * 0.09s);
+}
+
+.clipboard-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-dot {
+  width: 12px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--chip, var(--accent-ice));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 @keyframes eqBar {
