@@ -15,7 +15,7 @@ export const siteContent = {
     stats: [
       { value: '7 年', label: '前后端与移动端交付' },
       { value: '全栈闭环', label: 'UI · 客户端 · 后端 · 部署' },
-      { value: '8 篇深文', label: '真实生产架构与踩坑笔记' }
+      { value: '7 篇深文', label: '真实生产架构与踩坑笔记' }
     ]
   },
 
@@ -72,7 +72,7 @@ export const siteContent = {
         caseType: '自研真机 + 双端交付',
         caseTitle: '原生 iOS 与安卓/iOS 跨端双端 App 开发',
         summary:
-          '覆盖原生 iOS（SwiftUI / 端侧音视频 AI，参考自研静音语音助手与桌面交互工具）与安卓/iOS 双端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与题库学习类应用），配套稳定 Java 后端。',
+          '覆盖原生 iOS（SwiftUI / WidgetKit 桌面小组件 / SpriteKit 互动引擎）与安卓/iOS 双端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与企业级移动应用），配套稳定 Java 后端。',
         deliverables: ['iOS / 安卓双端打包交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
         gallery: [
           {
@@ -89,11 +89,6 @@ export const siteContent = {
             src: '/showcase/app-shadowstick.png',
             title: '影柴·刃零 ShadowStick · 水墨武侠火柴人格斗 App',
             caption: 'SpriteKit 高速连招、三兵器自由轮切、蓝光偏斜与红光鬼步慢动作处决'
-          },
-          {
-            src: '/showcase/ios-interview-copilot.png',
-            title: 'AI 静音语音提词 & Java 面试闯关原生 App',
-            caption: 'SwiftUI + vDSP 声纹分离 + 本地题库与闯关刷题（已上架级视觉）'
           }
         ]
       }
@@ -110,13 +105,13 @@ export const siteContent = {
 
   labItems: [
     {
-      id: 'interview-copilot',
+      id: 'aquapocket-widget',
       status: '自研真机运行',
-      tag: 'iOS · AI 辅助',
-      title: 'InterviewCopilot 静音面试提词 App',
+      tag: 'iOS · 桌面互动',
+      title: '微缸 AquaPocket 桌面养鱼 App',
       summary:
-        '自研原生 iOS 应用。全程静音开麦，端侧声纹自动区分说话人，本地毫秒检索个人 Markdown/PDF 题库，未命中则流式调用 DeepSeek 极速回答。',
-      stack: ['SwiftUI', 'vDSP', 'DeepSeek SSE']
+        '自研原生 iOS 应用。基于 SwiftUI 与 WidgetKit 桌面小组件打造实时微生态鱼缸，支持锁屏与桌面直接喂食换水、水质模拟与轻量化动画交互。',
+      stack: ['SwiftUI', 'WidgetKit', 'CoreAnimation']
     },
     {
       id: 'corp-demo-site',
@@ -132,9 +127,9 @@ export const siteContent = {
       id: 'mobile-utilities',
       status: '持续沉淀',
       tag: 'iOS · 安卓 · 互动游戏',
-      title: '微缸桌面养鱼 / 电弧对决 / 影柴·刃零 / AI 相机',
+      title: '电弧对决 / 影柴·刃零 / AI 相机矩阵',
       summary:
-        '围绕互动娱乐、物理引擎、音视频 AI（InterviewCopilot / AI 相机）与移动端交互打造了多款高完成度原生 App，沉淀为可直接复用的商单模块库。',
+        '围绕互动娱乐、物理引擎、移动端 AI 影像与原生交互打造了多款高完成度 App，沉淀为可直接复用的商单模块库。',
       stack: ['Swift', 'Android', 'uni-app', 'Java']
     }
   ],

@@ -21,11 +21,11 @@
         >
           <!-- Bespoke live visual artifact header per project -->
           <div class="visual-stage" aria-hidden="true">
-            <!-- 1. InterviewCopilot live voiceprint HUD -->
-            <div v-if="project.id === 'interview-copilot'" class="stage-copilot">
+            <!-- 1. Native iOS WidgetKit stage -->
+            <div v-if="project.id === 'aquapocket-widget'" class="stage-copilot">
               <div class="hud-pills">
-                <span class="hud-pill green">● 静音收音</span>
-                <span class="hud-pill ice">⚡ 知识库 4ms</span>
+                <span class="hud-pill green">● WidgetKit 同步</span>
+                <span class="hud-pill ice">✦ 60fps 原生</span>
               </div>
               <div class="voice-bars">
                 <span v-for="n in 14" :key="n" :style="{ '--i': n }"></span>

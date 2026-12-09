@@ -188,46 +188,6 @@ vec3 finalColor = mix(obsidian, pearl, uThemeMix);`
     ]
   },
   {
-    id: 'ios-interview-copilot',
-    group: '移动端与小程序',
-    tag: 'iOS 原生开发',
-    date: '2026-12-06',
-    readTime: '6 min',
-    coverImage: '/blog/ios-copilot-cover.png',
-    title: '从 0 到 1 打造绝对静音的 iOS 实时语音提词 App：Accelerate vDSP + DeepSeek SSE',
-    excerpt:
-      '复盘自研 iOS 工具 InterviewCopilot：如何在保持 App 全程绝对静音的前提下，实现端侧声纹分离与毫秒级知识库检索。',
-    tags: ['SwiftUI', 'AVAudioEngine', 'vDSP', 'DeepSeek'],
-    tldr: [
-      'AVAudioSession 严格锁定为 .record + .measurement 模式，硬件层级切断音频输出避免任何提示音或啸叫。',
-      '利用 Accelerate vDSP 实时提取剔除音量因子 c0 的 13 维 MFCC 声纹特征，自动区分面试官与本人。',
-      '本地双字倒排索引 BM25 在千条题库下实现 <10ms 毫秒级命中，未命中再抢占式流式请求 DeepSeek。'
-    ],
-    sections: [
-      {
-        heading: '1. 系统层面保证绝对静音与连续收音',
-        paragraphs: [
-          '在双设备面试提词场景下，手机端必须全程绝对静音——既不能在切歌/通知时发声，也不能在开启录音会话时产生蓝牙底噪。工程里严格将 AVAudioSession 配置为 .record 与 .measurement 模式，只申请单向麦克风输入通道，并在 Swift 6 严格并发模型下将 Tap 回调与 FFT 特征计算完全隔离在独立串行队列中运行。'
-        ],
-        figure: {
-          src: '/showcase/ios-interview-copilot.png',
-          alt: 'InterviewCopilot 与 Java 面试闯关 App 原生 iOS 实机界面展示',
-          caption: '图 1：左为 InterviewCopilot 端侧声纹分离与流式提词界面；右为已上架级原生 iOS 刷题 App'
-        }
-      },
-      {
-        heading: '2. 端侧声纹分离 + 两级极速响应架构',
-        bullets: [
-          '使用 Accelerate vDSP 对分帧音频执行加窗 FFT 与 Mel 滤波，提取不含能量项 c0 的 13 维 MFCC + 频谱质心特征，配合用户在线点击纠偏校准说话人角色。',
-          '本地内嵌个人 Markdown / PDF 知识库，经汉字双字切分 + BM25 倒排索引，10ms 内优先弹出精准答案。',
-          '若本地知识库低于置信阈值，自动触发 DeepSeek SSE 流式回答；一旦检测到面试官抛出新问题，立刻取消上一次未完成的流式请求。'
-        ],
-        code: `try session.setCategory(.record, mode: .measurement, options: [])
-try session.setActive(true) // 仅激活录音测量链路，系统零任何提示音输出`
-      }
-    ]
-  },
-  {
     id: 'uniapp-miniprogram-fullstack',
     group: '移动端与小程序',
     tag: '小程序全栈',

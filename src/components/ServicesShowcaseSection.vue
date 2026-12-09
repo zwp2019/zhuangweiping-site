@@ -252,18 +252,25 @@
             <div class="phone-screen">
               <div v-if="appMode === 'ios'" class="app-screen-content">
                 <div class="app-status-row">
-                  <span class="app-pill red">● 静音收音中</span>
-                  <span class="app-pill orange">面试官提问</span>
+                  <span class="app-pill ice">● WidgetKit 实时同步</span>
+                  <span class="app-pill green">SwiftUI 原生</span>
                 </div>
                 <div class="app-hero-box">
-                  <div class="app-q">Q: Redis 缓存穿透和击穿怎么解决？</div>
-                  <div class="app-badge-hit">⚡ 知识库命中 4ms</div>
+                  <div class="app-q">微缸 AquaPocket · 桌面微生态</div>
+                  <div class="app-badge-hit">✦ 水质 98% · 25.4°C 恒温</div>
                   <p class="app-a">
-                    核心结论：穿透用布隆过滤器+缓存空值；击穿用互斥锁或逻辑过期异步重建。
+                    支持锁屏与桌面小组件一键喂食、换水与生态模拟，60fps 流畅原生动画与触觉反馈。
                   </p>
                 </div>
-                <div class="app-wave" aria-hidden="true">
-                  <span v-for="n in 12" :key="n" :style="{ '--i': n }"></span>
+                <div class="app-kpi-grid">
+                  <div class="app-kpi">
+                    <strong>60 fps</strong>
+                    <span>原生渲染帧率</span>
+                  </div>
+                  <div class="app-kpi">
+                    <strong>Widget</strong>
+                    <span>桌面交互小组件</span>
+                  </div>
                 </div>
               </div>
 

@@ -21,10 +21,10 @@
           @pointerleave="handleCardMouseLeave"
         >
           <!-- Mini visual preview per experiment -->
-          <div v-if="item.id === 'interview-copilot'" class="lab-stage" aria-hidden="true">
+          <div v-if="item.id === 'aquapocket-widget'" class="lab-stage" aria-hidden="true">
             <div class="stage-copilot">
-              <span class="hud-pill green">● 静音收音</span>
-              <span class="hud-pill ice">⚡ 知识库 4ms</span>
+              <span class="hud-pill green">● WidgetKit 同步</span>
+              <span class="hud-pill ice">✦ 60fps 原生</span>
             </div>
             <div class="voice-bars">
               <span v-for="n in 8" :key="n" :style="{ '--i': n }"></span>

@@ -13,12 +13,12 @@
 ├── cloudflare.config.ts              # 主站 Cloudflare Workers 配置 (zhuangweiping.cn)
 ├── public/
 │   ├── wechat-qr.png                 # 纯净版微信二维码
-│   ├── blog/                         # 8 篇博文封面大图与架构图
+│   ├── blog/                         # 7 篇博文封面大图与架构图
 │   └── showcase/                     # 官网 / 小程序 / 微缸 / 电弧对决 / 影柴·刃零 showcase 图集
 ├── src/
 │   ├── data/
 │   │   ├── siteContent.js            # 接单服务、案例图集、实验项目与联系配置
-│   │   └── articles.js               # 8 篇图文全栈技术博文（Java/MySQL/信创/Three.js/SwiftUI/AI SSE）
+│   │   └── articles.js               # 7 篇图文全栈技术博文（Java/MySQL/信创/Three.js/小程序/AI SSE）
 │   └── components/                   # 3D Hero、交互微商城预览、博客图文全文页、实验室、微信联系
 └── demo-site/                        # 独立 SOLAERA 跨境出海品牌独立站演示（demo.zhuangweiping.cn）
 ```
