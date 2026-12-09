@@ -93,7 +93,7 @@ export const siteContent = {
           {
             src: '/showcase/app-clipboard-mac.png',
             title: '剪贴板管理器 Clipboard Board · 原生 macOS 效率工具',
-            caption: 'SwiftUI + AppKit + Apple Vision 本地图片 OCR + 本地 SQLite，⌘⇧V 呼出底部卡片画板，100% 离线开源'
+            caption: 'SwiftUI + AppKit + Apple Vision 本地图片 OCR + 本地 SQLite，100% 离线隐私保护 · 买断制原生效率工具'
           }
         ]
       }
@@ -120,14 +120,14 @@ export const siteContent = {
     },
     {
       id: 'clipboard-manager-mac',
-      status: '开源自研',
+      status: '付费买断 · 独立产品',
       tag: 'macOS · 效率工具',
       title: '剪贴板管理器 Clipboard Board for macOS',
       summary:
-        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，零第三方依赖且 100% 离线。',
+        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，100% 离线隐私保护 · 一次性买断无订阅。',
       stack: ['SwiftUI', 'AppKit', 'Vision OCR', 'SQLite'],
-      href: 'https://github.com/zwp2019/clipboard-manager-mac',
-      linkLabel: 'GitHub ↗'
+      href: 'https://clip.zhuangweiping.cn',
+      linkLabel: '产品官网 ↗'
     },
     {
       id: 'corp-demo-site',

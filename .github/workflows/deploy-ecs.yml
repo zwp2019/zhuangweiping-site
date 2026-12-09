@@ -37,6 +37,13 @@ jobs:
           npm run build
           test -f .cloudflare/output/v1/workers/default/assets/index.html
 
+      - name: Install & Build Clipboard Site
+        working-directory: clipboard-site
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          test -f .cloudflare/output/v1/workers/default/assets/index.html
+
       - name: Sync Static Assets to Baota Server via SSH/rsync
         env:
           ECS_HOST: ${{ secrets.ECS_HOST }}
@@ -65,10 +72,18 @@ jobs:
           ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${SITE_DIR}'"
           rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
             --exclude='.assetsignore' --exclude='.DS_Store' \
-            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' --exclude='demo/' \
+            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' --exclude='demo/' --exclude='clip/' \
             -e "ssh $SSH_OPTS" \
             .cloudflare/output/v1/workers/default/assets/ \
             "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/"
+
+          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${SITE_DIR}/clip'"
+          rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
+            --exclude='.assetsignore' --exclude='.DS_Store' \
+            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' \
+            -e "ssh $SSH_OPTS" \
+            clipboard-site/.cloudflare/output/v1/workers/default/assets/ \
+            "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/clip/"
 
           if [ -n "$ECS_DEMO_DIR" ]; then
             ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${ECS_DEMO_DIR}'"

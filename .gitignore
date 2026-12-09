@@ -9,4 +9,8 @@ demo-site/node_modules/
 demo-site/dist/
 demo-site/.cloudflare/
 demo-site/.wrangler/
+clipboard-site/node_modules/
+clipboard-site/dist/
+clipboard-site/.cloudflare/
+clipboard-site/.wrangler/
 deploy/
