@@ -335,7 +335,7 @@
               @pointermove="handleCardMouseMove"
             >
               <div class="gallery-img-wrap">
-                <img :src="img.src" :alt="img.title" loading="lazy" data-parallax="0.16" data-parallax-img />
+                <img :src="img.src" :alt="img.title" loading="lazy" />
               </div>
               <div class="gallery-meta">
                 <div class="gallery-title">{{ img.title }}</div>
@@ -1230,6 +1230,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 
 .gallery-grid.single {
   grid-template-columns: minmax(0, 1fr);
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 .gallery-grid.two-col {
@@ -1252,20 +1254,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   border-bottom: 1px solid var(--border);
 }
 
-.gallery-grid.single .gallery-img-wrap {
-  max-height: 360px;
-}
-
 .gallery-img-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
   transition: scale 0.5s var(--ease-out-expo);
 }
 
 .gallery-card:hover .gallery-img-wrap img {
-  scale: 1.04;
+  scale: 1.02;
 }
 
 .gallery-meta {
