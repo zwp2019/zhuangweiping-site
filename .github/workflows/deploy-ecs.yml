@@ -72,7 +72,7 @@ jobs:
           ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${SITE_DIR}'"
           rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
             --exclude='.assetsignore' --exclude='.DS_Store' \
-            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' --exclude='demo/' --exclude='clip/' \
+            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' --exclude='demo/' --exclude='clip/' --exclude='downloads/' \
             -e "ssh $SSH_OPTS" \
             .cloudflare/output/v1/workers/default/assets/ \
             "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/"

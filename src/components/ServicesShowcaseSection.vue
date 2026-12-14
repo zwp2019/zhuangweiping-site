@@ -351,7 +351,12 @@
               @pointerleave="galleryTilt.onPointerLeave"
             >
               <div class="gallery-img-wrap">
-                <img :src="img.src" :alt="img.title" loading="lazy" />
+                <img
+                  :src="img.src"
+                  :alt="img.title"
+                  :class="{ 'is-contain': img.fit === 'contain' }"
+                  loading="lazy"
+                />
               </div>
               <div class="gallery-meta">
                 <div class="gallery-title">{{ img.title }}</div>
@@ -1282,6 +1287,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   object-position: center;
   display: block;
   transition: scale 0.5s var(--ease-out-expo);
+}
+
+.gallery-img-wrap img.is-contain {
+  object-fit: contain;
+  padding: 12px;
+  background: radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.12), var(--bg-elevated) 78%);
 }
 
 .gallery-card:hover .gallery-img-wrap img {

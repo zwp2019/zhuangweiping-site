@@ -67,7 +67,7 @@ export const siteContent = {
       },
       {
         id: 'app',
-        label: 'iOS / 安卓 / macOS',
+        label: 'iOS / 安卓 / 桌面端',
         badge: '3–6 周交付',
         caseType: '自研真机 + 双端交付',
         caseTitle: '原生 iOS / macOS 与安卓跨端应用开发',
@@ -94,6 +94,17 @@ export const siteContent = {
             src: '/showcase/app-clipboard-mac.png',
             title: '剪贴板管理器 Clipboard Board · 原生 macOS 效率工具',
             caption: 'SwiftUI + AppKit + Apple Vision 本地图片 OCR + 本地 SQLite，100% 离线隐私保护 · 买断制原生效率工具'
+          },
+          {
+            src: '/showcase/app-clipboard-win.png',
+            fit: 'contain',
+            title: '剪贴板管理器 Clipboard Manager · 原生 Windows WinUI 3 开源工具',
+            caption: 'WinUI 3 + .NET 10 + SQLite FTS5 全文检索 + Windows 本地 OCR 搜图 · Apache-2.0 开源免费下载'
+          },
+          {
+            src: '/blog/ai-interviewer-cover.png',
+            title: 'AI 模拟面试官 MockInterviewer · 原生 macOS 语音面试教练',
+            caption: 'SwiftUI + AVAudioEngine 语音转写 + DeepSeek 简历深挖追问 + A4 PDF 复盘报告导出'
           }
         ]
       }
@@ -134,13 +145,15 @@ export const siteContent = {
       status: 'Apache-2.0 开源 · 免费下载',
       tag: 'Windows · WinUI 3',
       title: '剪贴板管理器 Clipboard Manager for Windows',
+      previewImage: '/showcase/app-clipboard-win.png',
+      previewFit: 'contain',
       summary:
         'GitHub 开源原生 Windows 10/11 剪贴板历史工具。基于 WinUI 3 与 .NET 10 打造，按 Ctrl+Shift+V 呼出，支持 SQLite FTS5 中文全文检索、Windows 本地 OCR 搜图、收藏板与 100% 本地隐私存储。',
       stack: ['WinUI 3', '.NET 10', 'SQLite FTS5', 'Windows OCR'],
       links: [
         {
           label: '下载安装包 v1.0.4 (.exe) ↓',
-          href: 'https://github.com/zwp2019/clipboard-manager/releases/download/1.0.4/Setup-1.0.4.exe'
+          href: 'https://zhuangweiping.cn/downloads/Setup-1.0.4.exe'
         },
         {
           label: 'GitHub 仓库 ↗',
@@ -153,6 +166,7 @@ export const siteContent = {
       status: '自研原生工具',
       tag: 'macOS · AI 语音面试',
       title: 'AI 模拟面试官 MockInterviewer',
+      previewImage: '/blog/ai-interviewer-cover.png',
       summary:
         '自研 macOS 原生 AI 语音面试教练。自动读取本地简历并结合历史已考题去重，支持 DeepSeek 动态出题与追问、AVSpeechSynthesizer 语音播报、AVAudioEngine 实时录音转写以及 A4 PDF 复盘报告导出。',
       stack: ['SwiftUI', 'AVAudioEngine', 'DeepSeek', 'PDF 导出'],

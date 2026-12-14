@@ -98,6 +98,14 @@
           </div>
 
           <h3 class="lab-title">{{ item.title }}</h3>
+          <div v-if="item.previewImage" class="lab-preview-wrap">
+            <img
+              :src="item.previewImage"
+              :alt="item.title"
+              :class="{ 'is-contain': item.previewFit === 'contain' }"
+              loading="lazy"
+            />
+          </div>
           <p class="lab-summary">{{ item.summary }}</p>
 
           <div class="lab-footer">
@@ -321,6 +329,34 @@ function handleCardMouseMove(e) {
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+}
+
+.lab-preview-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.12), var(--bg-elevated) 78%);
+  margin-bottom: 12px;
+}
+
+.lab-preview-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: scale 0.45s var(--ease-out-expo);
+}
+
+.lab-preview-wrap img.is-contain {
+  object-fit: contain;
+  padding: 10px;
+}
+
+.lab-card:hover .lab-preview-wrap img {
+  scale: 1.02;
 }
 
 .lab-summary {

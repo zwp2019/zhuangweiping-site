@@ -389,7 +389,7 @@
             </div>
             <div class="win-oss-actions">
               <a
-                href="https://github.com/zwp2019/clipboard-manager/releases/download/1.0.4/Setup-1.0.4.exe"
+                href="https://zhuangweiping.cn/downloads/Setup-1.0.4.exe"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-primary"
@@ -407,6 +407,25 @@
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
+            <button
+              type="button"
+              class="win-oss-shot-btn"
+              @click="
+                lightboxShot = {
+                  src: './screenshots/win-clipboard.png',
+                  title: t.pricing.windows.title,
+                  desc: t.pricing.windows.desc
+                }
+              "
+            >
+              <img
+                :src="'./screenshots/win-clipboard.png'"
+                :alt="t.pricing.windows.title"
+                class="win-oss-shot"
+                loading="lazy"
+              />
+              <span class="win-oss-shot-hint">{{ t.screenshots.zoomHint }}</span>
+            </button>
           </div>
         </div>
       </section>
@@ -2241,6 +2260,42 @@ html[data-theme='dark'] .plan-badge.pro {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.win-oss-shot-btn {
+  position: relative;
+  width: 100%;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.win-oss-shot-btn:hover {
+  border-color: var(--indigo);
+  transform: translateY(-2px);
+}
+
+.win-oss-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.win-oss-shot-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(7, 9, 17, 0.78);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 /* FAQ */
