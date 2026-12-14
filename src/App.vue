@@ -1,66 +1,89 @@
 <template>
-  <div class="site-root">
-    <div v-if="!activeArticle" class="home-scroll-bar" aria-hidden="true">
+  <div class="site-root" :class="{ 'is-clear-screen': clearScreen }">
+    <div v-if="!activeArticle && !clearScreen" class="home-scroll-bar" aria-hidden="true">
       <div class="home-scroll-fill" :style="{ width: `${scrollProgress}%` }"></div>
     </div>
 
-    <LiquidOrbCanvas :theme="theme" :material-mode="materialMode" />
-    <div class="ambient-grid" aria-hidden="true"></div>
-
-    <Navbar
-      :profile="siteContent.profile"
+    <LiquidOrbCanvas
       :theme="theme"
+      :material-mode="materialMode"
       :active-section="activeSection"
-      :scrolled="isScrolled"
-      @toggle-theme="toggleTheme"
-      @navigate="handleNavigateSection"
+      :clear-screen="clearScreen"
+      @pulse="playRipple"
     />
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <InteractiveCursor />
 
-    <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
-      <main v-if="activeArticle" key="article">
-        <ArticleDetailPage
-          :article="activeArticle"
-          :all-articles="siteContent.articles"
-          @back="handleBackToBlog"
-          @select-article="openArticle"
-          @navigate-section="handleNavigateSection"
-        />
-      </main>
+    <div class="site-ui-layer" :class="{ 'is-cleared': clearScreen }">
+      <Navbar
+        :profile="siteContent.profile"
+        :theme="theme"
+        :active-section="activeSection"
+        :scrolled="isScrolled"
+        :sound-enabled="soundEnabled"
+        :clear-screen="clearScreen"
+        @toggle-theme="handleToggleTheme"
+        @toggle-sound="toggleSound"
+        @toggle-clear="toggleClearScreen"
+        @navigate="handleNavigateSection"
+      />
 
-      <main v-else key="home">
-        <HeroSection
-          :profile="siteContent.profile"
-          v-model:material-mode="materialMode"
-        />
-        <ServicesShowcaseSection :services="siteContent.services" />
-        <BlogSection
-          :articles="siteContent.articles"
-          @open-article="openArticle"
-        />
-        <LabSection
-          :lab-items="siteContent.labItems"
-          :work-highlights="siteContent.workHighlights"
-        />
-        <ContactSection
-          :contact="siteContent.contact"
-          :email="siteContent.profile.email"
-        />
-      </main>
-    </Transition>
+      <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
+        <main v-if="activeArticle" key="article">
+          <ArticleDetailPage
+            :article="activeArticle"
+            :all-articles="siteContent.articles"
+            @back="handleBackToBlog"
+            @select-article="openArticle"
+            @navigate-section="handleNavigateSection"
+          />
+        </main>
 
-    <SiteFooter :footer="siteContent.footer" />
+        <main v-else key="home">
+          <HeroSection
+            :profile="siteContent.profile"
+            v-model:material-mode="materialMode"
+          />
+          <ServicesShowcaseSection :services="siteContent.services" />
+          <BlogSection
+            :articles="siteContent.articles"
+            @open-article="openArticle"
+          />
+          <LabSection
+            :lab-items="siteContent.labItems"
+            :work-highlights="siteContent.workHighlights"
+          />
+          <ContactSection
+            :contact="siteContent.contact"
+            :email="siteContent.profile.email"
+          />
+        </main>
+      </Transition>
 
-    <!-- Floating Back-to-Top Button -->
+      <SiteFooter :footer="siteContent.footer" />
+
+      <!-- Floating Back-to-Top Button -->
+      <Transition name="modal-pop">
+        <button
+          v-if="showBackTop"
+          type="button"
+          class="back-to-top"
+          aria-label="回到顶部"
+          @click="scrollToTop"
+        >
+          ↑
+        </button>
+      </Transition>
+    </div>
+
+    <!-- Clear-Screen Floating HUD -->
     <Transition name="modal-pop">
-      <button
-        v-if="showBackTop"
-        type="button"
-        class="back-to-top"
-        aria-label="回到顶部"
-        @click="scrollToTop"
-      >
-        ↑
-      </button>
+      <div v-if="clearScreen" class="clear-screen-hud">
+        <span class="clear-hud-hint">拖拽旋转星空 · 点击激起流体波纹</span>
+        <button type="button" class="clear-exit-btn" @click="toggleClearScreen">
+          退出沉浸 3D (Esc)
+        </button>
+      </div>
     </Transition>
   </div>
 </template>
@@ -70,7 +93,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { siteContent } from './data/siteContent.js'
 import { useTheme } from './composables/useTheme.js'
 import { useParallax } from './composables/useParallax.js'
+import { useSoundFX } from './composables/useSoundFX.js'
 import LiquidOrbCanvas from './components/LiquidOrbCanvas.vue'
+import InteractiveCursor from './components/InteractiveCursor.vue'
 import Navbar from './components/Navbar.vue'
 import HeroSection from './components/HeroSection.vue'
 import ServicesShowcaseSection from './components/ServicesShowcaseSection.vue'
@@ -82,8 +107,31 @@ import SiteFooter from './components/SiteFooter.vue'
 
 const { theme, toggleTheme } = useTheme()
 const { refreshParallax } = useParallax()
+const { soundEnabled, toggleSound, playSwitch, playRipple } = useSoundFX()
 const materialMode = ref('chrome')
+const clearScreen = ref(false)
 const activeArticleId = ref(parseBlogHash())
+
+function handleToggleTheme(e) {
+  toggleTheme(e)
+  playSwitch()
+}
+
+function toggleClearScreen() {
+  clearScreen.value = !clearScreen.value
+  playSwitch()
+}
+
+function handleGlobalKeydown(e) {
+  if (e.key === 'Escape' && clearScreen.value) {
+    clearScreen.value = false
+    playSwitch()
+  }
+}
+
+watch(materialMode, () => {
+  playSwitch()
+})
 const activeSection = ref('top')
 const isScrolled = ref(false)
 const showBackTop = ref(false)
@@ -250,6 +298,7 @@ function setupRevealObserver(forceVisibleOnReturn = false) {
 onMounted(() => {
   window.addEventListener('hashchange', syncHash)
   window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('keydown', handleGlobalKeydown)
   handleScroll()
   if (!activeArticleId.value) {
     setupRevealObserver(false)
@@ -259,6 +308,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', syncHash)
   window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('keydown', handleGlobalKeydown)
   observer?.disconnect()
 })
 </script>
@@ -313,5 +363,54 @@ onBeforeUnmount(() => {
 
 .back-to-top:active {
   transform: scale(0.94);
+}
+
+.site-ui-layer {
+  position: relative;
+  transition: opacity 0.45s var(--ease-out-expo), transform 0.45s var(--ease-out-expo);
+}
+
+.site-ui-layer.is-cleared {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.985);
+}
+
+.clear-screen-hud {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--nav-bg);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--card-shadow);
+}
+
+.clear-hud-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.clear-exit-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .clear-hud-hint {
+    display: none;
+  }
 }
 </style>

@@ -18,8 +18,18 @@ const props = defineProps({
   materialMode: {
     type: String,
     default: 'chrome' // 'chrome' | 'prism' | 'aurora'
+  },
+  activeSection: {
+    type: String,
+    default: 'top'
+  },
+  clearScreen: {
+    type: Boolean,
+    default: false
   }
 })
+
+const emit = defineEmits(['pulse'])
 
 const canvasRef = ref(null)
 const webglFallback = ref(false)
@@ -44,13 +54,33 @@ let cageGeometry = null
 let cageMaterial = null
 let floatingGroup = null
 const floatingItems = []
-let gridMesh = null
-let gridGeometry = null
-let gridMaterial = null
+let planetGroup = null
+let planetMesh = null
+let planetGeometry = null
+let planetMaterial = null
+let rockGeometry = null
+let rockMaterial = null
+let logGeometry = null
+let logMaterial = null
+const flameMeshes = []
+let emberPoints = null
+let emberGeometry = null
+let emberMaterial = null
+let emberSeeds = null
+let ambientLight = null
+let rimLight = null
+let fireLight = null
 let particlesPoints = null
 let particlesGeometry = null
 let particlesMaterial = null
 let animationFrameId = null
+
+const cameraTargetPos = new THREE.Vector3(0, 0.12, 6.2)
+const cameraLookAt = new THREE.Vector3(0, -0.15, 0)
+const planetDarkColor = new THREE.Color(0x181226)
+const planetLightColor = new THREE.Color(0xdbe3ef)
+const rockDarkColor = new THREE.Color(0x2c2240)
+const rockLightColor = new THREE.Color(0xc2cedf)
 
 const targetMouse = { x: 0, y: 0 }
 const currentMouse = { x: 0, y: 0 }
@@ -298,56 +328,6 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-const gridVertexShader = /* glsl */ `
-  uniform float uTime;
-  uniform float uScroll;
-  uniform vec2 uMouse;
-
-  varying vec2 vUv;
-  varying float vElev;
-
-  void main() {
-    vUv = uv;
-    vec3 pos = position;
-    float wave1 = sin(pos.x * 0.45 + uTime * 0.65) * cos(pos.y * 0.42 - uTime * 0.5);
-    float wave2 = sin((pos.x + pos.y) * 0.32 - uTime * 0.4) * 0.5;
-    float elev = (wave1 + wave2) * 0.24;
-    pos.z += elev + uMouse.y * 0.08 * (uv.y - 0.5);
-    vElev = elev;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-  }
-`
-
-const gridFragmentShader = /* glsl */ `
-  uniform float uThemeMix;
-  uniform float uPrismMix;
-  uniform float uAuroraMix;
-  uniform float uScroll;
-
-  varying vec2 vUv;
-  varying float vElev;
-
-  void main() {
-    vec2 gridUv = vUv * vec2(26.0, 20.0);
-    vec2 cell = abs(fract(gridUv - 0.5) - 0.5) / fwidth(gridUv);
-    float line = 1.0 - min(min(cell.x, cell.y), 1.0);
-
-    vec2 centered = vUv - vec2(0.5, 0.55);
-    float radial = 1.0 - smoothstep(0.12, 0.54, length(centered));
-
-    vec3 darkCol = mix(vec3(0.38, 0.72, 0.98), vec3(0.68, 0.55, 0.98), smoothstep(-0.2, 0.25, vElev));
-    darkCol = mix(darkCol, vec3(0.25, 0.9, 0.85), uAuroraMix * 0.55);
-    darkCol = mix(darkCol, vec3(0.92, 0.65, 0.98), uPrismMix * 0.45);
-
-    vec3 lightCol = vec3(0.24, 0.48, 0.82);
-    vec3 col = mix(darkCol, lightCol, uThemeMix);
-
-    float alpha = line * radial * mix(0.22, 0.09, uThemeMix) * (1.0 - uScroll * 0.25);
-    if (alpha < 0.005) discard;
-    gl_FragColor = vec4(col, alpha);
-  }
-`
-
 function updateResponsivePlacement() {
   if (!camera || !renderer) return
   const width = window.innerWidth
@@ -379,6 +359,7 @@ function onPointerDown(e) {
     isDragging = true
     lastDragX = e.clientX
     lastDragY = e.clientY
+    emit('pulse')
   }
   if (!orbMaterial) return
   const nx = (e.clientX / window.innerWidth) * 2 - 1
@@ -437,13 +418,33 @@ function renderFrame() {
   }
 
   const isMobile = window.innerWidth < 860
-  const baseX = isMobile ? 0.0 : 1.52
-  const baseY = isMobile ? 0.62 : 0.04
-  const baseScale = isMobile ? 0.82 : 1.06
+  const inClearMode = props.clearScreen
+  const baseX = inClearMode ? 0.55 : isMobile ? 0.0 : 1.52
+  const baseY = inClearMode ? 0.35 : isMobile ? 0.62 : 0.08
+  const baseScale = inClearMode ? (isMobile ? 0.82 : 0.96) : isMobile ? 0.82 : 1.04
 
-  const driftX = baseX - scrollProgress * (isMobile ? 0.0 : 0.82)
-  const driftY = baseY - scrollProgress * 0.42
-  const targetScale = baseScale * (1.0 - scrollProgress * 0.2)
+  const driftX = inClearMode ? baseX : baseX - scrollProgress * (isMobile ? 0.0 : 0.82)
+  const driftY = inClearMode ? baseY : baseY - scrollProgress * 0.42
+  const targetScale = inClearMode ? baseScale : baseScale * (1.0 - scrollProgress * 0.2)
+
+  // Smooth section-based & clear-screen camera framing
+  const sectionCamera = {
+    top: [0.0, 0.12, 6.2],
+    services: [-0.35, -0.05, 5.95],
+    blog: [0.25, -0.22, 6.35],
+    lab: [-0.2, -0.42, 5.85],
+    contact: [0.08, -0.52, 5.65]
+  }
+  const targetCam = inClearMode ? [0.0, 0.08, 5.45] : sectionCamera[props.activeSection] || sectionCamera.top
+  cameraTargetPos.set(
+    targetCam[0] + currentMouse.x * 0.16,
+    targetCam[1] + currentMouse.y * 0.12,
+    targetCam[2]
+  )
+  camera.position.lerp(cameraTargetPos, 0.05)
+  const desiredLookY = inClearMode ? -0.32 : -0.14 - scrollProgress * 0.25
+  cameraLookAt.y += (desiredLookY - cameraLookAt.y) * 0.05
+  camera.lookAt(cameraLookAt)
 
   // Inertia decay for drag-to-orbit
   if (!isDragging) {
@@ -466,7 +467,7 @@ function renderFrame() {
   orbMaterial.uniforms.uAuroraMix.value = currentModeMix.aurora
   orbMaterial.uniforms.uPulse.value = pulseEnergy
   orbMaterial.uniforms.uPulseTimer.value = pulseTimer
-  orbMaterial.uniforms.uOpacity.value = 0.98 - scrollProgress * 0.36
+  orbMaterial.uniforms.uOpacity.value = inClearMode ? 0.98 : 0.98 - scrollProgress * 0.32
 
   // Counter-rotating dual gyroscope rings & geodesic cage
   const darkRingColor = new THREE.Color(0x93c5fd)
@@ -534,22 +535,56 @@ function renderFrame() {
     }
   }
 
-  if (gridMesh && gridMaterial) {
-    gridMaterial.uniforms.uTime.value = elapsed
-    gridMaterial.uniforms.uThemeMix.value = currentThemeMix
-    gridMaterial.uniforms.uPrismMix.value = currentModeMix.prism
-    gridMaterial.uniforms.uAuroraMix.value = currentModeMix.aurora
-    gridMaterial.uniforms.uScroll.value = scrollProgress
-    gridMaterial.uniforms.uMouse.value.set(currentMouse.x, currentMouse.y)
-    gridMesh.position.y = -2.65 + scrollProgress * 0.35
+  // Low-poly planet horizon + flickering campfire beacon
+  if (planetGroup && planetMaterial && rockMaterial) {
+    planetGroup.position.y = -8.6 + (inClearMode ? 0.35 : scrollProgress * 0.45)
+    planetGroup.rotation.y = elapsed * 0.014 + dragRotY * 0.22
+    planetGroup.rotation.x = dragRotX * 0.08
+    planetMaterial.color.copy(planetDarkColor).lerp(planetLightColor, currentThemeMix)
+    rockMaterial.color.copy(rockDarkColor).lerp(rockLightColor, currentThemeMix)
+
+    const flicker =
+      0.85 +
+      Math.sin(elapsed * 9.5) * 0.12 +
+      Math.sin(elapsed * 17.3) * 0.08
+    if (fireLight) {
+      fireLight.intensity = mixNum(3.1, 1.35, currentThemeMix) * flicker
+    }
+    if (ambientLight) {
+      ambientLight.intensity = mixNum(0.85, 1.35, currentThemeMix)
+    }
+    if (rimLight) {
+      rimLight.intensity = mixNum(0.75, 0.45, currentThemeMix)
+    }
+
+    for (let i = 0; i < flameMeshes.length; i++) {
+      const f = flameMeshes[i]
+      const wave = 0.85 + Math.sin(elapsed * (7.5 + i * 2.4) + i * 1.3) * 0.22
+      f.scale.set(0.95 + (1 - wave) * 0.15, wave, 0.95)
+      f.rotation.y = elapsed * (1.2 + i * 0.4)
+    }
+
+    if (emberGeometry && emberSeeds && emberMaterial) {
+      const posAttr = emberGeometry.getAttribute('position')
+      for (let i = 0; i < emberSeeds.length; i++) {
+        const s = emberSeeds[i]
+        const cycle = (elapsed * s.speed + s.phase) % 1
+        posAttr.setXYZ(
+          i,
+          s.x + Math.sin(elapsed * 2.2 + s.phase * 6.0) * 0.08,
+          cycle * 1.15,
+          s.z + Math.cos(elapsed * 1.9 + s.phase * 5.0) * 0.08
+        )
+      }
+      posAttr.needsUpdate = true
+      emberMaterial.opacity = mixNum(0.85, 0.45, currentThemeMix)
+    }
   }
 
   if (particlesPoints && particlesMaterial) {
-    particlesPoints.rotation.y = elapsed * 0.016 + currentMouse.x * 0.05 + dragRotY * 0.08
-    particlesPoints.rotation.x = -currentMouse.y * 0.04 + dragRotX * 0.06
-    const partColor = new THREE.Color(0xcbd5e1).lerp(new THREE.Color(0x475569), currentThemeMix)
-    particlesMaterial.color.copy(partColor)
-    particlesMaterial.opacity = 0.26 - currentThemeMix * 0.14
+    particlesPoints.rotation.y = elapsed * 0.012 + currentMouse.x * 0.04 + dragRotY * 0.12
+    particlesPoints.rotation.x = -currentMouse.y * 0.03 + dragRotX * 0.08
+    particlesMaterial.opacity = mixNum(0.78, 0.22, currentThemeMix)
   }
 
   renderer.render(scene, camera)
@@ -706,42 +741,167 @@ onMounted(() => {
   }
   scene.add(floatingGroup)
 
-  // 3D perspective undulating grid floor
-  gridGeometry = new THREE.PlaneGeometry(24, 18, 40, 30)
-  gridMaterial = new THREE.ShaderMaterial({
-    vertexShader: gridVertexShader,
-    fragmentShader: gridFragmentShader,
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uThemeMix: { value: currentThemeMix },
-      uPrismMix: { value: 0 },
-      uAuroraMix: { value: 0 },
-      uScroll: { value: 0 },
-      uMouse: { value: new THREE.Vector2(0, 0) }
-    }
-  })
-  gridMesh = new THREE.Mesh(gridGeometry, gridMaterial)
-  gridMesh.rotation.x = -Math.PI * 0.44
-  gridMesh.position.set(0, -2.65, -2.8)
-  scene.add(gridMesh)
+  // Scene lighting for low-poly planet & campfire
+  ambientLight = new THREE.AmbientLight(0xffffff, 0.85)
+  scene.add(ambientLight)
 
-  // Ambient depth particles
-  const particleCount = 160
+  rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75)
+  rimLight.position.set(3.5, 4.0, 2.5)
+  scene.add(rimLight)
+
+  // Procedural low-poly planet horizon + warm campfire beacon (Outer Wilds vibe)
+  planetGroup = new THREE.Group()
+  planetGroup.position.set(0, -8.6, -2.2)
+
+  planetGeometry = new THREE.IcosahedronGeometry(7.2, 4)
+  const pAttr = planetGeometry.getAttribute('position')
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pAttr.count; i++) {
+    v.fromBufferAttribute(pAttr, i)
+    const n =
+      Math.sin(v.x * 0.9) * Math.cos(v.y * 0.8) * 0.22 +
+      Math.sin(v.z * 1.3 + v.x * 0.7) * 0.14
+    v.normalize().multiplyScalar(7.2 + n)
+    pAttr.setXYZ(i, v.x, v.y, v.z)
+  }
+  planetGeometry.computeVertexNormals()
+  planetMaterial = new THREE.MeshStandardMaterial({
+    color: 0x181226,
+    roughness: 0.92,
+    metalness: 0.08,
+    flatShading: true
+  })
+  planetMesh = new THREE.Mesh(planetGeometry, planetMaterial)
+  planetGroup.add(planetMesh)
+
+  // Scattered low-poly rocks along the visible upper horizon
+  rockGeometry = new THREE.DodecahedronGeometry(0.24, 0)
+  rockMaterial = new THREE.MeshStandardMaterial({
+    color: 0x2c2240,
+    roughness: 0.9,
+    metalness: 0.05,
+    flatShading: true
+  })
+  const rockCoords = [
+    [-2.5, 6.85, 0.65, 1.25],
+    [-1.1, 7.15, 0.45, 0.85],
+    [0.65, 7.18, 0.55, 1.1],
+    [2.1, 6.9, 0.8, 1.35],
+    [-2.9, 6.55, -0.5, 0.95],
+    [1.45, 7.02, -0.45, 0.9],
+    [-0.35, 7.22, -0.6, 0.75]
+  ]
+  for (const [rx, ry, rz, rScale] of rockCoords) {
+    const rock = new THREE.Mesh(rockGeometry, rockMaterial)
+    rock.position.set(rx, ry, rz)
+    rock.scale.set(rScale, rScale * 0.68, rScale * 0.9)
+    rock.rotation.set(rx, ry, rz)
+    planetGroup.add(rock)
+  }
+
+  // Campfire logs + flickering low-poly flames + warm embers on the left crest
+  const campOrigin = new THREE.Vector3(-1.45, 7.05, 0.75)
+  logGeometry = new THREE.CylinderGeometry(0.055, 0.065, 0.55, 6)
+  logMaterial = new THREE.MeshStandardMaterial({
+    color: 0x3b261d,
+    roughness: 0.95,
+    flatShading: true
+  })
+  for (let i = 0; i < 3; i++) {
+    const log = new THREE.Mesh(logGeometry, logMaterial)
+    log.position.copy(campOrigin)
+    log.rotation.z = Math.PI * 0.42
+    log.rotation.y = (i * Math.PI) / 3
+    planetGroup.add(log)
+  }
+
+  const flameSpecs = [
+    { r: 0.16, h: 0.42, color: 0xff7b29, offset: [0, 0.16, 0] },
+    { r: 0.12, h: 0.36, color: 0xffaa33, offset: [0.06, 0.14, 0.04] },
+    { r: 0.09, h: 0.28, color: 0xffd24d, offset: [-0.05, 0.12, -0.03] }
+  ]
+  for (const fs of flameSpecs) {
+    const fg = new THREE.ConeGeometry(fs.r, fs.h, 5)
+    const fm = new THREE.MeshBasicMaterial({
+      color: fs.color,
+      transparent: true,
+      opacity: 0.9
+    })
+    const flame = new THREE.Mesh(fg, fm)
+    flame.position.set(
+      campOrigin.x + fs.offset[0],
+      campOrigin.y + fs.offset[1],
+      campOrigin.z + fs.offset[2]
+    )
+    planetGroup.add(flame)
+    flameMeshes.push(flame)
+  }
+
+  // Rising campfire embers
+  const emberCount = 20
+  const emberPos = new Float32Array(emberCount * 3)
+  emberSeeds = []
+  for (let i = 0; i < emberCount; i++) {
+    const seed = {
+      x: campOrigin.x + (Math.random() - 0.5) * 0.28,
+      z: campOrigin.z + (Math.random() - 0.5) * 0.28,
+      speed: 0.28 + Math.random() * 0.35,
+      phase: Math.random()
+    }
+    emberSeeds.push(seed)
+    emberPos[i * 3] = seed.x
+    emberPos[i * 3 + 1] = campOrigin.y + 0.15
+    emberPos[i * 3 + 2] = seed.z
+  }
+  emberGeometry = new THREE.BufferGeometry()
+  emberGeometry.setAttribute('position', new THREE.BufferAttribute(emberPos, 3))
+  emberMaterial = new THREE.PointsMaterial({
+    color: 0xffcc4d,
+    size: 0.045,
+    transparent: true,
+    opacity: 0.85
+  })
+  emberPoints = new THREE.Points(emberGeometry, emberMaterial)
+  emberPoints.position.y = campOrigin.y + 0.05
+  planetGroup.add(emberPoints)
+
+  fireLight = new THREE.PointLight(0xffaa33, 3.1, 13, 1.4)
+  fireLight.position.set(campOrigin.x, campOrigin.y + 0.55, campOrigin.z + 0.15)
+  planetGroup.add(fireLight)
+
+  scene.add(planetGroup)
+
+  // Deep-space multi-tinted starfield (white, warm gold, pale ice-blue)
+  const particleCount = 420
   const positions = new Float32Array(particleCount * 3)
+  const colors = new Float32Array(particleCount * 3)
+  const palette = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xffd24d),
+    new THREE.Color(0x7dd3fc),
+    new THREE.Color(0xc4b5fd)
+  ]
   for (let i = 0; i < particleCount; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 14
-    positions[i * 3 + 1] = (Math.random() - 0.5) * 9
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 6 - 1.5
+    const theta = Math.random() * Math.PI * 2
+    const phi = Math.acos(2 * Math.random() - 1)
+    const radius = 8.5 + Math.random() * 14
+    positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
+    positions[i * 3 + 1] = radius * Math.cos(phi)
+    positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) - 2.0
+
+    const col = palette[i % palette.length]
+    colors[i * 3] = col.r
+    colors[i * 3 + 1] = col.g
+    colors[i * 3 + 2] = col.b
   }
   particlesGeometry = new THREE.BufferGeometry()
   particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   particlesMaterial = new THREE.PointsMaterial({
-    color: 0xcbd5e1,
-    size: 0.022,
+    size: 0.048,
+    vertexColors: true,
     transparent: true,
-    opacity: 0.32
+    opacity: 0.78
   })
   particlesPoints = new THREE.Points(particlesGeometry, particlesMaterial)
   scene.add(particlesPoints)
@@ -785,8 +945,19 @@ onBeforeUnmount(() => {
     item.material.dispose()
   }
   floatingItems.length = 0
-  gridGeometry?.dispose()
-  gridMaterial?.dispose()
+  planetGeometry?.dispose()
+  planetMaterial?.dispose()
+  rockGeometry?.dispose()
+  rockMaterial?.dispose()
+  logGeometry?.dispose()
+  logMaterial?.dispose()
+  for (const f of flameMeshes) {
+    f.geometry.dispose()
+    f.material.dispose()
+  }
+  flameMeshes.length = 0
+  emberGeometry?.dispose()
+  emberMaterial?.dispose()
   particlesGeometry?.dispose()
   particlesMaterial?.dispose()
   renderer?.dispose()

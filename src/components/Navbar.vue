@@ -17,6 +17,29 @@
       <div class="nav-actions">
         <button
           type="button"
+          class="nav-icon-btn"
+          :class="{ 'is-on': soundEnabled }"
+          :aria-pressed="soundEnabled"
+          :aria-label="soundEnabled ? '关闭交互音效' : '开启交互音效'"
+          @click="$emit('toggle-sound')"
+        >
+          <span class="btn-glyph" aria-hidden="true">{{ soundEnabled ? '🔊' : '🔇' }}</span>
+          <span class="theme-label">{{ soundEnabled ? '音效开' : '音效' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-icon-btn"
+          :aria-pressed="clearScreen"
+          aria-label="沉浸观赏 3D 场景"
+          @click="$emit('toggle-clear')"
+        >
+          <span class="btn-glyph" aria-hidden="true">✦</span>
+          <span class="theme-label">沉浸 3D</span>
+        </button>
+
+        <button
+          type="button"
           class="theme-toggle"
           :aria-label="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
           @click="$emit('toggle-theme', $event)"
@@ -57,10 +80,18 @@ defineProps({
   scrolled: {
     type: Boolean,
     default: false
+  },
+  soundEnabled: {
+    type: Boolean,
+    default: false
+  },
+  clearScreen: {
+    type: Boolean,
+    default: false
   }
 })
 
-defineEmits(['toggle-theme', 'navigate'])
+defineEmits(['toggle-theme', 'toggle-sound', 'toggle-clear', 'navigate'])
 </script>
 
 <style scoped>
@@ -166,7 +197,8 @@ defineEmits(['toggle-theme', 'navigate'])
   gap: 8px;
 }
 
-.theme-toggle {
+.theme-toggle,
+.nav-icon-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -180,9 +212,20 @@ defineEmits(['toggle-theme', 'navigate'])
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.nav-icon-btn:hover {
   border-color: var(--accent-ice);
   transform: translateY(-1px);
+}
+
+.nav-icon-btn.is-on {
+  border-color: rgba(125, 211, 252, 0.55);
+  color: var(--accent-ice);
+}
+
+.btn-glyph {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .theme-icon {
@@ -240,6 +283,12 @@ defineEmits(['toggle-theme', 'navigate'])
 @media (max-width: 860px) {
   .nav-links,
   .status-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .theme-label {
     display: none;
   }
 }
