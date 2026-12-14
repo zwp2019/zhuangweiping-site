@@ -44,6 +44,29 @@
             </div>
           </div>
 
+          <div v-else-if="item.id === 'ai-mock-interviewer'" class="lab-stage" aria-hidden="true">
+            <div class="stage-copilot">
+              <span class="hud-pill green">● AVAudioEngine 语音转写</span>
+              <span class="hud-pill ice">✦ DeepSeek 追问</span>
+            </div>
+            <div class="voice-bars">
+              <span v-for="n in 8" :key="n" :style="{ '--i': n }"></span>
+            </div>
+          </div>
+
+          <div v-else-if="item.id === 'clipboard-manager-win'" class="lab-stage" aria-hidden="true">
+            <div class="stage-copilot">
+              <span class="hud-pill ice">Ctrl+Shift+V · WinUI 3</span>
+              <span class="hud-pill green">✦ FTS5 + 本地 OCR</span>
+            </div>
+            <div class="clipboard-chips">
+              <span class="chip-dot" style="--chip: #38bdf8" title="Text"></span>
+              <span class="chip-dot" style="--chip: #34d399" title="File"></span>
+              <span class="chip-dot" style="--chip: #a855f7" title="Code"></span>
+              <span class="chip-dot" style="--chip: #f59e0b" title="Image"></span>
+            </div>
+          </div>
+
           <div v-else-if="item.id === 'corp-demo-site'" class="lab-stage" aria-hidden="true">
             <div class="stage-garden">
               <span class="orb-dot"></span>
@@ -83,8 +106,20 @@
                 {{ tech }}
               </span>
             </div>
+            <div v-if="item.links && item.links.length" class="lab-links">
+              <a
+                v-for="lnk in item.links"
+                :key="lnk.href"
+                :href="lnk.href"
+                :target="lnk.internal ? undefined : '_blank'"
+                :rel="lnk.internal ? undefined : 'noopener noreferrer'"
+                class="lab-link"
+              >
+                {{ lnk.label }}
+              </a>
+            </div>
             <a
-              v-if="item.href"
+              v-else-if="item.href"
               :href="item.href"
               target="_blank"
               rel="noopener noreferrer"
@@ -309,6 +344,13 @@ function handleCardMouseMove(e) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.lab-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 12px;
 }
 
 .lab-link {

@@ -15,7 +15,7 @@ export const siteContent = {
     stats: [
       { value: '7 年', label: '前后端与移动端交付' },
       { value: '全栈闭环', label: 'UI · 客户端 · 后端 · 部署' },
-      { value: '7 篇深文', label: '真实生产架构与踩坑笔记' }
+      { value: '8 篇深文', label: '真实生产架构与踩坑笔记' }
     ]
   },
 
@@ -128,6 +128,41 @@ export const siteContent = {
       stack: ['SwiftUI', 'AppKit', 'Vision OCR', 'SQLite'],
       href: 'https://clip.zhuangweiping.cn',
       linkLabel: '产品官网 ↗'
+    },
+    {
+      id: 'clipboard-manager-win',
+      status: 'Apache-2.0 开源 · 免费下载',
+      tag: 'Windows · WinUI 3',
+      title: '剪贴板管理器 Clipboard Manager for Windows',
+      summary:
+        'GitHub 开源原生 Windows 10/11 剪贴板历史工具。基于 WinUI 3 与 .NET 10 打造，按 Ctrl+Shift+V 呼出，支持 SQLite FTS5 中文全文检索、Windows 本地 OCR 搜图、收藏板与 100% 本地隐私存储。',
+      stack: ['WinUI 3', '.NET 10', 'SQLite FTS5', 'Windows OCR'],
+      links: [
+        {
+          label: '下载安装包 v1.0.4 (.exe) ↓',
+          href: 'https://github.com/zwp2019/clipboard-manager/releases/download/1.0.4/Setup-1.0.4.exe'
+        },
+        {
+          label: 'GitHub 仓库 ↗',
+          href: 'https://github.com/zwp2019/clipboard-manager'
+        }
+      ]
+    },
+    {
+      id: 'ai-mock-interviewer',
+      status: '自研原生工具',
+      tag: 'macOS · AI 语音面试',
+      title: 'AI 模拟面试官 MockInterviewer',
+      summary:
+        '自研 macOS 原生 AI 语音面试教练。自动读取本地简历并结合历史已考题去重，支持 DeepSeek 动态出题与追问、AVSpeechSynthesizer 语音播报、AVAudioEngine 实时录音转写以及 A4 PDF 复盘报告导出。',
+      stack: ['SwiftUI', 'AVAudioEngine', 'DeepSeek', 'PDF 导出'],
+      links: [
+        {
+          label: '阅读实战博文 →',
+          href: '#/blog/ai-mock-interviewer',
+          internal: true
+        }
+      ]
     },
     {
       id: 'corp-demo-site',

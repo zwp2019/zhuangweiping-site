@@ -307,5 +307,70 @@ vec3 finalColor = mix(obsidian, pearl, uThemeMix);`
         ]
       }
     ]
+  },
+  {
+    id: 'ai-mock-interviewer',
+    group: 'AI 与运维',
+    tag: 'macOS · AI 语音面试',
+    date: '2026-12-11',
+    readTime: '7 min',
+    coverImage: '/blog/ai-interviewer-cover.png',
+    title: 'macOS 原生 AI 模拟面试官实战：SwiftUI + AVAudioEngine 语音转写 + DeepSeek 简历深挖',
+    excerpt:
+      '从读取本地 Markdown 简历、DeepSeek 分层出题去重，到 AVAudioEngine 实时录音转写与 A4 PDF 复盘报告导出，拆解一款 macOS 原生 AI 面试教练的完整落地。',
+    tags: ['SwiftUI', 'AVAudioEngine', 'Speech', 'DeepSeek', 'PDFKit'],
+    tldr: [
+      '把本地简历正文与历史已问题目一并喂给 DeepSeek，支持轻松热身 / 标准社招 / 深度压力面 3 档难度与侧重项目/八股文比例控制，告别泛泛而谈。',
+      '通过 AudioTapBridge 挂载 AVAudioEngine 输入节点，在一次音频流回调里同时完成本地录音落盘、RMS 声波电平计算与 SFSpeechRecognizer 实时中文转写。',
+      '回答完毕立即生成结构化 JSON 多维点评与参考答案，并利用 AppKit NSPrintOperation 将整场问答与复盘排版输出为可打印归档的 A4 PDF 报告。'
+    ],
+    sections: [
+      {
+        heading: '1. 简历驱动的动态出题与历史去重策略',
+        paragraphs: [
+          '市面上的通用 AI 聊天框很容易问出“请介绍一下 HashMap”这类脱离个人经历的模板题，练几轮就会大量重复。我在 MockInterviewer 中把本地简历（Markdown）直接作为上下文输入，并按候选人选择的岗位预设（Java 后端 / Web 全栈 / 物联网后端架构）、难度档位与侧重比例动态拼装出题提示词。',
+          '同时，本地 SessionStore 会持久化历史练习过的题干；开启「避开历史已考题」后，DeepSeek 出题阶段会主动绕开已练题目，聚焦简历中尚未被深挖的并发边界、故障排查与架构权衡细节。'
+        ],
+        bullets: [
+          '3 档难度梯度：轻松热身（概念引导）→ 标准社招（项目落地与调优）→ 深度压力面（并发边界与极端故障兜底）。',
+          '3 种考察配比：「侧重项目」（80%~90% 深挖简历项目）、「均衡考察」（项目与八股各半）、「侧重八股文」（JVM/MySQL/Redis/Spring 底层原理）。',
+          '严格要求模型只返回合法 JSON 对象，解析层兼容代码块包裹与尾部截断兜底，确保题目列表与追问流程稳定可控。'
+        ]
+      },
+      {
+        heading: '2. AVAudioEngine 单流复用：录音、波形与中文实时转写',
+        paragraphs: [
+          '真人面试必须张口表达，而不是打字。为了让 macOS 端既能播放系统中文语音提问（AVSpeechSynthesizer），又能同时录音留档、驱动 UI 声波条动画并实时把回答转成文字，我使用 AVAudioEngine 的 installTap 把麦克风 PCM 缓冲流交给桥接层 AudioTapBridge 统一分发。'
+        ],
+        code: `func handle(buffer: AVAudioPCMBuffer) {
+    if let file = audioFile {
+        try? file.write(from: buffer)          // 1. 原始音频同步落盘回放
+    }
+    recognitionRequest?.append(buffer)         // 2. 送入 SFSpeechRecognizer(zh-CN)
+
+    guard let channelData = buffer.floatChannelData?[0] else { return }
+    let frameLength = Int(buffer.frameLength)
+    var sum: Float = 0
+    for i in 0..<frameLength { sum += channelData[i] * channelData[i] }
+    let rms = sqrt(sum / Float(max(frameLength, 1)))
+    onLevel?(min(max(rms * 8.0, 0.04), 1.0))   // 3. 实时计算 RMS 驱动 32 柱声波动画
+}`,
+        bullets: [
+          '通过 @MainActor 隔离 UI 状态更新，音频采集线程仅做缓冲写入与 RMS 计算，保证录音丝滑无掉帧。',
+          '支持「答完立即点评」与「整场结束后统一复盘」两种模式，兼顾节奏感与真实模拟压迫感。'
+        ]
+      },
+      {
+        heading: '3. 多维评分点评与原生 A4 PDF 复盘报告导出',
+        paragraphs: [
+          '每道题回答后（支持 deepseek-chat 与 deepseek-reasoner 模型切换），系统会从准确度、技术深度等维度给出量化打分、逐条点评与高分参考话术；整场结束后还能一键把问答记录、总评与高频错题导出为排版整洁的 A4 PDF 文档。',
+          'PDF 渲染层直接利用 AppKit 的 NSTextView + NSPrintOperation（saveJob）将 NSAttributedString 输出到目标 PDF URL，无需引入任何笨重的第三方浏览器内核或跨平台依赖，打包后体积轻巧且文字可复制搜索。'
+        ],
+        callout: {
+          title: '工程实践总结',
+          text: '整套工程全部采用 Swift + SwiftUI + AppKit 原生编写，通过脚本直接生成 AppIcon.icns 与 .app 包。把核心 Prompt 协议、本地持久化与 PDF 导出收敛到清晰的 Swift 协议层后，后续切换任意 OpenAI 兼容接口都只需改动 Base URL 与 Model 名称。'
+        }
+      }
+    ]
   }
 ]

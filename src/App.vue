@@ -152,6 +152,7 @@ function syncHash() {
     })
   } else {
     activeSection.value = 'blog'
+    window.scrollTo({ top: 0, behavior: 'auto' })
     refreshParallax()
   }
 }

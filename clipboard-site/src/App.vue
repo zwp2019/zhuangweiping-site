@@ -380,6 +380,34 @@
               </button>
             </article>
           </div>
+
+          <div class="glass-panel win-oss-banner">
+            <div class="win-oss-copy">
+              <span class="plan-badge">{{ t.pricing.windows.badge }}</span>
+              <h3>{{ t.pricing.windows.title }}</h3>
+              <p>{{ t.pricing.windows.desc }}</p>
+            </div>
+            <div class="win-oss-actions">
+              <a
+                href="https://github.com/zwp2019/clipboard-manager/releases/download/1.0.4/Setup-1.0.4.exe"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary"
+              >
+                <span>{{ t.pricing.windows.downloadCta }}</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <a
+                href="https://github.com/zwp2019/clipboard-manager"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary"
+              >
+                <span>{{ t.pricing.windows.repoCta }}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -836,7 +864,14 @@ const copy = {
           ],
           cta: '扫码购买直装 Pro 版'
         }
-      ]
+      ],
+      windows: {
+        badge: 'Windows 开源免费版 · Apache-2.0',
+        title: '也在用 Windows 电脑？免费下载 WinUI 3 原生剪贴板管理器',
+        desc: '已在 GitHub 开源：支持 Ctrl+Shift+V 呼出、SQLite FTS5 中文全文检索与 Windows 本地 OCR 搜图，100% 本地隐私存储。',
+        downloadCta: '下载 Windows 安装包 v1.0.4 (.exe)',
+        repoCta: 'GitHub 开源仓库'
+      }
     },
     faq: {
       eyebrow: 'FAQ',
@@ -1064,7 +1099,14 @@ const copy = {
           ],
           cta: 'Get Direct Pro License'
         }
-      ]
+      ],
+      windows: {
+        badge: 'Windows Open-Source Edition · Apache-2.0',
+        title: 'Also on Windows? Download the Free WinUI 3 Clipboard Manager',
+        desc: 'Open-sourced on GitHub: summon with Ctrl+Shift+V, search with SQLite FTS5 & local Windows OCR, 100% offline storage.',
+        downloadCta: 'Download Windows Installer v1.0.4 (.exe)',
+        repoCta: 'GitHub Repository'
+      }
     },
     faq: {
       eyebrow: 'FAQ',
@@ -2160,6 +2202,45 @@ html[data-theme='dark'] .plan-badge.pro {
 
 .plan-cta {
   width: 100%;
+}
+
+.win-oss-banner {
+  max-width: 920px;
+  margin: 22px auto 0;
+  padding: 24px 28px;
+  border-radius: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.win-oss-copy {
+  flex: 1 1 360px;
+}
+
+.win-oss-copy .plan-badge {
+  margin-bottom: 10px;
+}
+
+.win-oss-copy h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.win-oss-copy p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.win-oss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* FAQ */
