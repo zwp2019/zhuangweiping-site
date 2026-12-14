@@ -58,8 +58,6 @@
                 :alt="article.title"
                 class="article-thumb"
                 loading="lazy"
-                data-parallax="0.14"
-                data-parallax-img
               />
               <span class="thumb-badge">{{ article.group }} · {{ article.tag }}</span>
             </div>
@@ -242,12 +240,13 @@ function handleCardMouseMove(e) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
   transition: scale 0.35s ease;
 }
 
 .article-card:hover .article-thumb {
-  scale: 1.04;
+  scale: 1.02;
 }
 
 .thumb-badge {

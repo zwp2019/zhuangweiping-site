@@ -33,8 +33,6 @@
               :src="article.coverImage"
               :alt="article.title"
               class="cover-img"
-              data-parallax="0.16"
-              data-parallax-img
               @click="zoomImage = { src: article.coverImage, alt: article.title }"
             />
           </div>
@@ -393,6 +391,7 @@ onBeforeUnmount(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: center;
   display: block;
   cursor: zoom-in;
 }

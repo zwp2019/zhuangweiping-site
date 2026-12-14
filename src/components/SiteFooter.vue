@@ -30,7 +30,7 @@ defineProps({
 .site-footer {
   position: relative;
   z-index: 2;
-  padding: 28px 0 42px;
+  padding: 28px 0 84px;
   border-top: 1px solid var(--border);
 }
 
