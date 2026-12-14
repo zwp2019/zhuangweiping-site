@@ -34,11 +34,11 @@ function resolveCursorContext(targetEl) {
   if (!(targetEl instanceof Element)) {
     return { hover: false, text: '' }
   }
-  if (targetEl.closest('.gallery-card')) return { hover: true, text: '放大 ↗' }
-  if (targetEl.closest('.article-card')) return { hover: true, text: '阅读 →' }
   if (targetEl.closest('a[href*=".exe"]')) return { hover: true, text: '下载 ↓' }
+  if (targetEl.closest('.lab-card a')) return { hover: true, text: '直达 ↗' }
+  if (targetEl.closest('.lab-card')) return { hover: true, text: '详情 ↗' }
+  if (targetEl.closest('.article-card')) return { hover: true, text: '阅读 →' }
   if (targetEl.closest('.qr-box')) return { hover: true, text: '扫码' }
-  if (targetEl.closest('.lab-card a')) return { hover: true, text: '查看 ↗' }
   if (targetEl.closest('a, button, .service-tab, .filter-pill, .shader-pill')) {
     return { hover: true, text: '' }
   }

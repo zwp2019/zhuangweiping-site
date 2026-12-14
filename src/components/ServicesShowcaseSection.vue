@@ -326,47 +326,6 @@
         </Transition>
       </div>
 
-      <!-- Visual Showcase Image Gallery for Active Tab -->
-      <div v-if="currentTab.gallery && currentTab.gallery.length" class="gallery-wrap reveal">
-        <div class="gallery-header">
-          <span class="gallery-eyebrow">VISUAL SHOWCASE GALLERY</span>
-          <span class="gallery-hint">点击任意效果图可放大查看</span>
-        </div>
-        <Transition name="tab-slide" mode="out-in" @after-enter="onTabAfterEnter">
-          <div
-            :key="activeTabId"
-            class="gallery-grid"
-            :class="{
-              single: currentTab.gallery.length === 1,
-              'two-col': currentTab.gallery.length === 2 || currentTab.gallery.length === 4
-            }"
-          >
-            <button
-              v-for="img in currentTab.gallery"
-              :key="img.src"
-              type="button"
-              class="glass-card gallery-card tilt-3d"
-              @click="lightboxImage = img"
-              @pointermove="galleryTilt.onPointerMove"
-              @pointerleave="galleryTilt.onPointerLeave"
-            >
-              <div class="gallery-img-wrap">
-                <img
-                  :src="img.src"
-                  :alt="img.title"
-                  :class="{ 'is-contain': img.fit === 'contain' }"
-                  loading="lazy"
-                />
-              </div>
-              <div class="gallery-meta">
-                <div class="gallery-title">{{ img.title }}</div>
-                <div class="gallery-caption">{{ img.caption }}</div>
-              </div>
-            </button>
-          </div>
-        </Transition>
-      </div>
-
       <!-- 4-Step Collaboration Workflow -->
       <div class="workflow-grid reveal">
         <div v-for="step in services.workflow" :key="step.step" class="workflow-card">
@@ -376,39 +335,14 @@
         </div>
       </div>
     </div>
-
-    <!-- High-Res Lightbox Modal -->
-    <Teleport to="body">
-      <Transition name="modal-pop">
-        <div
-          v-if="lightboxImage"
-          class="lightbox-backdrop"
-          role="dialog"
-          aria-modal="true"
-          @click.self="lightboxImage = null"
-        >
-          <div class="lightbox-card">
-            <div class="lightbox-bar">
-              <span>{{ lightboxImage.title }}</span>
-              <button type="button" class="lightbox-close" @click="lightboxImage = null">
-                关闭 ✕
-              </button>
-            </div>
-            <img :src="lightboxImage.src" :alt="lightboxImage.title" class="lightbox-img" />
-            <p class="lightbox-caption">{{ lightboxImage.caption }}</p>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { createTilt3D } from '../composables/useTilt3D.js'
 
 const mockupTilt = createTilt3D({ maxTilt: 8, perspective: 1100, scale: 1.01, lift: 4 })
-const galleryTilt = createTilt3D({ maxTilt: 5, perspective: 1000, scale: 1.01, lift: 3 })
 
 const props = defineProps({
   services: {
@@ -418,7 +352,6 @@ const props = defineProps({
 })
 
 const activeTabId = ref('website')
-const lightboxImage = ref(null)
 const mpSubTab = ref('work')
 const scanToast = ref('')
 const appMode = ref('ios')
@@ -485,18 +418,9 @@ function handleCardMouseMove(e) {
   card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`)
 }
 
-function handleKeydown(e) {
-  if (e.key === 'Escape' && lightboxImage.value) {
-    lightboxImage.value = null
-  }
-}
-
 function onTabAfterEnter() {
   window.dispatchEvent(new Event('resize'))
 }
-
-onMounted(() => window.addEventListener('keydown', handleKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <style scoped>
@@ -1224,98 +1148,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 .alert-t { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
 .alert-s { font-size: 10px; color: var(--text-muted); }
 
-/* Visual Gallery Strip */
-.gallery-wrap {
-  margin-bottom: 20px;
-}
-
-.gallery-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.gallery-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--accent-ice);
-}
-
-.gallery-hint {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.gallery-grid.single {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 780px;
-  margin: 0 auto;
-}
-
-.gallery-grid.two-col {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.gallery-card {
-  text-align: left;
-  padding: 0;
-  border-radius: 18px;
-  display: flex;
-  flex-direction: column;
-}
-
-.gallery-img-wrap {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
-}
-
-.gallery-img-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  transition: scale 0.5s var(--ease-out-expo);
-}
-
-.gallery-img-wrap img.is-contain {
-  object-fit: contain;
-  padding: 12px;
-  background: radial-gradient(circle at 50% 45%, rgba(125, 211, 252, 0.12), var(--bg-elevated) 78%);
-}
-
-.gallery-card:hover .gallery-img-wrap img {
-  scale: 1.02;
-}
-
-.gallery-meta {
-  padding: 14px 16px;
-}
-
-.gallery-title {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-}
-
-.gallery-caption {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
 /* 4-Step Workflow Strip */
 .workflow-grid {
   display: grid;
@@ -1352,64 +1184,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   color: var(--text-secondary);
 }
 
-/* Lightbox */
-.lightbox-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: rgba(5, 6, 10, 0.82);
-  backdrop-filter: blur(14px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.lightbox-card {
-  width: 100%;
-  max-width: 900px;
-  border-radius: 20px;
-  background: var(--modal-bg);
-  border: 1px solid var(--border-strong);
-  overflow: hidden;
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6);
-}
-
-.lightbox-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.lightbox-close {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-  font-size: 12px;
-}
-
-.lightbox-img {
-  width: 100%;
-  max-height: 70vh;
-  object-fit: contain;
-  display: block;
-  background: #050507;
-}
-
-.lightbox-caption {
-  margin: 0;
-  padding: 12px 18px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
 @media (max-width: 920px) {
   .showcase-card {
     padding: 24px;
@@ -1418,9 +1192,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
     grid-template-columns: 1fr;
   }
   .deliverables-list,
-  .workflow-grid,
-  .gallery-grid,
-  .gallery-grid.two-col {
+  .workflow-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -45,13 +45,13 @@
             v-model:material-mode="materialMode"
           />
           <ServicesShowcaseSection :services="siteContent.services" />
-          <BlogSection
-            :articles="siteContent.articles"
-            @open-article="openArticle"
-          />
           <LabSection
             :lab-items="siteContent.labItems"
             :work-highlights="siteContent.workHighlights"
+          />
+          <BlogSection
+            :articles="siteContent.articles"
+            @open-article="openArticle"
           />
           <ContactSection
             :contact="siteContent.contact"
@@ -137,7 +137,7 @@ const isScrolled = ref(false)
 const showBackTop = ref(false)
 const scrollProgress = ref(0)
 
-const sectionIds = ['top', 'services', 'blog', 'lab', 'contact']
+const sectionIds = ['top', 'services', 'lab', 'blog', 'contact']
 
 const activeArticle = computed(() =>
   activeArticleId.value

@@ -20,10 +20,10 @@ export const siteContent = {
   },
 
   services: {
-    eyebrow: 'Services & Case Showcase',
-    title: '可承接定制服务与作品图集',
+    eyebrow: 'Services & Interactive Demos',
+    title: '可承接定制服务与互动样板',
     subtitle:
-      '支持从原型设计、前端/客户端、Java 后端接口到上线部署的一条龙交付；下方展示自研真机项目与行业演示样板。',
+      '支持从原型设计、前端/客户端、Java 后端接口到上线部署的一条龙交付；右侧可直接体验独立站、小程序与双端交互样板。',
     tabs: [
       {
         id: 'website',
@@ -34,14 +34,7 @@ export const siteContent = {
         summary:
           '面向品牌出海、跨境 DTC 卖家与科技企业定制高转化响应式官网。支持多币种切换、全球海外仓 DDP 路由展示、购物袋结算交互、深浅双主题与全球边缘高速托管。',
         deliverables: ['定制高质感 UI 与品牌视觉', '多语言 / 多币种与购物袋交互', 'Cloudflare 全球边缘极速托管', '完整源码交付'],
-        demoUrl: 'https://demo.zhuangweiping.cn',
-        gallery: [
-          {
-            src: '/showcase/corp-demo-hero.png',
-            title: 'SOLAERA · 跨境电商 DTC 独立站定制示例（demo.zhuangweiping.cn）',
-            caption: '已上线的品牌出海独立站演示：含多币种实时切换（USD/EUR/GBP/CNY）、海外仓路由、优惠码购物袋抽屉'
-          }
-        ]
+        demoUrl: 'https://demo.zhuangweiping.cn'
       },
       {
         id: 'miniprogram',
@@ -51,19 +44,7 @@ export const siteContent = {
         caseTitle: '企业巡检工单 / 预约门店 / 轻量商城小程序',
         summary:
           '基于 uni-app 或原生小程序栈，配套 Vue 3 管理后台与 Spring Boot 后端接口。支持扫码核验、订阅消息、微信支付对接，并协助微信认证与提审上架。',
-        deliverables: ['微信小程序 + 管理后台', 'Java 后端接口与数据库', '微信认证与提审上架协助', '消息通知 / 扫码 / 支付对接'],
-        gallery: [
-          {
-            src: '/showcase/miniprogram-showcase.png',
-            title: '企业巡检与预约服务商业小程序',
-            caption: '覆盖现场扫码巡检、工单流转、门店预约与后台实时统计'
-          },
-          {
-            src: '/showcase/miniprogram-game-showcase.png',
-            title: '微信小游戏与高互动轻应用样板',
-            caption: '支持策略博弈、桌面互动养成、好友排行与激励广告/内购变现闭环'
-          }
-        ]
+        deliverables: ['微信小程序 + 管理后台', 'Java 后端接口与数据库', '微信认证与提审上架协助', '消息通知 / 扫码 / 支付对接']
       },
       {
         id: 'app',
@@ -73,40 +54,7 @@ export const siteContent = {
         caseTitle: '原生 iOS / macOS 与安卓跨端应用开发',
         summary:
           '覆盖原生 iOS / macOS（SwiftUI / AppKit / WidgetKit / Vision OCR / SpriteKit）与安卓/iOS 跨端同源（uni-app / Flutter，覆盖物联网监控、充电桩运维与企业级移动应用），配套稳定 Java 后端。',
-        deliverables: ['iOS / 安卓 / macOS 原生与跨端交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导'],
-        gallery: [
-          {
-            src: '/showcase/app-aquapocket.png',
-            title: '微缸 AquaPocket · 桌面养鱼 App & 桌面小组件',
-            caption: 'SwiftUI + WidgetKit 小组件 + 实时生态模拟，桌面直接喂鱼换水'
-          },
-          {
-            src: '/showcase/app-lastchamber.png',
-            title: '电弧对决 LastChamber · 策略轮盘博弈游戏 App',
-            caption: 'Swift + CoreHaptics 震动反馈 + StoreKit 内购 + 多语言全球上架'
-          },
-          {
-            src: '/showcase/app-shadowstick.png',
-            title: '影柴·刃零 ShadowStick · 水墨武侠火柴人格斗 App',
-            caption: 'SpriteKit 高速连招、三兵器自由轮切、蓝光偏斜与红光鬼步慢动作处决'
-          },
-          {
-            src: '/showcase/app-clipboard-mac.png',
-            title: '剪贴板管理器 Clipboard Board · 原生 macOS 效率工具',
-            caption: 'SwiftUI + AppKit + Apple Vision 本地图片 OCR + 本地 SQLite，100% 离线隐私保护 · 买断制原生效率工具'
-          },
-          {
-            src: '/showcase/app-clipboard-win.png',
-            fit: 'contain',
-            title: '剪贴板管理器 Clipboard Manager · 原生 Windows WinUI 3 开源工具',
-            caption: 'WinUI 3 + .NET 10 + SQLite FTS5 全文检索 + Windows 本地 OCR 搜图 · Apache-2.0 开源免费下载'
-          },
-          {
-            src: '/blog/ai-interviewer-cover.png',
-            title: 'AI 模拟面试官 MockInterviewer · 原生 macOS 语音面试教练',
-            caption: 'SwiftUI + AVAudioEngine 语音转写 + DeepSeek 简历深挖追问 + A4 PDF 复盘报告导出'
-          }
-        ]
+        deliverables: ['iOS / 安卓 / macOS 原生与跨端交付', '高并发 Java 后端 API 配套', '音视频 / 蓝牙 / 物联网 / AI 集成', 'App Store & 应用商店上架指导']
       }
     ],
     workflow: [
@@ -125,20 +73,43 @@ export const siteContent = {
       status: '自研真机运行',
       tag: 'iOS · 桌面互动',
       title: '微缸 AquaPocket 桌面养鱼 App',
+      previewImage: '/showcase/app-aquapocket.png',
       summary:
         '自研原生 iOS 应用。基于 SwiftUI 与 WidgetKit 桌面小组件打造实时微生态鱼缸，支持锁屏与桌面直接喂食换水、水质模拟与轻量化动画交互。',
-      stack: ['SwiftUI', 'WidgetKit', 'CoreAnimation']
+      highlights: [
+        'WidgetKit 小/中/大三尺寸桌面小组件 + 灵动岛 Live Activity 实时状态',
+        '真实物理生态与水彩/荧光手绘 DIY 鱼缸引擎，支持喂食捕食与周期换水',
+        '全套 App Store 规范打包与多语言上架级物料交付能力'
+      ],
+      stack: ['SwiftUI', 'WidgetKit', 'CoreAnimation'],
+      links: [
+        {
+          label: '咨询同类 App 定制 →',
+          href: '#contact',
+          internal: true
+        }
+      ]
     },
     {
       id: 'clipboard-manager-mac',
       status: '付费买断 · 独立产品',
       tag: 'macOS · 效率工具',
       title: '剪贴板管理器 Clipboard Board for macOS',
+      previewImage: '/showcase/app-clipboard-mac.png',
       summary:
-        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，100% 离线隐私保护 · 一次性买断无订阅。',
+        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，100% 离线隐私保护。',
+      highlights: [
+        '非激活式 NSPanel 底部画板：⌘⇧V 极速呼出不抢夺当前工作窗口焦点',
+        'Apple Vision 端侧图片文字 OCR 索引，截图内容也可毫秒级全文搜出',
+        '100% 本地 SQLite 离线存储 + 敏感应用屏蔽，支持直装 Pro 辅助功能直贴'
+      ],
       stack: ['SwiftUI', 'AppKit', 'Vision OCR', 'SQLite'],
-      href: 'https://clip.zhuangweiping.cn',
-      linkLabel: '产品官网 ↗'
+      links: [
+        {
+          label: '产品官网 ↗',
+          href: 'https://clip.zhuangweiping.cn'
+        }
+      ]
     },
     {
       id: 'clipboard-manager-win',
@@ -148,7 +119,12 @@ export const siteContent = {
       previewImage: '/showcase/app-clipboard-win.png',
       previewFit: 'contain',
       summary:
-        'GitHub 开源原生 Windows 10/11 剪贴板历史工具。基于 WinUI 3 与 .NET 10 打造，按 Ctrl+Shift+V 呼出，支持 SQLite FTS5 中文全文检索、Windows 本地 OCR 搜图、收藏板与 100% 本地隐私存储。',
+        '开源原生 Windows 10/11 剪贴板历史工具。基于 WinUI 3 与 .NET 10 打造，按 Ctrl+Shift+V 呼出，支持 SQLite FTS5 中文全文检索、Windows 本地 OCR 搜图、收藏板与 100% 本地隐私存储。',
+      highlights: [
+        'WinUI 3 原生 Fluent 质感，完整适配深色/浅色主题、高 DPI 与多显示器',
+        'SQLite FTS5 中文分词全文检索 + Windows 本地 OCR 提取截图文字入库',
+        'Apache-2.0 开源，提供自建服务器高速安装包直链与 GitHub / Gitee 双仓同步'
+      ],
       stack: ['WinUI 3', '.NET 10', 'SQLite FTS5', 'Windows OCR'],
       links: [
         {
@@ -173,6 +149,11 @@ export const siteContent = {
       previewImage: '/blog/ai-interviewer-cover.png',
       summary:
         '自研 macOS 原生 AI 语音面试教练。自动读取本地简历并结合历史已考题去重，支持 DeepSeek 动态出题与追问、AVSpeechSynthesizer 语音播报、AVAudioEngine 实时录音转写以及 A4 PDF 复盘报告导出。',
+      highlights: [
+        '3 档难度 + 3 种出题侧重配比，结合历史记录自动避开已考题目',
+        'AVAudioEngine 单流复用同时完成录音落盘、RMS 声波计算与中文实时转写',
+        'DeepSeek 多维打分点评 + 原生 NSPrintOperation 排版导出 A4 PDF 复盘报告'
+      ],
       stack: ['SwiftUI', 'AVAudioEngine', 'DeepSeek', 'PDF 导出'],
       links: [
         {
@@ -187,20 +168,53 @@ export const siteContent = {
       status: '独立上线',
       tag: 'Web · 跨境独立站示例',
       title: 'demo.zhuangweiping.cn 跨境电商示范站',
+      previewImage: '/showcase/corp-demo-hero.png',
       summary:
         '专为品牌出海与官网接单打造的 DTC 独立站样板（SOLAERA），内置 4 币种切换、色卡选款、海外仓 DDP 路由与优惠码购物袋抽屉。',
+      highlights: [
+        '支持 USD / EUR / GBP / CNY 实时汇率换算与多规格色卡选款交互',
+        '42 国海外仓 DDP 包税路由展示 + 满额免邮计算与优惠码购物袋抽屉',
+        '深浅双主题、响应式排版与 Cloudflare / 阿里云双轨极速部署'
+      ],
       stack: ['Vue 3', 'Vite 7', 'Cloudflare'],
-      href: 'https://demo.zhuangweiping.cn',
-      linkLabel: '访问示例 ↗'
+      links: [
+        {
+          label: '访问示例站 ↗',
+          href: 'https://demo.zhuangweiping.cn'
+        }
+      ]
     },
     {
       id: 'mobile-utilities',
       status: '持续沉淀',
       tag: 'iOS · 安卓 · 互动游戏',
-      title: '电弧对决 / 影柴·刃零 / AI 相机矩阵',
+      title: '电弧对决 / 影柴·刃零 / 双端矩阵',
+      previewImage: '/showcase/app-lastchamber.png',
+      gallery: [
+        {
+          src: '/showcase/app-lastchamber.png',
+          label: '电弧对决 LastChamber'
+        },
+        {
+          src: '/showcase/app-shadowstick.png',
+          label: '影柴·刃零 ShadowStick'
+        }
+      ],
       summary:
-        '围绕互动娱乐、物理引擎、移动端 AI 影像与原生交互打造了多款高完成度 App，沉淀为可直接复用的商单模块库。',
-      stack: ['Swift', 'Android', 'uni-app', 'Java']
+        '围绕策略博弈（电弧对决 LastChamber）、水墨武侠动作（影柴·刃零 ShadowStick）与企业级物联网运维打造了多款高完成度 App，沉淀为可直接复用的商单模块库。',
+      highlights: [
+        '电弧对决 LastChamber：Swift + CoreHaptics 细腻震动 + StoreKit 内购 + 10+ 语种本地化',
+        '影柴·刃零 ShadowStick：SpriteKit 高速连招、三兵器轮切与红蓝光慢动作处决',
+        '物联网 / 巡检 / 充电桩双端模块库：uni-app + Spring Boot 工业级稳定交付'
+      ],
+      stack: ['Swift', 'SpriteKit', 'uni-app', 'Java'],
+      links: [
+        {
+          label: '咨询同类定制 →',
+          href: '#contact',
+          internal: true
+        }
+      ]
     }
   ],
 

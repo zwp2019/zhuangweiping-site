@@ -8,9 +8,9 @@
 
       <div class="nav-links">
         <a href="#top" :class="{ 'is-active': activeSection === 'top' }" @click.prevent="$emit('navigate', 'top')">概览</a>
-        <a href="#services" :class="{ 'is-active': activeSection === 'services' }" @click.prevent="$emit('navigate', 'services')">接单与案例</a>
+        <a href="#services" :class="{ 'is-active': activeSection === 'services' }" @click.prevent="$emit('navigate', 'services')">接单服务</a>
+        <a href="#lab" :class="{ 'is-active': activeSection === 'lab' }" @click.prevent="$emit('navigate', 'lab')">精选作品</a>
         <a href="#blog" :class="{ 'is-active': activeSection === 'blog' }" @click.prevent="$emit('navigate', 'blog')">技术博客</a>
-        <a href="#lab" :class="{ 'is-active': activeSection === 'lab' }" @click.prevent="$emit('navigate', 'lab')">工程履历</a>
         <a href="#contact" :class="{ 'is-active': activeSection === 'contact' }" @click.prevent="$emit('navigate', 'contact')">联系合作</a>
       </div>
 
