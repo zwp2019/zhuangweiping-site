@@ -20,6 +20,12 @@
           {{ footer.policeNumber }} ↗
         </a>
         <span v-else>{{ footer.policeNumber }}</span>
+        <template v-if="footer.giteeUrl">
+          <span class="sep">·</span>
+          <a :href="footer.giteeUrl" target="_blank" rel="noopener noreferrer">
+            {{ footer.giteeLabel || 'Gitee' }} ↗
+          </a>
+        </template>
       </div>
     </div>
   </footer>

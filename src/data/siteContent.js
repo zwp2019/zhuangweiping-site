@@ -158,6 +158,10 @@ export const siteContent = {
         {
           label: 'GitHub 仓库 ↗',
           href: 'https://github.com/zwp2019/clipboard-manager'
+        },
+        {
+          label: 'Gitee 仓库 ↗',
+          href: 'https://gitee.com/kyrie_zwp/clipboard-manager'
         }
       ]
     },
@@ -231,6 +235,8 @@ export const siteContent = {
     icpNumber: '皖ICP备2026047088号',
     icpUrl: 'https://beian.miit.gov.cn/',
     policeNumber: 'GitHub: zwp2019/zhuangweiping-site',
-    githubUrl: 'https://github.com/zwp2019/zhuangweiping-site'
+    githubUrl: 'https://github.com/zwp2019/zhuangweiping-site',
+    giteeLabel: 'Gitee: kyrie_zwp',
+    giteeUrl: 'https://gitee.com/kyrie_zwp'
   }
 }
