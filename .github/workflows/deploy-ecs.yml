@@ -61,6 +61,7 @@ jobs:
           USER_NAME="${ECS_USER:-root}"
           SSH_PORT="${ECS_PORT:-22}"
           SITE_DIR="${ECS_SITE_DIR:-/www/website}"
+          DEMO_DIR="${ECS_DEMO_DIR:-${SITE_DIR}/demo}"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -85,14 +86,12 @@ jobs:
             clipboard-site/.cloudflare/output/v1/workers/default/assets/ \
             "${USER_NAME}@${ECS_HOST}:${SITE_DIR}/clip/"
 
-          if [ -n "$ECS_DEMO_DIR" ]; then
-            ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${ECS_DEMO_DIR}'"
-            rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
-              --exclude='.assetsignore' --exclude='.DS_Store' \
-              --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' \
-              -e "ssh $SSH_OPTS" \
-              demo-site/.cloudflare/output/v1/workers/default/assets/ \
-              "${USER_NAME}@${ECS_HOST}:${ECS_DEMO_DIR}/"
-          fi
+          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p '${DEMO_DIR}'"
+          rsync -rvz --no-perms --no-owner --no-group --omit-dir-times --delete \
+            --exclude='.assetsignore' --exclude='.DS_Store' \
+            --exclude='.user.ini' --exclude='.htaccess' --exclude='.well-known/' \
+            -e "ssh $SSH_OPTS" \
+            demo-site/.cloudflare/output/v1/workers/default/assets/ \
+            "${USER_NAME}@${ECS_HOST}:${DEMO_DIR}/"
 
           rm -f ~/.ssh/deploy_key
