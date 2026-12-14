@@ -43,6 +43,7 @@
           <HeroSection
             :profile="siteContent.profile"
             v-model:material-mode="materialMode"
+            @enter-clear="toggleClearScreen"
           />
           <ServicesShowcaseSection :services="siteContent.services" />
           <LabSection

@@ -1,5 +1,8 @@
 <template>
   <section id="top" class="hero section">
+    <div class="hero-watermark" data-parallax="0.12" aria-hidden="true">
+      ZWP · STUDIO
+    </div>
     <div class="container hero-layout">
       <div class="hero-copy" data-parallax="-0.08">
         <div class="hero-badge">
@@ -35,7 +38,12 @@
 
       <div class="hero-orb-panel" data-parallax="-0.18">
         <div class="shader-dock">
-          <div class="shader-dock-label">3D 流体材质 · 鼠标拖拽视角 / 点击页面激起波纹</div>
+          <div class="shader-dock-head">
+            <span class="shader-dock-label">3D 流体材质 · 拖拽旋转视角 / 点击激起波纹</span>
+            <button type="button" class="clear-quick-btn" @click="$emit('enter-clear')">
+              沉浸 3D ✦
+            </button>
+          </div>
           <div class="shader-pills" role="group" aria-label="切换 3D 流体球体材质">
             <button
               v-for="mode in shaderModes"
@@ -79,7 +87,7 @@ defineProps({
   }
 })
 
-defineEmits(['update:materialMode'])
+defineEmits(['update:materialMode', 'enter-clear'])
 
 const shaderModes = [
   { id: 'chrome', label: '钛金水银', swatch: 'linear-gradient(135deg, #e2e8f0, #38bdf8)' },
@@ -102,6 +110,8 @@ const marqueeItems = [
 
 <style scoped>
 .hero {
+  position: relative;
+  overflow: hidden;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -111,7 +121,29 @@ const marqueeItems = [
   gap: 44px;
 }
 
+.hero-watermark {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(72px, 14vw, 200px);
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(125, 211, 252, 0.09);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+:root[data-theme='light'] .hero-watermark {
+  -webkit-text-stroke: 1px rgba(15, 23, 42, 0.055);
+}
+
 .hero-layout {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.62fr);
   align-items: end;
@@ -151,10 +183,10 @@ const marqueeItems = [
 
 .hero-title {
   margin: 0;
-  font-size: clamp(32px, 4.3vw, 56px);
-  font-weight: 720;
-  letter-spacing: -0.038em;
-  line-height: 1.14;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
   color: var(--text-primary);
 }
 
@@ -185,17 +217,31 @@ const marqueeItems = [
 .hero-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: 14px;
   width: 100%;
-  max-width: 560px;
-  padding-top: 24px;
-  margin-top: 8px;
-  border-top: 1px solid var(--border);
+  max-width: 600px;
+  margin-top: 6px;
+}
+
+.stat-item {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 1px solid rgba(125, 211, 252, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: transform 0.25s var(--ease-out-expo), border-color 0.25s ease;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-ice);
 }
 
 .stat-value {
-  font-size: 24px;
-  font-weight: 680;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--text-primary);
 }
@@ -226,10 +272,33 @@ const marqueeItems = [
   box-shadow: var(--card-shadow);
 }
 
+.shader-dock-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .shader-dock-label {
   font-size: 11px;
   color: var(--text-muted);
   letter-spacing: 0.02em;
+}
+
+.clear-quick-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(125, 211, 252, 0.12);
+  color: var(--accent-ice);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.clear-quick-btn:hover {
+  background: rgba(125, 211, 252, 0.22);
 }
 
 .shader-pills {

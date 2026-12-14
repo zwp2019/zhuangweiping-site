@@ -158,82 +158,160 @@
             </div>
           </div>
 
-          <!-- 2. Interactive WeChat Mini-Program Phone Mockup -->
+          <!-- 2. Playable LastChamber Russian-Roulette Mini-Game Phone Mockup -->
           <div
             v-else-if="currentTab.id === 'miniprogram'"
-            class="phone-mockup tilt-3d"
+            class="phone-mockup lc-phone tilt-3d"
+            :class="{ 'is-shaking': lcShake }"
             @pointermove="mockupTilt.onPointerMove"
             @pointerleave="mockupTilt.onPointerLeave"
           >
-            <div class="phone-notch">
-              <span class="notch-cam"></span>
-            </div>
+            <div class="phone-island"></div>
 
             <div class="mp-header">
-              <span class="mp-title">智慧巡检工单 · 小程序</span>
-              <span class="mp-capsule" aria-hidden="true">••• | ◉</span>
+              <span class="mp-title lc-title">电弧对决 · 微信小游戏</span>
+              <span class="mp-capsule lc-capsule" aria-hidden="true">••• | ◉</span>
             </div>
 
-            <div class="phone-screen">
-              <div v-if="mpSubTab === 'work'" class="mp-body">
-                <div class="mp-banner">
-                  <div>
-                    <div class="mp-banner-label">今日园区巡检进度</div>
-                    <div class="mp-banner-val">{{ doneCount }} / {{ mpOrders.length }} 已闭环</div>
+            <div class="lc-screen">
+              <!-- Top Combatants HUD -->
+              <div class="lc-hud">
+                <div class="lc-fighter">
+                  <span class="lc-name">VEGA AI</span>
+                  <div class="lc-pips">
+                    <span
+                      v-for="n in 3"
+                      :key="`ai-${n}`"
+                      class="lc-pip enemy"
+                      :class="{ filled: n <= lcAiHp }"
+                    ></span>
                   </div>
-                  <button type="button" class="mp-scan-btn" @click="triggerMockScan">
-                    模拟扫码
+                </div>
+
+                <div class="lc-ammo-pill">
+                  <span class="ammo-live">⚡{{ lcLiveLeft }}</span>
+                  <span class="ammo-sep">/</span>
+                  <span class="ammo-blank">○{{ lcBlankLeft }}</span>
+                </div>
+
+                <div class="lc-fighter right">
+                  <span class="lc-name">你</span>
+                  <div class="lc-pips">
+                    <span
+                      v-for="n in 3"
+                      :key="`me-${n}`"
+                      class="lc-pip player"
+                      :class="{ filled: n <= lcPlayerHp }"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cyber Robot Opponent + Rotating 6-Slot Arc Cylinder -->
+              <div class="lc-arena" :class="{ 'flash-hit': lcFlash }">
+                <div class="lc-bot" :class="{ stunned: lcBotHit, busy: lcBusy }">
+                  <svg viewBox="0 0 80 62" class="lc-bot-svg" aria-hidden="true">
+                    <rect x="16" y="8" width="48" height="36" rx="10" fill="#1b1f2a" stroke="rgba(255,255,255,0.16)" stroke-width="2" />
+                    <rect x="24" y="17" width="32" height="14" rx="5" fill="#090b10" />
+                    <circle cx="33" cy="24" r="3.4" :fill="lcBotHit ? '#38bdf8' : '#ef4444'" />
+                    <circle cx="47" cy="24" r="3.4" :fill="lcBotHit ? '#38bdf8' : '#ef4444'" />
+                    <path
+                      v-if="lcPlayerHp <= 0"
+                      d="M32 36 Q40 41 48 36"
+                      stroke="#ef4444"
+                      stroke-width="2"
+                      fill="none"
+                      stroke-linecap="round"
+                    />
+                    <path
+                      v-else
+                      d="M33 36 L47 36"
+                      stroke="#64748b"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                    <line x1="40" y1="2" x2="40" y2="8" stroke="#ef4444" stroke-width="2" />
+                    <circle cx="40" cy="2" r="2.2" fill="#f87171" />
+                  </svg>
+                </div>
+
+                <div class="lc-chamber-wrap">
+                  <svg
+                    viewBox="0 0 100 100"
+                    class="lc-cylinder-svg"
+                    :style="{ transform: `rotate(${lcIndex * -60}deg)` }"
+                    aria-hidden="true"
+                  >
+                    <circle cx="50" cy="50" r="42" fill="#131620" stroke="rgba(248,113,113,0.38)" stroke-width="2" />
+                    <circle cx="50" cy="50" r="11" fill="#090b10" stroke="rgba(125,211,252,0.45)" stroke-width="1.5" />
+                    <circle
+                      v-for="slot in 6"
+                      :key="slot"
+                      :cx="50 + 27 * Math.cos(((slot - 1) * 60 - 90) * (Math.PI / 180))"
+                      :cy="50 + 27 * Math.sin(((slot - 1) * 60 - 90) * (Math.PI / 180))"
+                      r="8.5"
+                      :fill="lcSlotFill(slot - 1)"
+                      :stroke="lcSlotStroke(slot - 1)"
+                      stroke-width="1.8"
+                    />
+                  </svg>
+                  <span class="lc-pointer" aria-hidden="true">▼</span>
+                </div>
+
+                <div class="lc-status-bar" :class="{ warn: lcOverloadActive || lcScannedLive === true }">
+                  {{ lcStatus }}
+                </div>
+              </div>
+
+              <!-- Controls / Result -->
+              <div v-if="lcWinner" class="lc-end-box">
+                <div class="lc-end-title">
+                  {{ lcWinner === 'win' ? '⚡ 击溃 VEGA · 你赢了！' : '💥 被高压电弧击穿' }}
+                </div>
+                <button type="button" class="lc-btn primary full" @click="resetLastChamber">
+                  再来一局 ↻
+                </button>
+              </div>
+
+              <div v-else class="lc-controls">
+                <div class="lc-items-row">
+                  <button
+                    type="button"
+                    class="lc-item-btn"
+                    :disabled="lcBusy || lcScans <= 0 || lcScannedIndex === lcIndex"
+                    @click="useLcScan"
+                  >
+                    🔍 扫描 ({{ lcScans }})
+                  </button>
+                  <button
+                    type="button"
+                    class="lc-item-btn"
+                    :class="{ armed: lcOverloadActive }"
+                    :disabled="lcBusy || lcOverloads <= 0 || lcOverloadActive"
+                    @click="useLcOverload"
+                  >
+                    ⚡ 过载 ×2 ({{ lcOverloads }})
                   </button>
                 </div>
 
-                <div v-if="scanToast" class="mp-toast">{{ scanToast }}</div>
-
-                <div class="mp-section-label">点击卡片切换工单状态（可交互）：</div>
-                <button
-                  v-for="order in mpOrders"
-                  :key="order.id"
-                  type="button"
-                  class="mp-order-card"
-                  @click="order.done = !order.done"
-                >
-                  <div class="mp-order-main">
-                    <div class="mp-order-title">{{ order.title }}</div>
-                    <div class="mp-order-sub">{{ order.area }}</div>
-                  </div>
-                  <span class="mp-status" :class="{ done: order.done }">
-                    {{ order.done ? '已闭环 ✓' : '待处理' }}
-                  </span>
-                </button>
-              </div>
-
-              <div v-else class="mp-body">
-                <div class="mp-section-label">全量工单台账（脱敏演示）</div>
-                <div v-for="order in mpOrders" :key="order.id" class="mp-order-card static">
-                  <div class="mp-order-main">
-                    <div class="mp-order-title">{{ order.title }}</div>
-                    <div class="mp-order-sub">{{ order.area }} · 负责人：张工</div>
-                  </div>
-                  <span class="mp-status" :class="{ done: order.done }">
-                    {{ order.done ? '已完成' : '处理中' }}
-                  </span>
+                <div class="lc-actions-row">
+                  <button
+                    type="button"
+                    class="lc-btn ghost"
+                    :disabled="lcBusy"
+                    @click="fireLastChamber('self')"
+                  >
+                    自我测试
+                  </button>
+                  <button
+                    type="button"
+                    class="lc-btn primary"
+                    :disabled="lcBusy"
+                    @click="fireLastChamber('ai')"
+                  >
+                    电击对手
+                  </button>
                 </div>
-              </div>
-
-              <div class="mp-tabbar">
-                <button
-                  type="button"
-                  :class="{ active: mpSubTab === 'work' }"
-                  @click="mpSubTab = 'work'"
-                >
-                  工作台
-                </button>
-                <button
-                  type="button"
-                  :class="{ active: mpSubTab === 'list' }"
-                  @click="mpSubTab = 'list'"
-                >
-                  工单列表
-                </button>
               </div>
             </div>
           </div>
@@ -339,7 +417,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { createTilt3D } from '../composables/useTilt3D.js'
 
 const mockupTilt = createTilt3D({ maxTilt: 8, perspective: 1100, scale: 1.01, lift: 4 })
@@ -352,13 +430,212 @@ const props = defineProps({
 })
 
 const activeTabId = ref('website')
-const mpSubTab = ref('work')
-const scanToast = ref('')
 const appMode = ref('ios')
 const demoCurrency = ref('USD')
 const demoBagCount = ref(2)
 const demoToast = ref('')
 const bagPulse = ref(false)
+
+// Playable LastChamber Russian-Roulette Mini-Game State
+const lcChambers = ref([])
+const lcIndex = ref(0)
+const lcPlayerHp = ref(3)
+const lcAiHp = ref(3)
+const lcScans = ref(2)
+const lcOverloads = ref(1)
+const lcOverloadActive = ref(false)
+const lcScannedIndex = ref(-1)
+const lcScannedLive = ref(null)
+const lcBusy = ref(false)
+const lcBotHit = ref(false)
+const lcShake = ref(false)
+const lcFlash = ref(false)
+const lcWinner = ref(null) // 'win' | 'lose' | null
+const lcStatus = ref('轮到你行动 · 点击自测或电击对手')
+let lcAiTimer = null
+
+function buildChambers() {
+  const arr = [true, true, false, false, false, false]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
+function resetLastChamber() {
+  clearTimeout(lcAiTimer)
+  lcChambers.value = buildChambers()
+  lcIndex.value = 0
+  lcPlayerHp.value = 3
+  lcAiHp.value = 3
+  lcScans.value = 2
+  lcOverloads.value = 1
+  lcOverloadActive.value = false
+  lcScannedIndex.value = -1
+  lcScannedLive.value = null
+  lcBusy.value = false
+  lcBotHit.value = false
+  lcShake.value = false
+  lcFlash.value = false
+  lcWinner.value = null
+  lcStatus.value = '新转轮装填完毕 · 2 高压 / 4 空槽'
+}
+
+resetLastChamber()
+
+const lcLiveLeft = computed(() =>
+  lcChambers.value.slice(lcIndex.value).filter(Boolean).length
+)
+const lcBlankLeft = computed(() =>
+  lcChambers.value.slice(lcIndex.value).filter((v) => !v).length
+)
+
+function lcSlotFill(slotIdx) {
+  if (slotIdx < lcIndex.value) return '#0b0d14'
+  if (slotIdx === lcIndex.value && lcScannedIndex.value === lcIndex.value) {
+    return lcScannedLive.value ? 'rgba(239, 68, 68, 0.35)' : 'rgba(56, 189, 248, 0.28)'
+  }
+  return '#1f2433'
+}
+
+function lcSlotStroke(slotIdx) {
+  if (slotIdx < lcIndex.value) return 'rgba(255,255,255,0.08)'
+  if (slotIdx === lcIndex.value) {
+    if (lcScannedIndex.value === lcIndex.value) {
+      return lcScannedLive.value ? '#ef4444' : '#38bdf8'
+    }
+    return '#fbbf24'
+  }
+  return 'rgba(255,255,255,0.22)'
+}
+
+function useLcScan() {
+  if (lcBusy.value || lcScans.value <= 0 || lcScannedIndex.value === lcIndex.value) return
+  lcScans.value -= 1
+  const live = lcChambers.value[lcIndex.value]
+  lcScannedIndex.value = lcIndex.value
+  lcScannedLive.value = live
+  lcStatus.value = live ? '🔍 扫描：当前槽位是【高压实弹 ⚡】' : '🔍 扫描：当前槽位是【空槽 ○】'
+}
+
+function useLcOverload() {
+  if (lcBusy.value || lcOverloads.value <= 0 || lcOverloadActive.value) return
+  lcOverloads.value -= 1
+  lcOverloadActive.value = true
+  lcStatus.value = '⚡ 过载激活：下一发高压伤害 ×2！'
+}
+
+function reloadIfEmpty() {
+  if (lcIndex.value >= lcChambers.value.length) {
+    lcChambers.value = buildChambers()
+    lcIndex.value = 0
+    lcScannedIndex.value = -1
+    lcScannedLive.value = null
+    return true
+  }
+  return false
+}
+
+function triggerHitFx(isBot) {
+  lcFlash.value = true
+  lcShake.value = true
+  if (isBot) lcBotHit.value = true
+  setTimeout(() => {
+    lcFlash.value = false
+    lcShake.value = false
+    lcBotHit.value = false
+  }, 420)
+}
+
+function fireLastChamber(target) {
+  if (lcBusy.value || lcWinner.value) return
+  const live = lcChambers.value[lcIndex.value]
+  const dmg = lcOverloadActive.value ? 2 : 1
+  lcOverloadActive.value = false
+  lcScannedIndex.value = -1
+  lcScannedLive.value = null
+  lcIndex.value += 1
+
+  if (target === 'self') {
+    if (live) {
+      lcPlayerHp.value = Math.max(0, lcPlayerHp.value - dmg)
+      triggerHitFx(false)
+      if (lcPlayerHp.value <= 0) {
+        lcWinner.value = 'lose'
+        lcStatus.value = '高压击穿，VEGA 获胜'
+        return
+      }
+      lcStatus.value = `⚡ 自测中弹 -${dmg} HP！轮到 VEGA`
+      scheduleAiTurn()
+    } else {
+      const reloaded = reloadIfEmpty()
+      lcStatus.value = reloaded
+        ? '○ 空槽安全，获得额外回合（已重新装填）'
+        : '○ 空槽安全！继续你的回合'
+    }
+    return
+  }
+
+  // Target is AI
+  if (live) {
+    lcAiHp.value = Math.max(0, lcAiHp.value - dmg)
+    triggerHitFx(true)
+    if (lcAiHp.value <= 0) {
+      lcWinner.value = 'win'
+      lcStatus.value = `⚡ 命中 VEGA -${dmg} HP，击溃对手！`
+      return
+    }
+    lcStatus.value = `⚡ 命中 VEGA -${dmg} HP！VEGA 准备反击…`
+    scheduleAiTurn()
+  } else {
+    lcStatus.value = '○ 空槽未击中，轮到 VEGA 行动…'
+    scheduleAiTurn()
+  }
+}
+
+function scheduleAiTurn() {
+  if (lcWinner.value) return
+  reloadIfEmpty()
+  lcBusy.value = true
+  lcAiTimer = setTimeout(() => {
+    if (lcWinner.value) return
+    const live = lcChambers.value[lcIndex.value]
+    const aiShootsPlayer = lcLiveLeft.value >= lcBlankLeft.value || Math.random() > 0.35
+    lcIndex.value += 1
+
+    if (aiShootsPlayer) {
+      if (live) {
+        lcPlayerHp.value = Math.max(0, lcPlayerHp.value - 1)
+        triggerHitFx(false)
+        if (lcPlayerHp.value <= 0) {
+          lcWinner.value = 'lose'
+          lcStatus.value = 'VEGA 击穿了你的护盾'
+          lcBusy.value = false
+          return
+        }
+        lcStatus.value = '⚡ VEGA 命中你 -1 HP！轮到你了'
+      } else {
+        lcStatus.value = '○ VEGA 开火为空槽！轮到你行动'
+      }
+    } else if (live) {
+      lcAiHp.value = Math.max(0, lcAiHp.value - 1)
+      triggerHitFx(true)
+      if (lcAiHp.value <= 0) {
+        lcWinner.value = 'win'
+        lcStatus.value = '⚡ VEGA 自测误触高压，你赢了！'
+        lcBusy.value = false
+        return
+      }
+      lcStatus.value = '⚡ VEGA 自测中弹 -1 HP！轮到你'
+    } else {
+      lcStatus.value = '○ VEGA 自测为空槽 · 请继续操作'
+    }
+
+    reloadIfEmpty()
+    lcBusy.value = false
+  }, 750)
+}
 
 const demoPreviewItems = [
   { name: 'M1 Hi-Fi DAC', usd: 299, img: '/showcase/store/m1-dac.png' },
@@ -387,29 +664,9 @@ function addDemoPreviewItem(itemName = 'Aura One') {
   }, 1800)
 }
 
-const mpOrders = reactive([
-  { id: 1, title: 'B3 消控室水压传感器巡检', area: '1号楼负三层', done: false },
-  { id: 2, title: '配电房温度异常复核工单', area: '东区配电间', done: true },
-  { id: 3, title: '4G 网关离线重启核验', area: '2号厂房门口', done: false }
-])
-
 const currentTab = computed(
   () => props.services.tabs.find((t) => t.id === activeTabId.value) || props.services.tabs[0]
 )
-
-const doneCount = computed(() => mpOrders.filter((o) => o.done).length)
-
-function triggerMockScan() {
-  const timeStr = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-  scanToast.value = `扫码核验成功（${timeStr}）：设备在线正常`
-  const pending = mpOrders.find((o) => !o.done)
-  if (pending) {
-    pending.done = true
-  }
-  setTimeout(() => {
-    scanToast.value = ''
-  }, 2600)
-}
 
 function handleCardMouseMove(e) {
   const card = e.currentTarget
@@ -421,6 +678,8 @@ function handleCardMouseMove(e) {
 function onTabAfterEnter() {
   window.dispatchEvent(new Event('resize'))
 }
+
+onBeforeUnmount(() => clearTimeout(lcAiTimer))
 </script>
 
 <style scoped>
@@ -940,6 +1199,255 @@ function onTabAfterEnter() {
   color: var(--text-secondary);
 }
 
+/* Playable LastChamber Mini-Game Mockup */
+.phone-mockup.lc-phone {
+  background: linear-gradient(165deg, #171016, #090a10);
+  border-color: rgba(239, 68, 68, 0.36);
+  color: #f8fafc;
+}
+
+.phone-mockup.lc-phone.is-shaking {
+  animation: lcShake 0.36s ease;
+}
+
+@keyframes lcShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px) rotate(-1deg); }
+  65% { transform: translateX(5px) rotate(1deg); }
+}
+
+.lc-title {
+  color: #f8fafc;
+}
+
+.lc-capsule {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #cbd5e1;
+}
+
+.lc-screen {
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 28%, rgba(239, 68, 68, 0.16), #090a0f 70%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 292px;
+}
+
+.lc-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lc-fighter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-fighter.right {
+  align-items: flex-end;
+}
+
+.lc-name {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #cbd5e1;
+}
+
+.lc-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.lc-pip {
+  width: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lc-pip.enemy.filled {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+}
+
+.lc-pip.player.filled {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+}
+
+.lc-ammo-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ammo-live { color: #f87171; }
+.ammo-sep { color: #64748b; }
+.ammo-blank { color: #94a3b8; }
+
+.lc-arena {
+  flex: 1;
+  border-radius: 14px;
+  background: rgba(5, 6, 10, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: box-shadow 0.25s ease;
+}
+
+.lc-arena.flash-hit {
+  box-shadow: inset 0 0 28px rgba(239, 68, 68, 0.5);
+}
+
+.lc-bot {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.lc-bot.stunned {
+  transform: scale(0.92);
+}
+
+.lc-bot.busy {
+  opacity: 0.78;
+}
+
+.lc-bot-svg {
+  width: 68px;
+  height: 52px;
+  display: block;
+}
+
+.lc-chamber-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+}
+
+.lc-cylinder-svg {
+  width: 72px;
+  height: 72px;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+
+.lc-pointer {
+  position: absolute;
+  top: -3px;
+  font-size: 9px;
+  color: #fbbf24;
+  line-height: 1;
+}
+
+.lc-status-bar {
+  width: 100%;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.lc-status-bar.warn {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.lc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lc-items-row,
+.lc-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.lc-item-btn {
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.lc-item-btn.armed {
+  border-color: #fbbf24;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.lc-item-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lc-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.lc-btn.ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+.lc-btn.primary {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
+}
+
+.lc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lc-end-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.lc-end-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.lc-btn.full {
+  width: 100%;
+}
+
 .phone-screen {
   border-radius: 20px;
   background: var(--surface-subtle);
@@ -949,99 +1457,6 @@ function onTabAfterEnter() {
   display: flex;
   flex-direction: column;
 }
-
-.mp-body {
-  padding: 12px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mp-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.16));
-  border: 1px solid rgba(125, 211, 252, 0.3);
-}
-
-.mp-banner-label { font-size: 10px; color: var(--text-secondary); }
-.mp-banner-val { font-size: 14px; font-weight: 700; color: var(--text-primary); }
-
-.mp-scan-btn {
-  border: none;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-fg);
-}
-
-.mp-toast {
-  font-size: 10.5px;
-  color: var(--accent-green);
-  background: rgba(52, 211, 153, 0.14);
-  padding: 5px 8px;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.mp-section-label { font-size: 10.5px; color: var(--text-muted); }
-
-.mp-order-card {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: inherit;
-}
-
-.mp-order-card.static { cursor: default; }
-.mp-order-title { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
-.mp-order-sub { font-size: 10px; color: var(--text-muted); }
-
-.mp-status {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  color: var(--accent-amber);
-  background: rgba(251, 191, 36, 0.15);
-  white-space: nowrap;
-}
-
-.mp-status.done {
-  color: var(--accent-green);
-  background: rgba(52, 211, 153, 0.15);
-}
-
-.mp-tabbar {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.mp-tabbar button {
-  border: none;
-  background: transparent;
-  padding: 9px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.mp-tabbar button.active { color: var(--accent-ice); }
 
 .app-mode-switch {
   display: grid;

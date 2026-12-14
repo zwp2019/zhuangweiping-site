@@ -38,13 +38,13 @@ export const siteContent = {
       },
       {
         id: 'miniprogram',
-        label: '微信小程序',
+        label: '微信小程序 / 小游戏',
         badge: '2–4 周交付',
-        caseType: '脱敏交互样板',
-        caseTitle: '企业巡检工单 / 预约门店 / 轻量商城小程序',
+        caseType: '可玩互动样板',
+        caseTitle: '高互动微信小游戏 / 商业服务小程序定制',
         summary:
-          '基于 uni-app 或原生小程序栈，配套 Vue 3 管理后台与 Spring Boot 后端接口。支持扫码核验、订阅消息、微信支付对接，并协助微信认证与提审上架。',
-        deliverables: ['微信小程序 + 管理后台', 'Java 后端接口与数据库', '微信认证与提审上架协助', '消息通知 / 扫码 / 支付对接']
+          '覆盖原生 Canvas / WebGL 微信小游戏（如右侧可试玩的《电弧对决》策略轮盘博弈）与企业级商业小程序（uni-app + Vue 3 后台 + Spring Boot 接口），支持扫码核验、订阅消息、激励广告/内购变现与提审上架。',
+        deliverables: ['微信小游戏 / 商业小程序', 'Java 后端接口与存档排行', '微信认证与提审上架协助', '消息通知 / 支付 / 广告变现']
       },
       {
         id: 'app',
