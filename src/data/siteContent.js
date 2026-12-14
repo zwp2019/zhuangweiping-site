@@ -179,7 +179,7 @@ export const siteContent = {
   footer: {
     brand: 'zhuangweiping.cn',
     copyright: '© 2026 ZWP Studio · Built with Vue 3 & Three.js',
-    icpNumber: '皖ICP备XXXXXXXX号-1（若迁回国内托管后启用）',
+    icpNumber: '皖ICP备2026047088号',
     icpUrl: 'https://beian.miit.gov.cn/',
     policeNumber: 'GitHub: zwp2019/zhuangweiping-site'
   }
