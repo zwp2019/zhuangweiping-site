@@ -66,7 +66,12 @@
             <!-- Right Interactive Device Mockup Stage -->
             <div class="showcase-stage" data-parallax="-0.10">
           <!-- 1. Luxury Dark-Obsidian Interactive Cross-Border Storefront Preview -->
-          <div v-if="currentTab.id === 'website'" class="browser-mockup">
+          <div
+            v-if="currentTab.id === 'website'"
+            class="browser-mockup tilt-3d"
+            @pointermove="mockupTilt.onPointerMove"
+            @pointerleave="mockupTilt.onPointerLeave"
+          >
             <div class="browser-chrome">
               <div class="traffic-lights" aria-hidden="true">
                 <span class="tl-red"></span><span class="tl-yellow"></span><span class="tl-green"></span>
@@ -154,7 +159,12 @@
           </div>
 
           <!-- 2. Interactive WeChat Mini-Program Phone Mockup -->
-          <div v-else-if="currentTab.id === 'miniprogram'" class="phone-mockup">
+          <div
+            v-else-if="currentTab.id === 'miniprogram'"
+            class="phone-mockup tilt-3d"
+            @pointermove="mockupTilt.onPointerMove"
+            @pointerleave="mockupTilt.onPointerLeave"
+          >
             <div class="phone-notch">
               <span class="notch-cam"></span>
             </div>
@@ -229,7 +239,12 @@
           </div>
 
           <!-- 3. Native iOS + Cross-Platform App Phone Mockup -->
-          <div v-else class="phone-mockup">
+          <div
+            v-else
+            class="phone-mockup tilt-3d"
+            @pointermove="mockupTilt.onPointerMove"
+            @pointerleave="mockupTilt.onPointerLeave"
+          >
             <div class="phone-island"></div>
 
             <div class="app-mode-switch">
@@ -330,9 +345,10 @@
               v-for="img in currentTab.gallery"
               :key="img.src"
               type="button"
-              class="glass-card gallery-card"
+              class="glass-card gallery-card tilt-3d"
               @click="lightboxImage = img"
-              @pointermove="handleCardMouseMove"
+              @pointermove="galleryTilt.onPointerMove"
+              @pointerleave="galleryTilt.onPointerLeave"
             >
               <div class="gallery-img-wrap">
                 <img :src="img.src" :alt="img.title" loading="lazy" />
@@ -384,6 +400,10 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { createTilt3D } from '../composables/useTilt3D.js'
+
+const mockupTilt = createTilt3D({ maxTilt: 8, perspective: 1100, scale: 1.01, lift: 4 })
+const galleryTilt = createTilt3D({ maxTilt: 5, perspective: 1000, scale: 1.01, lift: 3 })
 
 const props = defineProps({
   services: {
@@ -622,6 +642,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   justify-content: center;
   align-items: center;
   min-height: 360px;
+  perspective: 1200px;
 }
 
 /* Luxury Dark-Obsidian Interactive Storefront Browser Mockup */

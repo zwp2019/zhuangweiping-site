@@ -39,6 +39,14 @@ let ringBMaterial = null
 let satelliteGroup = null
 let satelliteGeometry = null
 let satelliteMaterial = null
+let cageMesh = null
+let cageGeometry = null
+let cageMaterial = null
+let floatingGroup = null
+const floatingItems = []
+let gridMesh = null
+let gridGeometry = null
+let gridMaterial = null
 let particlesPoints = null
 let particlesGeometry = null
 let particlesMaterial = null
@@ -46,6 +54,13 @@ let animationFrameId = null
 
 const targetMouse = { x: 0, y: 0 }
 const currentMouse = { x: 0, y: 0 }
+let isDragging = false
+let lastDragX = 0
+let lastDragY = 0
+let dragVelX = 0
+let dragVelY = 0
+let dragRotX = 0
+let dragRotY = 0
 let scrollProgress = 0
 let prefersReducedMotion = false
 
@@ -283,6 +298,56 @@ const fragmentShader = /* glsl */ `
   }
 `
 
+const gridVertexShader = /* glsl */ `
+  uniform float uTime;
+  uniform float uScroll;
+  uniform vec2 uMouse;
+
+  varying vec2 vUv;
+  varying float vElev;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    float wave1 = sin(pos.x * 0.45 + uTime * 0.65) * cos(pos.y * 0.42 - uTime * 0.5);
+    float wave2 = sin((pos.x + pos.y) * 0.32 - uTime * 0.4) * 0.5;
+    float elev = (wave1 + wave2) * 0.24;
+    pos.z += elev + uMouse.y * 0.08 * (uv.y - 0.5);
+    vElev = elev;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`
+
+const gridFragmentShader = /* glsl */ `
+  uniform float uThemeMix;
+  uniform float uPrismMix;
+  uniform float uAuroraMix;
+  uniform float uScroll;
+
+  varying vec2 vUv;
+  varying float vElev;
+
+  void main() {
+    vec2 gridUv = vUv * vec2(26.0, 20.0);
+    vec2 cell = abs(fract(gridUv - 0.5) - 0.5) / fwidth(gridUv);
+    float line = 1.0 - min(min(cell.x, cell.y), 1.0);
+
+    vec2 centered = vUv - vec2(0.5, 0.55);
+    float radial = 1.0 - smoothstep(0.12, 0.54, length(centered));
+
+    vec3 darkCol = mix(vec3(0.38, 0.72, 0.98), vec3(0.68, 0.55, 0.98), smoothstep(-0.2, 0.25, vElev));
+    darkCol = mix(darkCol, vec3(0.25, 0.9, 0.85), uAuroraMix * 0.55);
+    darkCol = mix(darkCol, vec3(0.92, 0.65, 0.98), uPrismMix * 0.45);
+
+    vec3 lightCol = vec3(0.24, 0.48, 0.82);
+    vec3 col = mix(darkCol, lightCol, uThemeMix);
+
+    float alpha = line * radial * mix(0.22, 0.09, uThemeMix) * (1.0 - uScroll * 0.25);
+    if (alpha < 0.005) discard;
+    gl_FragColor = vec4(col, alpha);
+  }
+`
+
 function updateResponsivePlacement() {
   if (!camera || !renderer) return
   const width = window.innerWidth
@@ -296,15 +361,35 @@ function updateResponsivePlacement() {
 function onPointerMove(e) {
   targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1
   targetMouse.y = -((e.clientY / window.innerHeight) * 2 - 1)
+
+  if (isDragging) {
+    const dx = e.clientX - lastDragX
+    const dy = e.clientY - lastDragY
+    lastDragX = e.clientX
+    lastDragY = e.clientY
+    dragVelY = dx * 0.0065
+    dragVelX = dy * 0.0055
+    dragRotY += dragVelY
+    dragRotX = Math.max(-0.9, Math.min(0.9, dragRotX + dragVelX))
+  }
 }
 
 function onPointerDown(e) {
+  if (!e.target?.closest?.('a, button, input, textarea, select')) {
+    isDragging = true
+    lastDragX = e.clientX
+    lastDragY = e.clientY
+  }
   if (!orbMaterial) return
   const nx = (e.clientX / window.innerWidth) * 2 - 1
   const ny = -((e.clientY / window.innerHeight) * 2 - 1)
   orbMaterial.uniforms.uPulseOrigin.value.set(nx, ny, 0.85).normalize()
   pulseEnergy = 1.0
   pulseTimer = 0.0
+}
+
+function onPointerUp() {
+  isDragging = false
 }
 
 function onScroll() {
@@ -360,11 +445,19 @@ function renderFrame() {
   const driftY = baseY - scrollProgress * 0.42
   const targetScale = baseScale * (1.0 - scrollProgress * 0.2)
 
+  // Inertia decay for drag-to-orbit
+  if (!isDragging) {
+    dragRotY += dragVelY
+    dragRotX = Math.max(-0.9, Math.min(0.9, dragRotX + dragVelX))
+    dragVelX *= Math.pow(0.08, delta)
+    dragVelY *= Math.pow(0.08, delta)
+  }
+
   orbMesh.position.x = driftX + currentMouse.x * 0.18
   orbMesh.position.y = driftY + currentMouse.y * 0.14
   orbMesh.scale.setScalar(targetScale)
-  orbMesh.rotation.y = elapsed * 0.14 + currentMouse.x * 0.38
-  orbMesh.rotation.x = Math.sin(elapsed * 0.18) * 0.12 - currentMouse.y * 0.28
+  orbMesh.rotation.y = elapsed * 0.14 + currentMouse.x * 0.38 + dragRotY
+  orbMesh.rotation.x = Math.sin(elapsed * 0.18) * 0.12 - currentMouse.y * 0.28 + dragRotX
 
   orbMaterial.uniforms.uTime.value = elapsed
   orbMaterial.uniforms.uMouse.value.set(currentMouse.x, currentMouse.y)
@@ -375,16 +468,29 @@ function renderFrame() {
   orbMaterial.uniforms.uPulseTimer.value = pulseTimer
   orbMaterial.uniforms.uOpacity.value = 0.98 - scrollProgress * 0.36
 
-  // Counter-rotating dual gyroscope rings
+  // Counter-rotating dual gyroscope rings & geodesic cage
   const darkRingColor = new THREE.Color(0x93c5fd)
   const lightRingColor = new THREE.Color(0x3b82f6)
   const ringColor = darkRingColor.lerp(lightRingColor, currentThemeMix)
 
+  if (cageMesh && cageMaterial) {
+    cageMesh.position.copy(orbMesh.position)
+    const cageScale = targetScale * (1.0 + pulseEnergy * 0.06)
+    cageMesh.scale.setScalar(cageScale)
+    cageMesh.rotation.y = -elapsed * 0.09 + dragRotY * 0.65 - currentMouse.x * 0.22
+    cageMesh.rotation.x = elapsed * 0.06 + dragRotX * 0.65 + currentMouse.y * 0.18
+    cageMaterial.color.copy(ringColor)
+    cageMaterial.opacity = Math.max(
+      0.04,
+      (0.14 + pulseEnergy * 0.12 - scrollProgress * 0.05) * (1.0 - currentThemeMix * 0.25)
+    )
+  }
+
   if (ringAMesh && ringAMaterial) {
     ringAMesh.position.copy(orbMesh.position)
     ringAMesh.scale.setScalar(targetScale)
-    ringAMesh.rotation.x = Math.PI * 0.38 + currentMouse.y * 0.2
-    ringAMesh.rotation.y = elapsed * 0.08 + currentMouse.x * 0.25
+    ringAMesh.rotation.x = Math.PI * 0.38 + currentMouse.y * 0.2 + dragRotX * 0.5
+    ringAMesh.rotation.y = elapsed * 0.08 + currentMouse.x * 0.25 + dragRotY * 0.5
     ringAMaterial.color.copy(ringColor)
     ringAMaterial.opacity = Math.max(0.06, (0.24 - scrollProgress * 0.1) * (1.0 - currentThemeMix * 0.15))
   }
@@ -392,8 +498,8 @@ function renderFrame() {
   if (ringBMesh && ringBMaterial) {
     ringBMesh.position.copy(orbMesh.position)
     ringBMesh.scale.setScalar(targetScale)
-    ringBMesh.rotation.x = -Math.PI * 0.28 + currentMouse.y * 0.14
-    ringBMesh.rotation.y = -elapsed * 0.06 + currentMouse.x * 0.18
+    ringBMesh.rotation.x = -Math.PI * 0.28 + currentMouse.y * 0.14 - dragRotX * 0.4
+    ringBMesh.rotation.y = -elapsed * 0.06 + currentMouse.x * 0.18 - dragRotY * 0.4
     ringBMaterial.color.copy(ringColor)
     ringBMaterial.opacity = Math.max(0.04, (0.16 - scrollProgress * 0.08) * (1.0 - currentThemeMix * 0.15))
   }
@@ -401,22 +507,56 @@ function renderFrame() {
   if (satelliteGroup && satelliteMaterial) {
     satelliteGroup.position.copy(orbMesh.position)
     satelliteGroup.scale.setScalar(targetScale)
-    satelliteGroup.rotation.y = elapsed * 0.28
-    satelliteGroup.rotation.z = Math.sin(elapsed * 0.3) * 0.25
+    satelliteGroup.rotation.y = elapsed * 0.28 + dragRotY * 0.8
+    satelliteGroup.rotation.z = Math.sin(elapsed * 0.3) * 0.25 + dragRotX * 0.3
     const satColor = new THREE.Color(0xe2e8f0).lerp(new THREE.Color(0x1e293b), currentThemeMix)
     satelliteMaterial.color.copy(satColor)
     satelliteMaterial.opacity = Math.max(0.25, 0.85 - scrollProgress * 0.4)
   }
 
+  // Scroll-depth floating 3D polyhedra sculptures
+  if (floatingGroup) {
+    const polyColor = new THREE.Color(0x7dd3fc).lerp(new THREE.Color(0x3b82f6), currentThemeMix)
+    const polyAccent = new THREE.Color(0xc4b5fd).lerp(new THREE.Color(0x6366f1), currentThemeMix)
+    for (let i = 0; i < floatingItems.length; i++) {
+      const item = floatingItems[i]
+      const { mesh, material, basePos, speed, phase, useAccent } = item
+      mesh.position.x = basePos[0] + Math.sin(elapsed * 0.25 + phase) * 0.22 + currentMouse.x * (0.15 + i * 0.06)
+      mesh.position.y = basePos[1] + Math.cos(elapsed * 0.3 + phase) * 0.25 + (scrollProgress - 0.35) * (1.6 - i * 0.4)
+      mesh.position.z = basePos[2] + Math.sin(elapsed * 0.2 + phase) * 0.18
+      mesh.rotation.x = elapsed * speed.x + dragRotX * 0.35
+      mesh.rotation.y = elapsed * speed.y + dragRotY * 0.35
+      mesh.rotation.z = elapsed * speed.z
+      material.color.copy(useAccent ? polyAccent : polyColor)
+      material.opacity = isMobile
+        ? 0.08
+        : mixNum(0.18, 0.09, currentThemeMix)
+    }
+  }
+
+  if (gridMesh && gridMaterial) {
+    gridMaterial.uniforms.uTime.value = elapsed
+    gridMaterial.uniforms.uThemeMix.value = currentThemeMix
+    gridMaterial.uniforms.uPrismMix.value = currentModeMix.prism
+    gridMaterial.uniforms.uAuroraMix.value = currentModeMix.aurora
+    gridMaterial.uniforms.uScroll.value = scrollProgress
+    gridMaterial.uniforms.uMouse.value.set(currentMouse.x, currentMouse.y)
+    gridMesh.position.y = -2.65 + scrollProgress * 0.35
+  }
+
   if (particlesPoints && particlesMaterial) {
-    particlesPoints.rotation.y = elapsed * 0.016 + currentMouse.x * 0.05
-    particlesPoints.rotation.x = -currentMouse.y * 0.04
+    particlesPoints.rotation.y = elapsed * 0.016 + currentMouse.x * 0.05 + dragRotY * 0.08
+    particlesPoints.rotation.x = -currentMouse.y * 0.04 + dragRotX * 0.06
     const partColor = new THREE.Color(0xcbd5e1).lerp(new THREE.Color(0x475569), currentThemeMix)
     particlesMaterial.color.copy(partColor)
-    particlesMaterial.opacity = 0.32 - currentThemeMix * 0.08
+    particlesMaterial.opacity = 0.26 - currentThemeMix * 0.14
   }
 
   renderer.render(scene, camera)
+}
+
+function mixNum(a, b, t) {
+  return a + (b - a) * t
 }
 
 function startLoop() {
@@ -516,6 +656,77 @@ onMounted(() => {
   }
   scene.add(satelliteGroup)
 
+  // Geodesic wireframe crystal cage around the orb
+  cageGeometry = new THREE.IcosahedronGeometry(1.98, 1)
+  cageMaterial = new THREE.MeshBasicMaterial({
+    color: 0x93c5fd,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.14
+  })
+  cageMesh = new THREE.Mesh(cageGeometry, cageMaterial)
+  scene.add(cageMesh)
+
+  // Scroll-depth floating 3D polyhedra sculptures
+  floatingGroup = new THREE.Group()
+  const specs = [
+    {
+      geometry: new THREE.OctahedronGeometry(0.42, 0),
+      basePos: [-2.85, 1.35, -1.6],
+      speed: { x: 0.22, y: 0.32, z: 0.14 },
+      phase: 0.4,
+      useAccent: false
+    },
+    {
+      geometry: new THREE.TorusKnotGeometry(0.32, 0.085, 72, 12),
+      basePos: [-2.55, -1.45, -2.1],
+      speed: { x: 0.16, y: -0.24, z: 0.18 },
+      phase: 2.1,
+      useAccent: true
+    },
+    {
+      geometry: new THREE.IcosahedronGeometry(0.38, 0),
+      basePos: [3.15, -1.55, -2.4],
+      speed: { x: -0.19, y: 0.26, z: 0.12 },
+      phase: 4.2,
+      useAccent: false
+    }
+  ]
+  for (const spec of specs) {
+    const material = new THREE.MeshBasicMaterial({
+      color: spec.useAccent ? 0xc4b5fd : 0x7dd3fc,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.18
+    })
+    const mesh = new THREE.Mesh(spec.geometry, material)
+    mesh.position.set(...spec.basePos)
+    floatingGroup.add(mesh)
+    floatingItems.push({ ...spec, mesh, material })
+  }
+  scene.add(floatingGroup)
+
+  // 3D perspective undulating grid floor
+  gridGeometry = new THREE.PlaneGeometry(24, 18, 40, 30)
+  gridMaterial = new THREE.ShaderMaterial({
+    vertexShader: gridVertexShader,
+    fragmentShader: gridFragmentShader,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uThemeMix: { value: currentThemeMix },
+      uPrismMix: { value: 0 },
+      uAuroraMix: { value: 0 },
+      uScroll: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) }
+    }
+  })
+  gridMesh = new THREE.Mesh(gridGeometry, gridMaterial)
+  gridMesh.rotation.x = -Math.PI * 0.44
+  gridMesh.position.set(0, -2.65, -2.8)
+  scene.add(gridMesh)
+
   // Ambient depth particles
   const particleCount = 160
   const positions = new Float32Array(particleCount * 3)
@@ -541,6 +752,8 @@ onMounted(() => {
   window.addEventListener('resize', updateResponsivePlacement, { passive: true })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerdown', onPointerDown, { passive: true })
+  window.addEventListener('pointerup', onPointerUp, { passive: true })
+  window.addEventListener('pointercancel', onPointerUp, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('visibilitychange', onVisibilityChange)
 
@@ -552,6 +765,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', updateResponsivePlacement)
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerdown', onPointerDown)
+  window.removeEventListener('pointerup', onPointerUp)
+  window.removeEventListener('pointercancel', onPointerUp)
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('visibilitychange', onVisibilityChange)
 
@@ -563,6 +778,15 @@ onBeforeUnmount(() => {
   ringBMaterial?.dispose()
   satelliteGeometry?.dispose()
   satelliteMaterial?.dispose()
+  cageGeometry?.dispose()
+  cageMaterial?.dispose()
+  for (const item of floatingItems) {
+    item.geometry.dispose()
+    item.material.dispose()
+  }
+  floatingItems.length = 0
+  gridGeometry?.dispose()
+  gridMaterial?.dispose()
   particlesGeometry?.dispose()
   particlesMaterial?.dispose()
   renderer?.dispose()

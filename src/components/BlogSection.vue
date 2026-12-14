@@ -49,8 +49,10 @@
             v-for="(article, idx) in filteredArticles"
             :key="article.id"
             :href="`#/blog/${article.id}`"
-            class="article-card"
+            class="article-card tilt-3d"
             @click.prevent="$emit('open-article', article.id)"
+            @pointermove="articleTilt.onPointerMove"
+            @pointerleave="articleTilt.onPointerLeave"
           >
             <div v-if="article.coverImage" class="article-thumb-wrap">
               <img
@@ -91,6 +93,9 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { createTilt3D } from '../composables/useTilt3D.js'
+
+const articleTilt = createTilt3D({ maxTilt: 4.5, perspective: 1000, scale: 1.01, lift: 4 })
 
 const props = defineProps({
   articles: {
@@ -219,13 +224,13 @@ function handleCardMouseMove(e) {
   background: var(--surface-subtle);
   color: inherit;
   overflow: hidden;
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease;
 }
 
 .article-card:hover {
   background: var(--surface-hover);
   border-color: var(--border-strong);
-  transform: translateY(-3px);
+  box-shadow: var(--card-shadow);
 }
 
 .article-thumb-wrap {

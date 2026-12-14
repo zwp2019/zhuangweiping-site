@@ -229,6 +229,44 @@ button {
   opacity: 1;
 }
 
+/* 3D perspective tilt & specular sheen */
+.tilt-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition:
+    transform 0.38s var(--ease-out-expo),
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.tilt-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  opacity: var(--glare-opacity, 0);
+  transition: opacity 0.32s ease;
+  background: radial-gradient(
+    360px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.16),
+    rgba(125, 211, 252, 0.06) 40%,
+    transparent 70%
+  );
+}
+
+:root[data-theme='light'] .tilt-3d::after {
+  background: radial-gradient(
+    360px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.42),
+    rgba(56, 189, 248, 0.08) 42%,
+    transparent 70%
+  );
+}
+
 /* Pill buttons */
 .btn-primary {
   display: inline-flex;
@@ -374,10 +412,12 @@ button {
   }
   .ambient-grid,
   [data-parallax],
-  [data-parallax-img] {
+  [data-parallax-img],
+  .tilt-3d {
     transform: none !important;
   }
   .glass-card,
+  .tilt-3d,
   .btn-primary,
   .btn-glass,
   .page-fade-enter-active,
@@ -397,7 +437,8 @@ button {
 @media (max-width: 768px) {
   .ambient-grid,
   [data-parallax],
-  [data-parallax-img] {
+  [data-parallax-img],
+  .tilt-3d {
     transform: none !important;
   }
   .section {

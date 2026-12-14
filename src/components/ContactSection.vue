@@ -27,7 +27,11 @@
         </div>
 
         <div class="contact-right" data-parallax="-0.08">
-          <div class="qr-box">
+          <div
+            class="qr-box tilt-3d"
+            @pointermove="qrTilt.onPointerMove"
+            @pointerleave="qrTilt.onPointerLeave"
+          >
             <img
               v-if="contact.qrImagePath"
               :src="contact.qrImagePath"
@@ -55,6 +59,9 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { createTilt3D } from '../composables/useTilt3D.js'
+
+const qrTilt = createTilt3D({ maxTilt: 10, perspective: 900, scale: 1.03, lift: 4 })
 
 const props = defineProps({
   contact: {
@@ -178,11 +185,11 @@ function handleCardMouseMove(e) {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
 .qr-box:hover {
-  transform: translateY(-4px) scale(1.02);
   box-shadow: 0 20px 44px rgba(125, 211, 252, 0.22);
   border-color: var(--accent-ice);
 }

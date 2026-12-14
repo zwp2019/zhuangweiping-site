@@ -14,11 +14,11 @@
         <article
           v-for="(item, index) in labItems"
           :key="item.id"
-          class="glass-card lab-card reveal"
+          class="glass-card lab-card tilt-3d reveal"
           :class="{ 'is-backlog': item.id === 'idea-backlog' }"
           :style="{ transitionDelay: `${index * 60}ms` }"
-          @pointermove="handleCardMouseMove"
-          @pointerleave="handleCardMouseLeave"
+          @pointermove="labTilt.onPointerMove"
+          @pointerleave="labTilt.onPointerLeave"
         >
           <!-- Mini visual preview per experiment -->
           <div v-if="item.id === 'aquapocket-widget'" class="lab-stage" aria-hidden="true">
@@ -115,6 +115,10 @@
 </template>
 
 <script setup>
+import { createTilt3D } from '../composables/useTilt3D.js'
+
+const labTilt = createTilt3D({ maxTilt: 7, perspective: 900, scale: 1.015, lift: 4 })
+
 defineProps({
   labItems: {
     type: Array,
@@ -133,18 +137,6 @@ function handleCardMouseMove(e) {
   const y = e.clientY - rect.top
   card.style.setProperty('--mouse-x', `${x}px`)
   card.style.setProperty('--mouse-y', `${y}px`)
-
-  if (card.classList.contains('lab-card')) {
-    const rx = ((y / rect.height) - 0.5) * -4.0
-    const ry = ((x / rect.width) - 0.5) * 4.0
-    card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`
-  }
-}
-
-function handleCardMouseLeave(e) {
-  if (e.currentTarget.classList.contains('lab-card')) {
-    e.currentTarget.style.transform = ''
-  }
 }
 </script>
 
@@ -178,6 +170,7 @@ function handleCardMouseLeave(e) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  transform: translateZ(18px);
 }
 
 .stage-copilot {
