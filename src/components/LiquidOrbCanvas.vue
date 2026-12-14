@@ -52,35 +52,16 @@ let satelliteMaterial = null
 let cageMesh = null
 let cageGeometry = null
 let cageMaterial = null
-let floatingGroup = null
-const floatingItems = []
-let planetGroup = null
-let planetMesh = null
-let planetGeometry = null
-let planetMaterial = null
-let rockGeometry = null
-let rockMaterial = null
-let logGeometry = null
-let logMaterial = null
-const flameMeshes = []
-let emberPoints = null
-let emberGeometry = null
-let emberMaterial = null
-let emberSeeds = null
-let ambientLight = null
-let rimLight = null
-let fireLight = null
+let nebulaMesh = null
+let nebulaGeometry = null
+let nebulaMaterial = null
 let particlesPoints = null
 let particlesGeometry = null
 let particlesMaterial = null
 let animationFrameId = null
 
-const cameraTargetPos = new THREE.Vector3(0, 0.12, 6.2)
-const cameraLookAt = new THREE.Vector3(0, -0.15, 0)
-const planetDarkColor = new THREE.Color(0x181226)
-const planetLightColor = new THREE.Color(0xdbe3ef)
-const rockDarkColor = new THREE.Color(0x2c2240)
-const rockLightColor = new THREE.Color(0xc2cedf)
+const cameraTargetPos = new THREE.Vector3(0, 0.08, 6.2)
+const cameraLookAt = new THREE.Vector3(0, -0.05, 0)
 
 const targetMouse = { x: 0, y: 0 }
 const currentMouse = { x: 0, y: 0 }
@@ -328,6 +309,111 @@ const fragmentShader = /* glsl */ `
   }
 `
 
+const nebulaVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const nebulaFragmentShader = /* glsl */ `
+  uniform float uTime;
+  uniform vec2 uMouse;
+  uniform float uThemeMix;
+  uniform float uPrismMix;
+  uniform float uAuroraMix;
+  uniform float uScroll;
+
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p = rot * p * 2.05;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 uv = vUv - 0.5;
+    vec2 flow = uv * vec2(2.4, 1.6) + vec2(uMouse.x * 0.08, uMouse.y * 0.06 - uScroll * 0.35);
+    float t = uTime * 0.055;
+
+    float n1 = fbm(flow + vec2(t, -t * 0.6));
+    float n2 = fbm(flow * 1.4 - vec2(t * 0.7, t * 0.4) + n1 * 0.7);
+    float ribbon = smoothstep(0.28, 0.82, n2);
+
+    vec3 iceDark = vec3(0.18, 0.56, 0.92);
+    vec3 pearlDark = vec3(0.48, 0.34, 0.92);
+    vec3 auroraTeal = vec3(0.12, 0.76, 0.74);
+
+    vec3 darkNebula = mix(iceDark, pearlDark, n1);
+    darkNebula = mix(darkNebula, auroraTeal, uAuroraMix * 0.6 * smoothstep(0.35, 0.75, n2));
+    darkNebula = mix(darkNebula, vec3(0.82, 0.52, 0.96), uPrismMix * 0.45 * n1);
+
+    vec3 lightNebula = mix(vec3(0.45, 0.72, 0.96), vec3(0.68, 0.58, 0.96), n1);
+    vec3 col = mix(darkNebula, lightNebula, uThemeMix);
+
+    float radialMask = 1.0 - smoothstep(0.18, 0.78, length(uv * vec2(0.95, 1.15)));
+    float alpha = ribbon * radialMask * mix(0.22, 0.09, uThemeMix);
+    gl_FragColor = vec4(col, alpha);
+  }
+`
+
+const starVertexShader = /* glsl */ `
+  attribute float aSize;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPixelRatio;
+
+  varying vec3 vColor;
+  varying float vTwinkle;
+
+  void main() {
+    vColor = color;
+    vTwinkle = 0.62 + 0.38 * sin(uTime * 1.35 + aPhase);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uPixelRatio * (26.0 / max(-mvPos.z, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`
+
+const starFragmentShader = /* glsl */ `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  varying float vTwinkle;
+
+  void main() {
+    vec2 p = gl_PointCoord - 0.5;
+    float d = length(p);
+    if (d > 0.5) discard;
+    float glow = exp(-d * d * 18.0);
+    float core = smoothstep(0.22, 0.0, d);
+    float alpha = (glow * 0.75 + core * 0.65) * vTwinkle * uOpacity;
+    gl_FragColor = vec4(vColor, alpha);
+  }
+`
+
 function updateResponsivePlacement() {
   if (!camera || !renderer) return
   const width = window.innerWidth
@@ -435,14 +521,14 @@ function renderFrame() {
     lab: [-0.2, -0.42, 5.85],
     contact: [0.08, -0.52, 5.65]
   }
-  const targetCam = inClearMode ? [0.0, 0.08, 5.45] : sectionCamera[props.activeSection] || sectionCamera.top
+  const targetCam = inClearMode ? [0.0, 0.04, 5.5] : sectionCamera[props.activeSection] || sectionCamera.top
   cameraTargetPos.set(
     targetCam[0] + currentMouse.x * 0.16,
     targetCam[1] + currentMouse.y * 0.12,
     targetCam[2]
   )
   camera.position.lerp(cameraTargetPos, 0.05)
-  const desiredLookY = inClearMode ? -0.32 : -0.14 - scrollProgress * 0.25
+  const desiredLookY = inClearMode ? 0.0 : -0.05 - scrollProgress * 0.15
   cameraLookAt.y += (desiredLookY - cameraLookAt.y) * 0.05
   camera.lookAt(cameraLookAt)
 
@@ -515,76 +601,21 @@ function renderFrame() {
     satelliteMaterial.opacity = Math.max(0.25, 0.85 - scrollProgress * 0.4)
   }
 
-  // Scroll-depth floating 3D polyhedra sculptures
-  if (floatingGroup) {
-    const polyColor = new THREE.Color(0x7dd3fc).lerp(new THREE.Color(0x3b82f6), currentThemeMix)
-    const polyAccent = new THREE.Color(0xc4b5fd).lerp(new THREE.Color(0x6366f1), currentThemeMix)
-    for (let i = 0; i < floatingItems.length; i++) {
-      const item = floatingItems[i]
-      const { mesh, material, basePos, speed, phase, useAccent } = item
-      mesh.position.x = basePos[0] + Math.sin(elapsed * 0.25 + phase) * 0.22 + currentMouse.x * (0.15 + i * 0.06)
-      mesh.position.y = basePos[1] + Math.cos(elapsed * 0.3 + phase) * 0.25 + (scrollProgress - 0.35) * (1.6 - i * 0.4)
-      mesh.position.z = basePos[2] + Math.sin(elapsed * 0.2 + phase) * 0.18
-      mesh.rotation.x = elapsed * speed.x + dragRotX * 0.35
-      mesh.rotation.y = elapsed * speed.y + dragRotY * 0.35
-      mesh.rotation.z = elapsed * speed.z
-      material.color.copy(useAccent ? polyAccent : polyColor)
-      material.opacity = isMobile
-        ? 0.08
-        : mixNum(0.18, 0.09, currentThemeMix)
-    }
-  }
-
-  // Low-poly planet horizon + flickering campfire beacon
-  if (planetGroup && planetMaterial && rockMaterial) {
-    planetGroup.position.y = -8.6 + (inClearMode ? 0.35 : scrollProgress * 0.45)
-    planetGroup.rotation.y = elapsed * 0.014 + dragRotY * 0.22
-    planetGroup.rotation.x = dragRotX * 0.08
-    planetMaterial.color.copy(planetDarkColor).lerp(planetLightColor, currentThemeMix)
-    rockMaterial.color.copy(rockDarkColor).lerp(rockLightColor, currentThemeMix)
-
-    const flicker =
-      0.85 +
-      Math.sin(elapsed * 9.5) * 0.12 +
-      Math.sin(elapsed * 17.3) * 0.08
-    if (fireLight) {
-      fireLight.intensity = mixNum(3.1, 1.35, currentThemeMix) * flicker
-    }
-    if (ambientLight) {
-      ambientLight.intensity = mixNum(0.85, 1.35, currentThemeMix)
-    }
-    if (rimLight) {
-      rimLight.intensity = mixNum(0.75, 0.45, currentThemeMix)
-    }
-
-    for (let i = 0; i < flameMeshes.length; i++) {
-      const f = flameMeshes[i]
-      const wave = 0.85 + Math.sin(elapsed * (7.5 + i * 2.4) + i * 1.3) * 0.22
-      f.scale.set(0.95 + (1 - wave) * 0.15, wave, 0.95)
-      f.rotation.y = elapsed * (1.2 + i * 0.4)
-    }
-
-    if (emberGeometry && emberSeeds && emberMaterial) {
-      const posAttr = emberGeometry.getAttribute('position')
-      for (let i = 0; i < emberSeeds.length; i++) {
-        const s = emberSeeds[i]
-        const cycle = (elapsed * s.speed + s.phase) % 1
-        posAttr.setXYZ(
-          i,
-          s.x + Math.sin(elapsed * 2.2 + s.phase * 6.0) * 0.08,
-          cycle * 1.15,
-          s.z + Math.cos(elapsed * 1.9 + s.phase * 5.0) * 0.08
-        )
-      }
-      posAttr.needsUpdate = true
-      emberMaterial.opacity = mixNum(0.85, 0.45, currentThemeMix)
-    }
+  if (nebulaMesh && nebulaMaterial) {
+    nebulaMaterial.uniforms.uTime.value = elapsed
+    nebulaMaterial.uniforms.uMouse.value.set(currentMouse.x, currentMouse.y)
+    nebulaMaterial.uniforms.uThemeMix.value = currentThemeMix
+    nebulaMaterial.uniforms.uPrismMix.value = currentModeMix.prism
+    nebulaMaterial.uniforms.uAuroraMix.value = currentModeMix.aurora
+    nebulaMaterial.uniforms.uScroll.value = scrollProgress
   }
 
   if (particlesPoints && particlesMaterial) {
     particlesPoints.rotation.y = elapsed * 0.012 + currentMouse.x * 0.04 + dragRotY * 0.12
     particlesPoints.rotation.x = -currentMouse.y * 0.03 + dragRotX * 0.08
-    particlesMaterial.opacity = mixNum(0.78, 0.22, currentThemeMix)
+    particlesMaterial.uniforms.uTime.value = elapsed
+    particlesMaterial.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2)
+    particlesMaterial.uniforms.uOpacity.value = mixNum(0.88, 0.16, currentThemeMix)
   }
 
   renderer.render(scene, camera)
@@ -702,179 +733,32 @@ onMounted(() => {
   cageMesh = new THREE.Mesh(cageGeometry, cageMaterial)
   scene.add(cageMesh)
 
-  // Scroll-depth floating 3D polyhedra sculptures
-  floatingGroup = new THREE.Group()
-  const specs = [
-    {
-      geometry: new THREE.OctahedronGeometry(0.42, 0),
-      basePos: [-2.85, 1.35, -1.6],
-      speed: { x: 0.22, y: 0.32, z: 0.14 },
-      phase: 0.4,
-      useAccent: false
-    },
-    {
-      geometry: new THREE.TorusKnotGeometry(0.32, 0.085, 72, 12),
-      basePos: [-2.55, -1.45, -2.1],
-      speed: { x: 0.16, y: -0.24, z: 0.18 },
-      phase: 2.1,
-      useAccent: true
-    },
-    {
-      geometry: new THREE.IcosahedronGeometry(0.38, 0),
-      basePos: [3.15, -1.55, -2.4],
-      speed: { x: -0.19, y: 0.26, z: 0.12 },
-      phase: 4.2,
-      useAccent: false
-    }
-  ]
-  for (const spec of specs) {
-    const material = new THREE.MeshBasicMaterial({
-      color: spec.useAccent ? 0xc4b5fd : 0x7dd3fc,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.18
-    })
-    const mesh = new THREE.Mesh(spec.geometry, material)
-    mesh.position.set(...spec.basePos)
-    floatingGroup.add(mesh)
-    floatingItems.push({ ...spec, mesh, material })
-  }
-  scene.add(floatingGroup)
-
-  // Scene lighting for low-poly planet & campfire
-  ambientLight = new THREE.AmbientLight(0xffffff, 0.85)
-  scene.add(ambientLight)
-
-  rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75)
-  rimLight.position.set(3.5, 4.0, 2.5)
-  scene.add(rimLight)
-
-  // Procedural low-poly planet horizon + warm campfire beacon (Outer Wilds vibe)
-  planetGroup = new THREE.Group()
-  planetGroup.position.set(0, -8.6, -2.2)
-
-  planetGeometry = new THREE.IcosahedronGeometry(7.2, 4)
-  const pAttr = planetGeometry.getAttribute('position')
-  const v = new THREE.Vector3()
-  for (let i = 0; i < pAttr.count; i++) {
-    v.fromBufferAttribute(pAttr, i)
-    const n =
-      Math.sin(v.x * 0.9) * Math.cos(v.y * 0.8) * 0.22 +
-      Math.sin(v.z * 1.3 + v.x * 0.7) * 0.14
-    v.normalize().multiplyScalar(7.2 + n)
-    pAttr.setXYZ(i, v.x, v.y, v.z)
-  }
-  planetGeometry.computeVertexNormals()
-  planetMaterial = new THREE.MeshStandardMaterial({
-    color: 0x181226,
-    roughness: 0.92,
-    metalness: 0.08,
-    flatShading: true
-  })
-  planetMesh = new THREE.Mesh(planetGeometry, planetMaterial)
-  planetGroup.add(planetMesh)
-
-  // Scattered low-poly rocks along the visible upper horizon
-  rockGeometry = new THREE.DodecahedronGeometry(0.24, 0)
-  rockMaterial = new THREE.MeshStandardMaterial({
-    color: 0x2c2240,
-    roughness: 0.9,
-    metalness: 0.05,
-    flatShading: true
-  })
-  const rockCoords = [
-    [-2.5, 6.85, 0.65, 1.25],
-    [-1.1, 7.15, 0.45, 0.85],
-    [0.65, 7.18, 0.55, 1.1],
-    [2.1, 6.9, 0.8, 1.35],
-    [-2.9, 6.55, -0.5, 0.95],
-    [1.45, 7.02, -0.45, 0.9],
-    [-0.35, 7.22, -0.6, 0.75]
-  ]
-  for (const [rx, ry, rz, rScale] of rockCoords) {
-    const rock = new THREE.Mesh(rockGeometry, rockMaterial)
-    rock.position.set(rx, ry, rz)
-    rock.scale.set(rScale, rScale * 0.68, rScale * 0.9)
-    rock.rotation.set(rx, ry, rz)
-    planetGroup.add(rock)
-  }
-
-  // Campfire logs + flickering low-poly flames + warm embers on the left crest
-  const campOrigin = new THREE.Vector3(-1.45, 7.05, 0.75)
-  logGeometry = new THREE.CylinderGeometry(0.055, 0.065, 0.55, 6)
-  logMaterial = new THREE.MeshStandardMaterial({
-    color: 0x3b261d,
-    roughness: 0.95,
-    flatShading: true
-  })
-  for (let i = 0; i < 3; i++) {
-    const log = new THREE.Mesh(logGeometry, logMaterial)
-    log.position.copy(campOrigin)
-    log.rotation.z = Math.PI * 0.42
-    log.rotation.y = (i * Math.PI) / 3
-    planetGroup.add(log)
-  }
-
-  const flameSpecs = [
-    { r: 0.16, h: 0.42, color: 0xff7b29, offset: [0, 0.16, 0] },
-    { r: 0.12, h: 0.36, color: 0xffaa33, offset: [0.06, 0.14, 0.04] },
-    { r: 0.09, h: 0.28, color: 0xffd24d, offset: [-0.05, 0.12, -0.03] }
-  ]
-  for (const fs of flameSpecs) {
-    const fg = new THREE.ConeGeometry(fs.r, fs.h, 5)
-    const fm = new THREE.MeshBasicMaterial({
-      color: fs.color,
-      transparent: true,
-      opacity: 0.9
-    })
-    const flame = new THREE.Mesh(fg, fm)
-    flame.position.set(
-      campOrigin.x + fs.offset[0],
-      campOrigin.y + fs.offset[1],
-      campOrigin.z + fs.offset[2]
-    )
-    planetGroup.add(flame)
-    flameMeshes.push(flame)
-  }
-
-  // Rising campfire embers
-  const emberCount = 20
-  const emberPos = new Float32Array(emberCount * 3)
-  emberSeeds = []
-  for (let i = 0; i < emberCount; i++) {
-    const seed = {
-      x: campOrigin.x + (Math.random() - 0.5) * 0.28,
-      z: campOrigin.z + (Math.random() - 0.5) * 0.28,
-      speed: 0.28 + Math.random() * 0.35,
-      phase: Math.random()
-    }
-    emberSeeds.push(seed)
-    emberPos[i * 3] = seed.x
-    emberPos[i * 3 + 1] = campOrigin.y + 0.15
-    emberPos[i * 3 + 2] = seed.z
-  }
-  emberGeometry = new THREE.BufferGeometry()
-  emberGeometry.setAttribute('position', new THREE.BufferAttribute(emberPos, 3))
-  emberMaterial = new THREE.PointsMaterial({
-    color: 0xffcc4d,
-    size: 0.045,
+  // Volumetric GLSL nebula backdrop plane
+  nebulaGeometry = new THREE.PlaneGeometry(34, 22, 1, 1)
+  nebulaMaterial = new THREE.ShaderMaterial({
+    vertexShader: nebulaVertexShader,
+    fragmentShader: nebulaFragmentShader,
     transparent: true,
-    opacity: 0.85
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uThemeMix: { value: currentThemeMix },
+      uPrismMix: { value: 0 },
+      uAuroraMix: { value: 0 },
+      uScroll: { value: 0 }
+    }
   })
-  emberPoints = new THREE.Points(emberGeometry, emberMaterial)
-  emberPoints.position.y = campOrigin.y + 0.05
-  planetGroup.add(emberPoints)
+  nebulaMesh = new THREE.Mesh(nebulaGeometry, nebulaMaterial)
+  nebulaMesh.position.set(0, 0, -8.5)
+  scene.add(nebulaMesh)
 
-  fireLight = new THREE.PointLight(0xffaa33, 3.1, 13, 1.4)
-  fireLight.position.set(campOrigin.x, campOrigin.y + 0.55, campOrigin.z + 0.15)
-  planetGroup.add(fireLight)
-
-  scene.add(planetGroup)
-
-  // Deep-space multi-tinted starfield (white, warm gold, pale ice-blue)
+  // Soft-glow twinkling multi-tinted starfield
   const particleCount = 420
   const positions = new Float32Array(particleCount * 3)
   const colors = new Float32Array(particleCount * 3)
+  const sizes = new Float32Array(particleCount)
+  const phases = new Float32Array(particleCount)
   const palette = [
     new THREE.Color(0xffffff),
     new THREE.Color(0xffd24d),
@@ -884,7 +768,7 @@ onMounted(() => {
   for (let i = 0; i < particleCount; i++) {
     const theta = Math.random() * Math.PI * 2
     const phi = Math.acos(2 * Math.random() - 1)
-    const radius = 8.5 + Math.random() * 14
+    const radius = 7.5 + Math.random() * 14
     positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
     positions[i * 3 + 1] = radius * Math.cos(phi)
     positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta) - 2.0
@@ -893,15 +777,25 @@ onMounted(() => {
     colors[i * 3] = col.r
     colors[i * 3 + 1] = col.g
     colors[i * 3 + 2] = col.b
+    sizes[i] = 1.4 + Math.random() * 2.4
+    phases[i] = Math.random() * Math.PI * 2
   }
   particlesGeometry = new THREE.BufferGeometry()
   particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  particlesMaterial = new THREE.PointsMaterial({
-    size: 0.048,
-    vertexColors: true,
+  particlesGeometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1))
+  particlesGeometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
+  particlesMaterial = new THREE.ShaderMaterial({
+    vertexShader: starVertexShader,
+    fragmentShader: starFragmentShader,
     transparent: true,
-    opacity: 0.78
+    depthWrite: false,
+    vertexColors: true,
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uOpacity: { value: 0.88 }
+    }
   })
   particlesPoints = new THREE.Points(particlesGeometry, particlesMaterial)
   scene.add(particlesPoints)
@@ -940,24 +834,8 @@ onBeforeUnmount(() => {
   satelliteMaterial?.dispose()
   cageGeometry?.dispose()
   cageMaterial?.dispose()
-  for (const item of floatingItems) {
-    item.geometry.dispose()
-    item.material.dispose()
-  }
-  floatingItems.length = 0
-  planetGeometry?.dispose()
-  planetMaterial?.dispose()
-  rockGeometry?.dispose()
-  rockMaterial?.dispose()
-  logGeometry?.dispose()
-  logMaterial?.dispose()
-  for (const f of flameMeshes) {
-    f.geometry.dispose()
-    f.material.dispose()
-  }
-  flameMeshes.length = 0
-  emberGeometry?.dispose()
-  emberMaterial?.dispose()
+  nebulaGeometry?.dispose()
+  nebulaMaterial?.dispose()
   particlesGeometry?.dispose()
   particlesMaterial?.dispose()
   renderer?.dispose()
