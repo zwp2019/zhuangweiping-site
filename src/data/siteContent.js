@@ -181,6 +181,7 @@ export const siteContent = {
     copyright: '© 2026 ZWP Studio · Built with Vue 3 & Three.js',
     icpNumber: '皖ICP备2026047088号',
     icpUrl: 'https://beian.miit.gov.cn/',
-    policeNumber: 'GitHub: zwp2019/zhuangweiping-site'
+    policeNumber: 'GitHub: zwp2019/zhuangweiping-site',
+    githubUrl: 'https://github.com/zwp2019/zhuangweiping-site'
   }
 }

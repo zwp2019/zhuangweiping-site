@@ -11,7 +11,15 @@
           {{ footer.icpNumber }}
         </a>
         <span class="sep">·</span>
-        <span>{{ footer.policeNumber }}</span>
+        <a
+          v-if="footer.githubUrl"
+          :href="footer.githubUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ footer.policeNumber }} ↗
+        </a>
+        <span v-else>{{ footer.policeNumber }}</span>
       </div>
     </div>
   </footer>
