@@ -44,7 +44,13 @@
             <span>{{ theme === 'dark' ? '☀️' : '🌙' }}</span>
             <span class="pill-label">{{ theme === 'dark' ? t.nav.light : t.nav.dark }}</span>
           </button>
-          <a href="#pricing" class="nav-cta">{{ t.nav.cta }}</a>
+          <a
+            href="./downloads/ClipboardManager-macOS.zip"
+            download="ClipboardManager-macOS.zip"
+            class="nav-cta"
+          >
+            {{ t.nav.cta }}
+          </a>
         </div>
       </div>
     </header>
@@ -67,9 +73,13 @@
             <p class="hero-subtitle">{{ t.hero.subtitle }}</p>
 
             <div class="hero-actions">
-              <a href="#pricing" class="btn-primary">
+              <a
+                href="./downloads/ClipboardManager-macOS.zip"
+                download="ClipboardManager-macOS.zip"
+                class="btn-primary"
+              >
                 <span>{{ t.hero.primaryCta }}</span>
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true">↓</span>
               </a>
               <a href="#interactive-board" class="btn-secondary">
                 <kbd class="kbd-inline">⌘⇧V</kbd>
@@ -343,16 +353,15 @@
             <p class="section-subtitle">{{ t.pricing.subtitle }}</p>
           </div>
 
-          <div class="pricing-grid">
+          <div class="pricing-grid pricing-single">
             <article
               v-for="plan in t.pricing.plans"
               :key="plan.id"
-              class="glass-panel pricing-card"
-              :class="{ 'is-recommended': plan.recommended }"
-              :data-parallax="plan.recommended ? '-0.05' : '0.04'"
+              class="glass-panel pricing-card is-recommended"
+              data-parallax="-0.04"
             >
               <div class="plan-top">
-                <span class="plan-badge" :class="{ pro: plan.recommended }">{{ plan.badge }}</span>
+                <span class="plan-badge pro">{{ plan.badge }}</span>
                 <h3 class="plan-name">{{ plan.name }}</h3>
                 <p class="plan-tagline">{{ plan.tagline }}</p>
               </div>
@@ -369,15 +378,14 @@
                 </li>
               </ul>
 
-              <button
-                type="button"
-                class="plan-cta"
-                :class="plan.recommended ? 'btn-primary' : 'btn-secondary'"
-                @click="openPurchaseModal(plan)"
+              <a
+                href="./downloads/ClipboardManager-macOS.zip"
+                download="ClipboardManager-macOS.zip"
+                class="plan-cta btn-primary"
               >
                 <span>{{ plan.cta }}</span>
-                <span aria-hidden="true">→</span>
-              </button>
+                <span aria-hidden="true">↓</span>
+              </a>
             </article>
           </div>
 
@@ -501,60 +509,6 @@
       </Transition>
     </Teleport>
 
-    <!-- Purchase / License Acquisition Modal -->
-    <Teleport to="body">
-      <Transition name="modal-pop">
-        <div
-          v-if="selectedPlan"
-          class="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          @click.self="selectedPlan = null"
-        >
-          <div class="modal-card modal-purchase">
-            <div class="modal-bar">
-              <span>{{ t.purchaseModal.title }}</span>
-              <button type="button" class="modal-close" @click="selectedPlan = null">✕</button>
-            </div>
-
-            <div class="purchase-plan-summary">
-              <div>
-                <strong>{{ selectedPlan.name }}</strong>
-                <p>{{ selectedPlan.billing }}</p>
-              </div>
-              <div class="purchase-price">
-                {{ lang === 'zh' ? selectedPlan.priceZh : selectedPlan.priceEn }}
-              </div>
-            </div>
-
-            <div class="purchase-body">
-              <div class="qr-wrap">
-                <img :src="'./wechat-qr.png'" alt="WeChat Contact QR Code" class="qr-img" />
-                <span class="qr-caption">{{ t.purchaseModal.qrHint }}</span>
-              </div>
-
-              <div class="purchase-info">
-                <h4>{{ t.purchaseModal.stepsTitle }}</h4>
-                <ol class="purchase-steps">
-                  <li v-for="step in t.purchaseModal.steps" :key="step">{{ step }}</li>
-                </ol>
-
-                <div class="contact-box">
-                  <span class="contact-label">{{ t.purchaseModal.emailLabel }}</span>
-                  <div class="contact-row">
-                    <code>zwphu2020@163.com</code>
-                    <button type="button" class="copy-mini-btn" @click="copySupportEmail">
-                      {{ emailCopied ? t.purchaseModal.copied : t.purchaseModal.copyBtn }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
-
     <!-- Privacy Policy Modal -->
     <Teleport to="body">
       <Transition name="modal-pop">
@@ -591,9 +545,7 @@ const activeBoard = ref('all')
 const copyToast = ref('')
 const activeShotIdx = ref(0)
 const lightboxShot = ref(null)
-const selectedPlan = ref(null)
 const showPrivacy = ref(false)
-const emailCopied = ref(false)
 
 let toastTimer = null
 
@@ -721,23 +673,23 @@ const copy = {
       board: '交互画板',
       features: '核心特性',
       screenshots: '实机截图',
-      pricing: '免费获取',
+      pricing: '免费下载',
       faq: '常见问题',
       light: '浅色',
       dark: '深色',
       toLight: '切换为浅色模式',
       toDark: '切换为深色模式',
-      cta: '免费获取'
+      cta: '直接下载'
     },
     hero: {
-      badge: 'macOS 14+ 原生架构 · App Store 审核中 · 上架前免费',
+      badge: 'macOS 14+ 原生架构 · App Store 审核中 · 上架前免费直下',
       titleLine1: '你的 Mac 剪贴板，',
       titleLine2: '从此触手可及。',
       subtitle:
-        '常驻菜单栏的轻量级原生效率工具。按下 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，极速检索复制过的文本、代码、链接、文件、色值与图片内文字——100% 本地离线，App Store 上架审核前免费提供体验。',
-      primaryCta: '上架前限时免费获取 · ¥0',
+        '常驻菜单栏的轻量级原生效率工具。按下 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，极速检索复制过的文本、代码、链接、文件、色值与图片内文字——100% 本地离线，只有一个完整版本，App Store 审核中直接免费下载使用。',
+      primaryCta: '直接下载 macOS 版 (.zip)',
       secondaryCta: '在线体验画板',
-      trustPills: ['App Store 审核中 · 上架前免费', 'Apple Vision 端侧图片 OCR', '100% 本地 SQLite · 零网络请求']
+      trustPills: ['点击直接下载 · 无需付费', 'Apple Vision 端侧图片 OCR', '100% 本地 SQLite · 零网络请求']
     },
     simulator: {
       hint: '点击任意卡片体验复制，或输入「Indigo」测试图片 OCR 检索',
@@ -853,44 +805,26 @@ const copy = {
     },
     pricing: {
       eyebrow: 'Free Before App Store Launch',
-      title: 'Mac App Store 审核中 · 上架前限时免费',
-      subtitle: '目前 Mac App Store 正在审核中，正式上架前直装专业版 Pro 免费提供体验，满足不同使用习惯。',
+      title: 'Mac App Store 审核中 · 上架前免费直接下载',
+      subtitle: '无任何 Pro / 标准版区分，只有一个全功能完整版本。目前正在 Mac App Store 审核，点击下方按钮即可直接下载使用。',
       plans: [
         {
-          id: 'appstore',
-          recommended: false,
-          badge: 'Mac App Store · 审核中',
-          name: 'App Store 标准版',
-          tagline: '已提交 Apple 官方审核，审核通过后可通过 Mac App Store 官方下载与更新。',
-          priceZh: '¥0',
-          priceEn: 'Free',
-          billing: '上架审核中 · 上架前免费体验',
-          features: [
-            'Mac App Store 官方签名分发与自动更新（审核中）',
-            '完整剪贴板历史、颜色预览与多色收藏板',
-            'Apple Vision 本地图片 OCR 文字搜索',
-            '双击 / 回车复制并自动切回原应用（按 ⌘V 粘贴）',
-            '支持 Apple Silicon 与 Intel 通用架构'
-          ],
-          cta: '先免费领取直装体验版'
-        },
-        {
-          id: 'pro',
+          id: 'macos',
           recommended: true,
-          badge: '推荐 · 上架前限时免费',
-          name: '直装专业版 Pro',
-          tagline: '独立 DMG / ZIP 安装包分发，解除沙盒限制，支持一键全自动直贴，上架前免费获取。',
+          badge: '唯一完整版 · App Store 审核中',
+          name: 'Clipboard Board for macOS',
+          tagline: '全功能完整原生安装包（1.3 MB），解压拖入「应用程序」即可使用，无任何功能阉割或订阅收费。',
           priceZh: '¥0',
           priceEn: 'Free',
-          billing: '上架前限时免费 · 无任何订阅与内购',
+          billing: '上架审核前免费直下 · 支持 Apple Silicon & Intel',
           features: [
-            '包含标准版全部剪贴板历史、OCR 与收藏板功能',
-            '支持辅助功能自动直贴：双击或回车直接上屏目标应用',
-            '本地 SQLite 一键备份与全功能完整交付',
-            '独立安装包即装即用，支持纯离线环境部署',
-            '开发者 1 对 1 微信反馈交流与持续迭代更新'
+            '完整剪贴板历史、#RRGGBB 色卡预览与多色收藏板',
+            'Apple Vision 端侧本地图片 OCR，截图文字直接搜出',
+            '支持辅助功能自动直贴与 ⌘⇧V 底部毛玻璃画板',
+            '100% 本地 SQLite 离线存储，零网络请求与隐私追踪',
+            '后续 Mac App Store 审核通过后同步上架官方商店'
           ],
-          cta: '扫码免费获取 Pro 安装包'
+          cta: '点击直接下载 (.zip · 1.3 MB)'
         }
       ],
       windows: {
@@ -909,15 +843,15 @@ const copy = {
       items: [
         {
           q: '目前收费吗？App Store 什么时候上架？',
-          a: '目前正在 Mac App Store 审核流程中，正式上架前完全免费提供体验！你可以先扫码或发邮件免费获取直装专业版 Pro 安装包直接上手使用。'
+          a: '目前正在 Mac App Store 审核流程中，上架前完全免费！只有一个完整版本，点击页面上的下载按钮即可直接下载使用，无需扫码或额外解锁。'
         },
         {
           q: '真的不会上传我的任何复制内容吗？',
           a: '是的。应用不请求网络访问权限，不集成任何第三方统计或云同步 SDK。历史文本与缩略图均存储在本地 ~/Library/Application Support/ClipboardManagerMac/ 下的 SQLite 数据库中，同时支持忽略密码管理器等敏感应用。'
         },
         {
-          q: 'App Store 版和直装专业版 Pro 有什么区别？',
-          a: '核心界面、Vision OCR、搜索与收藏板完全一致。区别在于 Mac App Store 沙盒规定不能模拟系统级按键，因此商店版点击后会自动复制并切回原窗口等待你按 ⌘V；而直装 Pro 版支持授权「辅助功能」后实现双击直接把内容粘贴进焦点输入框。'
+          q: '下载 .zip 压缩包后怎么安装？',
+          a: '双击解压 ClipboardManager-macOS.zip，把「剪贴板管理器.app」拖进「应用程序」文件夹即可运行。如果系统提示“无法验证开发者”，在「系统设置 → 隐私与安全性」里点击「仍要打开」即可正常使用。'
         },
         {
           q: '支持哪些 Mac 机型和系统版本？',
@@ -928,19 +862,6 @@ const copy = {
     footer: {
       privacy: '隐私声明',
       studio: 'ZWP Studio 主页'
-    },
-    purchaseModal: {
-      title: '免费获取 Clipboard Board 体验版',
-      qrHint: '微信扫码免费获取安装包（无需付费）',
-      stepsTitle: '免费获取流程（上架审核中）',
-      steps: [
-        '使用微信扫描左侧二维码添加好友（请备注：Mac 剪贴板）。',
-        '无需任何费用，直接为你发送最新的直装专业版 Pro 安装包与使用指引。',
-        'Mac App Store 审核通过后也会第一时间同步官方商店链接，欢迎随时反馈建议。'
-      ],
-      emailLabel: '或发送邮件联系：',
-      copyBtn: '复制邮箱',
-      copied: '已复制 ✓'
     },
     privacyModal: {
       title: '隐私保护承诺',
@@ -957,23 +878,23 @@ const copy = {
       board: 'Live Board',
       features: 'Features',
       screenshots: 'Screenshots',
-      pricing: 'Free Preview',
+      pricing: 'Download',
       faq: 'FAQ',
       light: 'Light',
       dark: 'Dark',
       toLight: 'Switch to Light Theme',
       toDark: 'Switch to Dark Theme',
-      cta: 'Get Free'
+      cta: 'Download'
     },
     hero: {
-      badge: 'Native macOS 14+ · App Store In Review · Free Before Launch',
+      badge: 'Native macOS 14+ · App Store In Review · Free Direct Download',
       titleLine1: 'Your Mac Clipboard,',
       titleLine2: 'Instantly Reachable.',
       subtitle:
-        'A lightweight native menu-bar utility. Press ⌘⇧V anywhere to reveal a frosted card board at the bottom of your screen—search text, code, links, hex colors, files, and on-device OCR text inside images. 100% offline, currently free while Mac App Store review is in progress.',
-      primaryCta: 'Get Free Preview · $0',
+        'A lightweight native menu-bar utility. Press ⌘⇧V anywhere to reveal a frosted card board at the bottom of your screen—search text, code, links, hex colors, files, and on-device OCR text inside images. 100% offline, one complete edition, free to download while Mac App Store review is in progress.',
+      primaryCta: 'Download for macOS (.zip)',
       secondaryCta: 'Try Interactive Board',
-      trustPills: ['App Store in review · Free now', 'On-device Apple Vision OCR', '100% local SQLite · Zero network']
+      trustPills: ['Direct download · Free now', 'On-device Apple Vision OCR', '100% local SQLite · Zero network']
     },
     simulator: {
       hint: 'Click any card to copy, or search "Indigo" to test OCR indexing',
@@ -1089,44 +1010,26 @@ const copy = {
     },
     pricing: {
       eyebrow: 'Free Before App Store Launch',
-      title: 'Free While in Mac App Store Review',
-      subtitle: 'Clipboard Board is currently under Mac App Store review—grab the standalone Direct Pro build completely free before launch.',
+      title: 'Free Direct Download While in App Store Review',
+      subtitle: 'Only one complete, full-featured edition—no Pro tier or feature locks. Download the macOS app directly below while Mac App Store review is underway.',
       plans: [
         {
-          id: 'appstore',
-          recommended: false,
-          badge: 'Mac App Store · In Review',
-          name: 'Standard Edition',
-          tagline: 'Submitted to Apple for review; official Mac App Store download & auto-updates coming soon.',
-          priceZh: '¥0',
-          priceEn: 'Free',
-          billing: 'In App Store review · Free preview available',
-          features: [
-            'Official Mac App Store delivery & updates (in review)',
-            'Full clipboard history, colors & custom pinboards',
-            'On-device Apple Vision image OCR search',
-            'Copy & auto-return focus to previous app (ready for ⌘V)',
-            'Universal binary for Apple Silicon & Intel Macs'
-          ],
-          cta: 'Grab Free Preview Build'
-        },
-        {
-          id: 'pro',
+          id: 'macos',
           recommended: true,
-          badge: 'Recommended · Free Pre-Launch',
-          name: 'Direct Pro Edition',
-          tagline: 'Standalone DMG / ZIP build unlocking direct auto-paste without sandbox prompts—free before launch.',
+          badge: 'Complete Edition · App Store In Review',
+          name: 'Clipboard Board for macOS',
+          tagline: 'Full-featured native macOS build (1.3 MB). Unzip and drag into Applications—completely free before App Store launch.',
           priceZh: '¥0',
           priceEn: 'Free',
-          billing: 'Free before App Store launch · No subscription',
+          billing: 'Free direct download · Apple Silicon & Intel',
           features: [
-            'Everything in Standard Edition included',
-            'Direct Auto-Paste via Accessibility on double-click / Enter',
-            'Standalone offline installer + SQLite database backup',
-            'Free updates & direct 1-on-1 developer feedback',
-            'Ideal for offline workstations & power users'
+            'Full clipboard history, #RRGGBB swatches & custom pinboards',
+            'On-device Apple Vision image OCR search for screenshots',
+            'Bottom frosted board (⌘⇧V) & optional direct auto-paste',
+            '100% local SQLite storage with zero network requests',
+            'Official Mac App Store release coming once review completes'
           ],
-          cta: 'Get Free Direct Pro Build'
+          cta: 'Download Now (.zip · 1.3 MB)'
         }
       ],
       windows: {
@@ -1145,15 +1048,15 @@ const copy = {
       items: [
         {
           q: 'Is it free right now? When will it hit the App Store?',
-          a: 'Yes! Clipboard Board is currently in Mac App Store review and completely free before launch. Scan the QR code or email us to receive the Direct Pro build at no cost.'
+          a: 'Yes! Clipboard Board is currently in Mac App Store review and completely free. There is only one full-featured edition—click any Download button on this page to grab the .zip directly.'
         },
         {
           q: 'Does any copied data ever leave my Mac?',
           a: 'Never. The app requests zero network permissions and contains no analytics SDKs. History lives purely in your local SQLite database, with excluded-app rules for sensitive tools.'
         },
         {
-          q: 'What is the difference between App Store and Direct Pro?',
-          a: 'All history, Vision OCR, and pinboard features are identical. Due to Apple App Sandbox rules, the App Store edition copies and switches back to your previous window for a quick ⌘V, while Direct Pro unlocks optional Accessibility auto-paste on double-click/Enter.'
+          q: 'How do I install after downloading the .zip?',
+          a: 'Unzip ClipboardManager-macOS.zip and drag the app into your Applications folder. If macOS Gatekeeper asks to confirm opening a downloaded app, click "Open Anyway" in System Settings → Privacy & Security.'
         },
         {
           q: 'What are the system requirements?',
@@ -1164,19 +1067,6 @@ const copy = {
     footer: {
       privacy: 'Privacy Policy',
       studio: 'ZWP Studio Home'
-    },
-    purchaseModal: {
-      title: 'Get Clipboard Board Free Preview',
-      qrHint: 'Scan via WeChat to get the free installer',
-      stepsTitle: 'Free Pre-Launch Access (In Review)',
-      steps: [
-        'Scan the WeChat QR code (include note: Mac Clipboard).',
-        'Receive the Direct Pro installer and quick-start guide completely free.',
-        'Once the Mac App Store review passes, we will also share the official Store link.'
-      ],
-      emailLabel: 'Or reach out by email:',
-      copyBtn: 'Copy Email',
-      copied: 'Copied ✓'
     },
     privacyModal: {
       title: 'Privacy Guarantee',
@@ -1218,21 +1108,6 @@ function copyClip(clip) {
 function resetSimulator() {
   searchQuery.value = ''
   activeBoard.value = 'all'
-}
-
-function openPurchaseModal(plan) {
-  selectedPlan.value = plan
-  emailCopied.value = false
-}
-
-function copySupportEmail() {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText('zwphu2020@163.com').catch(() => {})
-  }
-  emailCopied.value = true
-  setTimeout(() => {
-    emailCopied.value = false
-  }, 2000)
 }
 
 /* Smooth damped rAF scroll parallax */
@@ -2138,6 +2013,11 @@ html[data-theme='light'] .hero-gradient {
   gap: 22px;
   max-width: 920px;
   margin: 0 auto;
+}
+
+.pricing-grid.pricing-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
 }
 
 .pricing-card {

@@ -101,10 +101,14 @@ export const siteContent = {
       highlights: [
         '非激活式 NSPanel 底部画板：⌘⇧V 极速呼出不抢夺当前工作窗口焦点',
         'Apple Vision 端侧图片文字 OCR 索引，截图内容也可毫秒级全文搜出',
-        '100% 本地 SQLite 离线存储 + 敏感应用屏蔽，支持直装 Pro 辅助功能直贴'
+        '唯一完整版本：100% 本地 SQLite 离线存储，App Store 审核中免费直下体验'
       ],
       stack: ['SwiftUI', 'AppKit', 'Vision OCR', 'SQLite'],
       links: [
+        {
+          label: '直接下载 macOS 版 (.zip) ↓',
+          href: 'https://clip.zhuangweiping.cn/downloads/ClipboardManager-macOS.zip'
+        },
         {
           label: '产品官网 ↗',
           href: 'https://clip.zhuangweiping.cn'

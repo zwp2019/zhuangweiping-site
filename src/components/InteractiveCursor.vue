@@ -34,7 +34,7 @@ function resolveCursorContext(targetEl) {
   if (!(targetEl instanceof Element)) {
     return { hover: false, text: '' }
   }
-  if (targetEl.closest('a[href*=".exe"]')) return { hover: true, text: '下载 ↓' }
+  if (targetEl.closest('a[href*=".exe"], a[href*=".zip"]')) return { hover: true, text: '下载 ↓' }
   if (targetEl.closest('.lab-card a')) return { hover: true, text: '直达 ↗' }
   if (targetEl.closest('.lab-card')) return { hover: true, text: '详情 ↗' }
   if (targetEl.closest('.article-card')) return { hover: true, text: '阅读 →' }
