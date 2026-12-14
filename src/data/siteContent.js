@@ -92,12 +92,12 @@ export const siteContent = {
     },
     {
       id: 'clipboard-manager-mac',
-      status: '付费买断 · 独立产品',
+      status: 'App Store 审核中 · 限时免费',
       tag: 'macOS · 效率工具',
       title: '剪贴板管理器 Clipboard Board for macOS',
       previewImage: '/showcase/app-clipboard-mac.png',
       summary:
-        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，100% 离线隐私保护。',
+        '原生 macOS 14+ 剪贴板历史工具。常驻菜单栏，按 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，支持文本/链接/代码/图片/文件/色值全类型记录、Apple Vision 本地图片 OCR 与本地 SQLite 存储，100% 离线隐私保护 · 上架审核前免费体验。',
       highlights: [
         '非激活式 NSPanel 底部画板：⌘⇧V 极速呼出不抢夺当前工作窗口焦点',
         'Apple Vision 端侧图片文字 OCR 索引，截图内容也可毫秒级全文搜出',

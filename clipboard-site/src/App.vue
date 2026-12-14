@@ -721,23 +721,23 @@ const copy = {
       board: '交互画板',
       features: '核心特性',
       screenshots: '实机截图',
-      pricing: '买断定价',
+      pricing: '免费获取',
       faq: '常见问题',
       light: '浅色',
       dark: '深色',
       toLight: '切换为浅色模式',
       toDark: '切换为深色模式',
-      cta: '立即获取'
+      cta: '免费获取'
     },
     hero: {
-      badge: 'macOS 14+ 原生架构 · Apple Silicon & Intel 通用',
+      badge: 'macOS 14+ 原生架构 · App Store 审核中 · 上架前免费',
       titleLine1: '你的 Mac 剪贴板，',
       titleLine2: '从此触手可及。',
       subtitle:
-        '常驻菜单栏的轻量级原生效率工具。按下 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，极速检索复制过的文本、代码、链接、文件、色值与图片内文字——100% 本地离线，一次性买断无订阅。',
-      primaryCta: '限时买断授权 · ¥10',
+        '常驻菜单栏的轻量级原生效率工具。按下 ⌘⇧V 在屏幕底部呼出毛玻璃卡片画板，极速检索复制过的文本、代码、链接、文件、色值与图片内文字——100% 本地离线，App Store 上架审核前免费提供体验。',
+      primaryCta: '上架前限时免费获取 · ¥0',
       secondaryCta: '在线体验画板',
-      trustPills: ['一次性买断 · 无任何订阅', 'Apple Vision 端侧图片 OCR', '100% 本地 SQLite · 零网络请求']
+      trustPills: ['App Store 审核中 · 上架前免费', 'Apple Vision 端侧图片 OCR', '100% 本地 SQLite · 零网络请求']
     },
     simulator: {
       hint: '点击任意卡片体验复制，或输入「Indigo」测试图片 OCR 检索',
@@ -852,45 +852,45 @@ const copy = {
       ]
     },
     pricing: {
-      eyebrow: 'One-Time Purchase',
-      title: '拒绝订阅制，买断即永久拥有',
-      subtitle: '提供 Mac App Store 官方商店沙盒版与直装独立专业版两个版本，满足不同使用习惯。',
+      eyebrow: 'Free Before App Store Launch',
+      title: 'Mac App Store 审核中 · 上架前限时免费',
+      subtitle: '目前 Mac App Store 正在审核中，正式上架前直装专业版 Pro 免费提供体验，满足不同使用习惯。',
       plans: [
         {
           id: 'appstore',
           recommended: false,
-          badge: 'Mac App Store',
-          name: '标准买断版',
-          tagline: '由 Apple 官方分发签名，适合偏好沙盒安全与多设备家庭共享的用户。',
-          priceZh: '¥10',
-          priceEn: '$1.99',
-          billing: '一次性买断 · 永久使用（无续费订阅）',
+          badge: 'Mac App Store · 审核中',
+          name: 'App Store 标准版',
+          tagline: '已提交 Apple 官方审核，审核通过后可通过 Mac App Store 官方下载与更新。',
+          priceZh: '¥0',
+          priceEn: 'Free',
+          billing: '上架审核中 · 上架前免费体验',
           features: [
-            'Mac App Store 官方下载与自动更新',
+            'Mac App Store 官方签名分发与自动更新（审核中）',
             '完整剪贴板历史、颜色预览与多色收藏板',
             'Apple Vision 本地图片 OCR 文字搜索',
             '双击 / 回车复制并自动切回原应用（按 ⌘V 粘贴）',
-            '支持 Apple 家庭共享与当前大版本免费更新'
+            '支持 Apple Silicon 与 Intel 通用架构'
           ],
-          cta: '获取 App Store 版指引'
+          cta: '先免费领取直装体验版'
         },
         {
           id: 'pro',
           recommended: true,
-          badge: '推荐 · 完整直装版',
+          badge: '推荐 · 上架前限时免费',
           name: '直装专业版 Pro',
-          tagline: '独立 DMG / ZIP 安装包分发，解除沙盒限制，支持一键全自动直贴。',
-          priceZh: '¥10',
-          priceEn: '$1.99',
-          billing: '一次性买断 · 授权个人最多 3 台 Mac',
+          tagline: '独立 DMG / ZIP 安装包分发，解除沙盒限制，支持一键全自动直贴，上架前免费获取。',
+          priceZh: '¥0',
+          priceEn: 'Free',
+          billing: '上架前限时免费 · 无任何订阅与内购',
           features: [
             '包含标准版全部剪贴板历史、OCR 与收藏板功能',
             '支持辅助功能自动直贴：双击或回车直接上屏目标应用',
             '本地 SQLite 一键备份与全功能完整交付',
-            '独立安装包永久可用，支持离线环境部署',
-            '开发者 1 对 1 微信售后支持与免费迭代更新'
+            '独立安装包即装即用，支持纯离线环境部署',
+            '开发者 1 对 1 微信反馈交流与持续迭代更新'
           ],
-          cta: '扫码购买直装 Pro 版'
+          cta: '扫码免费获取 Pro 安装包'
         }
       ],
       windows: {
@@ -904,12 +904,12 @@ const copy = {
     },
     faq: {
       eyebrow: 'FAQ',
-      title: '购买前你可能关心的几个问题',
-      subtitle: '透明的授权方式与本地安全承诺。',
+      title: '使用前你可能关心的几个问题',
+      subtitle: '关于免费内测、App Store 审核进展与本地安全承诺。',
       items: [
         {
-          q: '为什么做一次性买断而不是按年订阅？',
-          a: '剪贴板工具没有任何持续的云端服务器成本，全部记录和 OCR 计算均在你的 Mac 本地完成。一次性买断更符合独立效率工具的初心，买过一次就能踏实一直用下去。'
+          q: '目前收费吗？App Store 什么时候上架？',
+          a: '目前正在 Mac App Store 审核流程中，正式上架前完全免费提供体验！你可以先扫码或发邮件免费获取直装专业版 Pro 安装包直接上手使用。'
         },
         {
           q: '真的不会上传我的任何复制内容吗？',
@@ -930,13 +930,13 @@ const copy = {
       studio: 'ZWP Studio 主页'
     },
     purchaseModal: {
-      title: '获取 Clipboard Board 授权',
-      qrHint: '微信扫码购买 / 获取安装包',
-      stepsTitle: '购买与交付流程',
+      title: '免费获取 Clipboard Board 体验版',
+      qrHint: '微信扫码免费获取安装包（无需付费）',
+      stepsTitle: '免费获取流程（上架审核中）',
       steps: [
-        '使用微信扫描左侧二维码添加好友（请备注：剪贴板软件）。',
-        '确认选择「直装专业版 Pro」或咨询「Mac App Store 版」。',
-        '付款后立即发送专属安装包与使用指引，提供长期售后更新支持。'
+        '使用微信扫描左侧二维码添加好友（请备注：Mac 剪贴板）。',
+        '无需任何费用，直接为你发送最新的直装专业版 Pro 安装包与使用指引。',
+        'Mac App Store 审核通过后也会第一时间同步官方商店链接，欢迎随时反馈建议。'
       ],
       emailLabel: '或发送邮件联系：',
       copyBtn: '复制邮箱',
@@ -957,23 +957,23 @@ const copy = {
       board: 'Live Board',
       features: 'Features',
       screenshots: 'Screenshots',
-      pricing: 'Pricing',
+      pricing: 'Free Preview',
       faq: 'FAQ',
       light: 'Light',
       dark: 'Dark',
       toLight: 'Switch to Light Theme',
       toDark: 'Switch to Dark Theme',
-      cta: 'Get App'
+      cta: 'Get Free'
     },
     hero: {
-      badge: 'Native macOS 14+ · Apple Silicon & Intel Universal',
+      badge: 'Native macOS 14+ · App Store In Review · Free Before Launch',
       titleLine1: 'Your Mac Clipboard,',
       titleLine2: 'Instantly Reachable.',
       subtitle:
-        'A lightweight native menu-bar utility. Press ⌘⇧V anywhere to reveal a frosted card board at the bottom of your screen—search text, code, links, hex colors, files, and on-device OCR text inside images. 100% offline, one-time purchase.',
-      primaryCta: 'Buy Lifetime License · $1.99',
+        'A lightweight native menu-bar utility. Press ⌘⇧V anywhere to reveal a frosted card board at the bottom of your screen—search text, code, links, hex colors, files, and on-device OCR text inside images. 100% offline, currently free while Mac App Store review is in progress.',
+      primaryCta: 'Get Free Preview · $0',
       secondaryCta: 'Try Interactive Board',
-      trustPills: ['One-time purchase · No subscription', 'On-device Apple Vision OCR', '100% local SQLite · Zero network']
+      trustPills: ['App Store in review · Free now', 'On-device Apple Vision OCR', '100% local SQLite · Zero network']
     },
     simulator: {
       hint: 'Click any card to copy, or search "Indigo" to test OCR indexing',
@@ -1088,45 +1088,45 @@ const copy = {
       ]
     },
     pricing: {
-      eyebrow: 'One-Time Purchase',
-      title: 'Pay Once, Own It Forever',
-      subtitle: 'Choose between the sandboxed Mac App Store release or the standalone Direct Pro build.',
+      eyebrow: 'Free Before App Store Launch',
+      title: 'Free While in Mac App Store Review',
+      subtitle: 'Clipboard Board is currently under Mac App Store review—grab the standalone Direct Pro build completely free before launch.',
       plans: [
         {
           id: 'appstore',
           recommended: false,
-          badge: 'Mac App Store',
+          badge: 'Mac App Store · In Review',
           name: 'Standard Edition',
-          tagline: 'Signed and distributed by Apple with Family Sharing and automatic Store updates.',
-          priceZh: '¥10',
-          priceEn: '$1.99',
-          billing: 'One-time purchase · No subscription',
+          tagline: 'Submitted to Apple for review; official Mac App Store download & auto-updates coming soon.',
+          priceZh: '¥0',
+          priceEn: 'Free',
+          billing: 'In App Store review · Free preview available',
           features: [
-            'Official Mac App Store delivery & updates',
+            'Official Mac App Store delivery & updates (in review)',
             'Full clipboard history, colors & custom pinboards',
             'On-device Apple Vision image OCR search',
             'Copy & auto-return focus to previous app (ready for ⌘V)',
-            'Apple Family Sharing supported'
+            'Universal binary for Apple Silicon & Intel Macs'
           ],
-          cta: 'Get Standard Edition'
+          cta: 'Grab Free Preview Build'
         },
         {
           id: 'pro',
           recommended: true,
-          badge: 'Recommended · Direct Build',
-          name: 'Direct Pro License',
-          tagline: 'Standalone DMG / ZIP build unlocking direct auto-paste without sandbox prompts.',
-          priceZh: '¥10',
-          priceEn: '$1.99',
-          billing: 'One-time license · Up to 3 personal Macs',
+          badge: 'Recommended · Free Pre-Launch',
+          name: 'Direct Pro Edition',
+          tagline: 'Standalone DMG / ZIP build unlocking direct auto-paste without sandbox prompts—free before launch.',
+          priceZh: '¥0',
+          priceEn: 'Free',
+          billing: 'Free before App Store launch · No subscription',
           features: [
             'Everything in Standard Edition included',
             'Direct Auto-Paste via Accessibility on double-click / Enter',
             'Standalone offline installer + SQLite database backup',
-            'Free updates & priority 1-on-1 developer support',
+            'Free updates & direct 1-on-1 developer feedback',
             'Ideal for offline workstations & power users'
           ],
-          cta: 'Get Direct Pro License'
+          cta: 'Get Free Direct Pro Build'
         }
       ],
       windows: {
@@ -1141,11 +1141,11 @@ const copy = {
     faq: {
       eyebrow: 'FAQ',
       title: 'Frequently Asked Questions',
-      subtitle: 'Clear licensing and local-only privacy guarantees.',
+      subtitle: 'Pre-launch free access, App Store review status, and local-only privacy.',
       items: [
         {
-          q: 'Why a one-time purchase instead of a subscription?',
-          a: 'Clipboard Board runs 100% locally with zero recurring cloud infrastructure. Paying once for a solid desktop tool should always be enough.'
+          q: 'Is it free right now? When will it hit the App Store?',
+          a: 'Yes! Clipboard Board is currently in Mac App Store review and completely free before launch. Scan the QR code or email us to receive the Direct Pro build at no cost.'
         },
         {
           q: 'Does any copied data ever leave my Mac?',
@@ -1166,13 +1166,13 @@ const copy = {
       studio: 'ZWP Studio Home'
     },
     purchaseModal: {
-      title: 'Get Your Clipboard Board License',
-      qrHint: 'Scan via WeChat to purchase or request installer',
-      stepsTitle: 'How to Get Licensed',
+      title: 'Get Clipboard Board Free Preview',
+      qrHint: 'Scan via WeChat to get the free installer',
+      stepsTitle: 'Free Pre-Launch Access (In Review)',
       steps: [
-        'Scan the WeChat QR code (include note: Clipboard Board).',
-        'Specify Direct Pro License ($1.99 / ¥10) or Standard Edition.',
-        'Receive your standalone installer and direct support immediately after confirmation.'
+        'Scan the WeChat QR code (include note: Mac Clipboard).',
+        'Receive the Direct Pro installer and quick-start guide completely free.',
+        'Once the Mac App Store review passes, we will also share the official Store link.'
       ],
       emailLabel: 'Or reach out by email:',
       copyBtn: 'Copy Email',
