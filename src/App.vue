@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { siteContent } from './data/siteContent.js'
 import { useTheme } from './composables/useTheme.js'
 import { useParallax } from './composables/useParallax.js'
@@ -95,6 +95,44 @@ const activeArticle = computed(() =>
   activeArticleId.value
     ? siteContent.articles.find((a) => a.id === activeArticleId.value) || null
     : null
+)
+
+const DEFAULT_SEO = {
+  title: 'ZWP Studio · zhuangweiping.cn — 全栈开发定制与技术博客',
+  description:
+    'ZWP Studio（zhuangweiping.cn）全栈定制与技术博客：承接企业官网、跨境独立站、微信小程序及 iOS/安卓 App 定制，专注高并发物联网架构、信创迁移与 AI 流式应用。',
+  image: 'https://zhuangweiping.cn/showcase/corp-demo-hero.png'
+}
+
+function setMetaTag(attrName, attrValue, content) {
+  let el = document.querySelector(`meta[${attrName}="${attrValue}"]`)
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute(attrName, attrValue)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', content)
+}
+
+watch(
+  activeArticle,
+  (article) => {
+    const title = article ? `${article.title} — ZWP Studio 技术博客` : DEFAULT_SEO.title
+    const description = article ? article.excerpt : DEFAULT_SEO.description
+    const image = article?.coverImage
+      ? `https://zhuangweiping.cn${article.coverImage}`
+      : DEFAULT_SEO.image
+
+    document.title = title
+    setMetaTag('name', 'description', description)
+    setMetaTag('property', 'og:title', title)
+    setMetaTag('property', 'og:description', description)
+    setMetaTag('property', 'og:image', image)
+    setMetaTag('name', 'twitter:title', title)
+    setMetaTag('name', 'twitter:description', description)
+    setMetaTag('name', 'twitter:image', image)
+  },
+  { immediate: true }
 )
 
 let observer = null
