@@ -178,7 +178,7 @@ export const siteContent = {
         },
         {
           label: '阅读实战博文 →',
-          href: '#/blog/ai-mock-interviewer',
+          href: '/blog/ai-mock-interviewer/',
           internal: true
         }
       ]

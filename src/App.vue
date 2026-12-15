@@ -111,7 +111,7 @@ const { refreshParallax } = useParallax()
 const { soundEnabled, toggleSound, playSwitch, playRipple } = useSoundFX()
 const materialMode = ref('chrome')
 const clearScreen = ref(false)
-const activeArticleId = ref(parseBlogHash())
+const activeArticleId = ref(parseBlogRoute())
 
 function handleToggleTheme(e) {
   toggleTheme(e)
@@ -163,6 +163,16 @@ function setMetaTag(attrName, attrValue, content) {
   el.setAttribute('content', content)
 }
 
+function setCanonicalLink(href) {
+  let el = document.querySelector('link[rel="canonical"]')
+  if (!el) {
+    el = document.createElement('link')
+    el.setAttribute('rel', 'canonical')
+    document.head.appendChild(el)
+  }
+  el.setAttribute('href', href)
+}
+
 watch(
   activeArticle,
   (article) => {
@@ -171,9 +181,15 @@ watch(
     const image = article?.coverImage
       ? `https://zhuangweiping.cn${article.coverImage}`
       : DEFAULT_SEO.image
+    const canonicalUrl = article
+      ? `https://zhuangweiping.cn/blog/${encodeURIComponent(article.id)}/`
+      : 'https://zhuangweiping.cn/'
 
     document.title = title
+    setCanonicalLink(canonicalUrl)
     setMetaTag('name', 'description', description)
+    setMetaTag('property', 'og:type', article ? 'article' : 'website')
+    setMetaTag('property', 'og:url', canonicalUrl)
     setMetaTag('property', 'og:title', title)
     setMetaTag('property', 'og:description', description)
     setMetaTag('property', 'og:image', image)
@@ -186,14 +202,17 @@ watch(
 
 let observer = null
 
-function parseBlogHash() {
-  const hash = window.location.hash || ''
-  const match = hash.match(/^#\/blog\/([^/?#]+)/)
-  return match ? decodeURIComponent(match[1]) : null
+function parseBlogRoute() {
+  const pathMatch = (window.location.pathname || '').match(/^\/blog\/([^/?#]+)\/?$/)
+  if (pathMatch) {
+    return decodeURIComponent(pathMatch[1])
+  }
+  const hashMatch = (window.location.hash || '').match(/^#\/blog\/([^/?#]+)/)
+  return hashMatch ? decodeURIComponent(hashMatch[1]) : null
 }
 
-function syncHash() {
-  activeArticleId.value = parseBlogHash()
+function syncRoute() {
+  activeArticleId.value = parseBlogRoute()
   if (!activeArticleId.value) {
     nextTick(() => {
       setupRevealObserver(true)
@@ -214,7 +233,10 @@ function handlePageAfterEnter() {
 }
 
 function openArticle(articleId) {
-  window.location.hash = `#/blog/${encodeURIComponent(articleId)}`
+  const targetPath = `/blog/${encodeURIComponent(articleId)}/`
+  if (window.location.pathname !== targetPath) {
+    window.history.pushState(null, '', targetPath)
+  }
   activeArticleId.value = articleId
   activeSection.value = 'blog'
   window.scrollTo({ top: 0, behavior: 'auto' })
@@ -225,9 +247,9 @@ async function handleBackToBlog() {
 }
 
 async function handleNavigateSection(sectionId = 'top') {
-  if (activeArticleId.value) {
+  if (activeArticleId.value || window.location.pathname.startsWith('/blog/')) {
     activeArticleId.value = null
-    window.history.replaceState(null, '', sectionId === 'top' ? '#top' : `#${sectionId}`)
+    window.history.pushState(null, '', sectionId === 'top' ? '/' : `/#${sectionId}`)
   }
   activeSection.value = sectionId
   await nextTick()
@@ -297,7 +319,8 @@ function setupRevealObserver(forceVisibleOnReturn = false) {
 }
 
 onMounted(() => {
-  window.addEventListener('hashchange', syncHash)
+  window.addEventListener('popstate', syncRoute)
+  window.addEventListener('hashchange', syncRoute)
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('keydown', handleGlobalKeydown)
   handleScroll()
@@ -307,7 +330,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('hashchange', syncHash)
+  window.removeEventListener('popstate', syncRoute)
+  window.removeEventListener('hashchange', syncRoute)
   window.removeEventListener('scroll', handleScroll)
   window.removeEventListener('keydown', handleGlobalKeydown)
   observer?.disconnect()

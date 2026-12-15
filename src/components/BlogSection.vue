@@ -48,7 +48,7 @@
           <a
             v-for="(article, idx) in filteredArticles"
             :key="article.id"
-            :href="`#/blog/${article.id}`"
+            :href="`/blog/${article.id}/`"
             class="article-card tilt-3d"
             @click.prevent="$emit('open-article', article.id)"
             @pointermove="articleTilt.onPointerMove"
