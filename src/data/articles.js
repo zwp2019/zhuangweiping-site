@@ -314,7 +314,7 @@ vec3 finalColor = mix(obsidian, pearl, uThemeMix);`
     tag: 'macOS · AI 语音面试',
     date: '2026-12-11',
     readTime: '7 min',
-    coverImage: '/blog/ai-interviewer-cover.png',
+    coverImage: '/showcase/app-ai-interviewer.png',
     title: 'macOS 原生 AI 模拟面试官实战：SwiftUI + AVAudioEngine 语音转写 + DeepSeek 简历深挖',
     excerpt:
       '从读取本地 Markdown 简历、DeepSeek 分层出题去重，到 AVAudioEngine 实时录音转写与 A4 PDF 复盘报告导出，拆解一款 macOS 原生 AI 面试教练的完整落地。',
@@ -331,6 +331,11 @@ vec3 finalColor = mix(obsidian, pearl, uThemeMix);`
           '市面上的通用 AI 聊天框很容易问出“请介绍一下 HashMap”这类脱离个人经历的模板题，练几轮就会大量重复。我在 MockInterviewer 中把本地简历（Markdown）直接作为上下文输入，并按候选人选择的岗位预设（Java 后端 / Web 全栈 / 物联网后端架构）、难度档位与侧重比例动态拼装出题提示词。',
           '同时，本地 SessionStore 会持久化历史练习过的题干；开启「避开历史已考题」后，DeepSeek 出题阶段会主动绕开已练题目，聚焦简历中尚未被深挖的并发边界、故障排查与架构权衡细节。'
         ],
+        figure: {
+          src: '/showcase/app-ai-interviewer-setup.png',
+          alt: 'AI 模拟面试官 macOS 原生简历导入与难度侧重配置界面',
+          caption: '图 1：AI 模拟面试官参数配置页 —— 支持简历读取、历史题目去重与难度/侧重比例调节'
+        },
         bullets: [
           '3 档难度梯度：轻松热身（概念引导）→ 标准社招（项目落地与调优）→ 深度压力面（并发边界与极端故障兜底）。',
           '3 种考察配比：「侧重项目」（80%~90% 深挖简历项目）、「均衡考察」（项目与八股各半）、「侧重八股文」（JVM/MySQL/Redis/Spring 底层原理）。',
