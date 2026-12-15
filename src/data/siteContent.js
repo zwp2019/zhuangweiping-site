@@ -147,7 +147,7 @@ export const siteContent = {
     },
     {
       id: 'ai-mock-interviewer',
-      status: '自研原生工具',
+      status: 'macOS 免费下载 · 需自配 Key',
       tag: 'macOS · AI 语音面试',
       title: 'AI 模拟面试官 MockInterviewer',
       previewImage: '/showcase/app-ai-interviewer.png',
@@ -162,14 +162,20 @@ export const siteContent = {
         }
       ],
       summary:
-        '自研 macOS 原生 AI 语音面试教练。自动读取本地简历并结合历史已考题去重，支持 DeepSeek 动态出题与追问、AVSpeechSynthesizer 语音播报、AVAudioEngine 实时录音转写以及 A4 PDF 复盘报告导出。',
+        '自研 macOS 原生 AI 语音面试教练（免费打包下载）。内置不含任何 API Key 或个人简历，解压后填入你自己的 DeepSeek API Key 并导入本地简历，即可实现简历深挖出题、历史去重、实时录音转写与 A4 PDF 复盘报告导出。',
       highlights: [
+        '免费打包下载（不含内置密钥与简历）：解压打开后，在「API 与语音设置」填入自己的 DeepSeek API Key，并导入或粘贴本地简历即可开始模拟面试（macOS 14+，如遇未签名提示请在系统设置 → 隐私与安全性点击「仍要打开」）',
         '3 档难度 + 3 种出题侧重配比，结合历史记录自动避开已考题目',
         'AVAudioEngine 单流复用同时完成录音落盘、RMS 声波计算与中文实时转写',
         'DeepSeek 多维打分点评 + 原生 NSPrintOperation 排版导出 A4 PDF 复盘报告'
       ],
       stack: ['SwiftUI', 'AVAudioEngine', 'DeepSeek', 'PDF 导出'],
       links: [
+        {
+          label: '下载 macOS 版 (.zip) ↓',
+          href: '/files/MockInterviewer-macOS.zip',
+          download: 'MockInterviewer-macOS.zip'
+        },
         {
           label: '阅读实战博文 →',
           href: '#/blog/ai-mock-interviewer',

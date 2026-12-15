@@ -55,8 +55,9 @@
                 v-for="lnk in item.links"
                 :key="lnk.href"
                 :href="lnk.href"
-                :target="lnk.internal ? undefined : '_blank'"
-                :rel="lnk.internal ? undefined : 'noopener noreferrer'"
+                :download="lnk.download || undefined"
+                :target="lnk.internal || lnk.download ? undefined : '_blank'"
+                :rel="lnk.internal || lnk.download ? undefined : 'noopener noreferrer'"
                 class="lab-link"
                 @click.stop
               >
@@ -167,8 +168,9 @@
                       v-for="(lnk, i) in selectedItem.links"
                       :key="lnk.href"
                       :href="lnk.href"
-                      :target="lnk.internal ? undefined : '_blank'"
-                      :rel="lnk.internal ? undefined : 'noopener noreferrer'"
+                      :download="lnk.download || undefined"
+                      :target="lnk.internal || lnk.download ? undefined : '_blank'"
+                      :rel="lnk.internal || lnk.download ? undefined : 'noopener noreferrer'"
                       :class="i === 0 ? 'btn-primary' : 'btn-glass'"
                       @click="lnk.internal && closeCaseModal()"
                     >

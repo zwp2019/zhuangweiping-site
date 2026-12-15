@@ -372,8 +372,8 @@ vec3 finalColor = mix(obsidian, pearl, uThemeMix);`
           'PDF 渲染层直接利用 AppKit 的 NSTextView + NSPrintOperation（saveJob）将 NSAttributedString 输出到目标 PDF URL，无需引入任何笨重的第三方浏览器内核或跨平台依赖，打包后体积轻巧且文字可复制搜索。'
         ],
         callout: {
-          title: '工程实践总结',
-          text: '整套工程全部采用 Swift + SwiftUI + AppKit 原生编写，通过脚本直接生成 AppIcon.icns 与 .app 包。把核心 Prompt 协议、本地持久化与 PDF 导出收敛到清晰的 Swift 协议层后，后续切换任意 OpenAI 兼容接口都只需改动 Base URL 与 Model 名称。'
+          title: '下载与使用说明（需自配 API Key 与简历）',
+          text: '已提供 macOS 原生安装包免费下载：https://zhuangweiping.cn/files/MockInterviewer-macOS.zip（要求 macOS 14.0+）。注意：公开安装包不包含 DeepSeek API Key 与个人简历，首次打开请在右上角「API 与语音设置」填入你自己在 platform.deepseek.com 申请的 API Key，并导入或粘贴自己的 Markdown/文本简历即可使用；如遇 macOS 提示“无法验证开发者”，前往「系统设置 → 隐私与安全性」点击「仍要打开」即可。'
         }
       }
     ]
