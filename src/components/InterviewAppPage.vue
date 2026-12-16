@@ -1,0 +1,2016 @@
+<template>
+  <section class="interview-page">
+    <div class="container interview-container">
+      <!-- Top Bar -->
+      <header class="interview-topbar">
+        <div class="topbar-left">
+          <button type="button" class="back-btn no-print" @click="$emit('back-home')">
+            ← 返回首页
+          </button>
+          <div>
+            <h1 class="page-title">AI 模拟面试官 · 网页版</h1>
+            <p class="page-subtitle">纯浏览器直连 DeepSeek / OpenAI 兼容接口 · 语音提问 + 实时转写 + 多维评分报告</p>
+          </div>
+        </div>
+
+        <div class="topbar-right no-print">
+          <span class="privacy-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
+            <span class="privacy-dot" aria-hidden="true"></span>
+            零存储模式 · 仅存于当前内存
+          </span>
+          <button type="button" class="clear-mem-btn" @click="clearAllMemory">
+            清空内存数据
+          </button>
+        </div>
+      </header>
+
+      <!-- Strict Zero-Storage Privacy Banner -->
+      <div class="glass-card privacy-banner no-print">
+        <div class="privacy-banner-icon" aria-hidden="true">🔒</div>
+        <div class="privacy-banner-text">
+          <strong>隐私安全承诺：</strong>
+          你的 <code>API Key</code>、简历正文与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
+          <code>api.deepseek.com</code>），<strong>绝不经过或上传至 zhuangweiping.cn 服务器</strong>，也<strong>绝不写入本地缓存或 Cookie</strong>；刷新或关闭页面即刻彻底清空。
+        </div>
+      </div>
+
+      <!-- Global Error Banner -->
+      <div v-if="errorMessage" class="error-banner no-print" role="alert">
+        <span>⚠ {{ errorMessage }}</span>
+        <button type="button" class="err-close" @click="errorMessage = ''">关闭</button>
+      </div>
+
+      <!-- STAGE 1: SETUP -->
+      <div v-if="stage === 'setup'" class="setup-shell">
+        <div class="setup-grid">
+          <!-- Left Column: API Settings & Resume -->
+          <div class="setup-col">
+            <section class="glass-card panel-card">
+              <div class="panel-head">
+                <h2>1. 模型与 API Key（仅内存）</h2>
+                <a
+                  href="https://platform.deepseek.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="head-link"
+                >
+                  申请 DeepSeek Key ↗
+                </a>
+              </div>
+
+              <div class="field-group">
+                <label for="api-key-input">DeepSeek / OpenAI 兼容 API Key</label>
+                <div class="input-row">
+                  <input
+                    id="api-key-input"
+                    v-model="settings.apiKey"
+                    :type="showApiKey ? 'text' : 'password'"
+                    class="text-input"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx"
+                  />
+                  <button type="button" class="btn-glass small-btn" @click="showApiKey = !showApiKey">
+                    {{ showApiKey ? '隐藏' : '显示' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="two-col-fields">
+                <div class="field-group">
+                  <label for="base-url-input">Base URL</label>
+                  <input
+                    id="base-url-input"
+                    v-model="settings.baseURL"
+                    type="url"
+                    class="text-input"
+                    placeholder="https://api.deepseek.com"
+                  />
+                </div>
+                <div class="field-group">
+                  <label for="model-select">对话模型</label>
+                  <select id="model-select" v-model="settings.model" class="text-input">
+                    <option value="deepseek-chat">deepseek-chat（推荐 · 快速稳定）</option>
+                    <option value="deepseek-reasoner">deepseek-reasoner（深度推理）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="test-conn-row">
+                <button
+                  type="button"
+                  class="btn-glass small-btn"
+                  :disabled="testingConn"
+                  @click="handleTestConnection"
+                >
+                  {{ testingConn ? '测试中...' : '测试连接' }}
+                </button>
+                <span
+                  v-if="connStatus.message"
+                  class="conn-msg"
+                  :class="connStatus.ok ? 'is-ok' : 'is-err'"
+                >
+                  {{ connStatus.message }}
+                </span>
+              </div>
+            </section>
+
+            <section class="glass-card panel-card">
+              <div class="panel-head">
+                <h2>2. 参照简历（仅本地读取）</h2>
+                <span class="meta-pill" :class="{ 'is-ready': resumeCharCount > 0 }">
+                  {{ resumeCharCount > 0 ? `${resumeCharCount} 字 · ${resumeLineCount} 行` : '待导入' }}
+                </span>
+              </div>
+
+              <div class="resume-actions">
+                <input
+                  ref="fileInputRef"
+                  type="file"
+                  accept=".md,.txt,.markdown,text/plain,text/markdown"
+                  class="hidden-file-input"
+                  @change="handleResumeFile"
+                />
+                <button type="button" class="btn-glass small-btn" @click="triggerFilePicker">
+                  选择本地 .md / .txt 文件...
+                </button>
+                <button type="button" class="btn-glass small-btn" @click="fillSampleResume">
+                  填入示例简历体验
+                </button>
+                <button
+                  v-if="resumeText"
+                  type="button"
+                  class="btn-glass small-btn"
+                  @click="resumeText = ''"
+                >
+                  清空简历
+                </button>
+              </div>
+
+              <textarea
+                v-model="resumeText"
+                rows="10"
+                class="resume-textarea"
+                placeholder="在这里直接粘贴你的简历内容（Markdown 或纯文本均可），或点击上方按钮从电脑选择 .md / .txt 文件。所有内容只在浏览器当前内存处理。"
+              ></textarea>
+            </section>
+          </div>
+
+          <!-- Right Column: Interview Parameters -->
+          <div class="setup-col">
+            <section class="glass-card panel-card">
+              <div class="panel-head">
+                <h2>3. 面试参数配置</h2>
+              </div>
+
+              <div class="field-group">
+                <label for="target-role-input">目标岗位</label>
+                <input
+                  id="target-role-input"
+                  v-model="config.targetRole"
+                  type="text"
+                  class="text-input"
+                  placeholder="例如：Java后端工程师"
+                />
+                <div class="chip-row">
+                  <button
+                    v-for="role in ROLE_PRESETS"
+                    :key="role"
+                    type="button"
+                    class="preset-chip"
+                    :class="{ active: config.targetRole === role }"
+                    @click="config.targetRole = role"
+                  >
+                    {{ role }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="slider-label-row">
+                  <label for="q-count-range">面试题数</label>
+                  <span class="highlight-val">{{ config.questionCount }} 道题</span>
+                </div>
+                <input
+                  id="q-count-range"
+                  v-model.number="config.questionCount"
+                  type="range"
+                  min="5"
+                  max="18"
+                  step="1"
+                  class="range-slider"
+                />
+                <div class="range-scale">
+                  <span>5 题（轻量）</span>
+                  <span>8 题（标准）</span>
+                  <span>18 题（完整）</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label>考察深度</label>
+                <div class="seg-group">
+                  <button
+                    v-for="opt in DIFFICULTY_OPTIONS"
+                    :key="opt.value"
+                    type="button"
+                    class="seg-btn"
+                    :class="{ active: config.difficulty === opt.value }"
+                    @click="config.difficulty = opt.value"
+                  >
+                    {{ opt.label }}
+                  </button>
+                </div>
+                <p class="field-hint">{{ activeDifficultyDesc }}</p>
+              </div>
+
+              <div class="field-group">
+                <label>出题侧重</label>
+                <div class="seg-group">
+                  <button
+                    v-for="opt in FOCUS_OPTIONS"
+                    :key="opt.value"
+                    type="button"
+                    class="seg-btn"
+                    :class="{ active: config.focus === opt.value }"
+                    @click="config.focus = opt.value"
+                  >
+                    {{ opt.label }}
+                  </button>
+                </div>
+                <p class="field-hint">{{ activeFocusDesc }}</p>
+              </div>
+
+              <div class="divider"></div>
+
+              <label class="switch-row">
+                <input v-model="config.instantFeedback" type="checkbox" />
+                <span>每题作答后立即显示 AI 评分与参考思路</span>
+              </label>
+
+              <label class="switch-row">
+                <input v-model="config.autoSpeakQuestion" type="checkbox" />
+                <span>出题与切题后自动语音朗读题目（中文语音）</span>
+              </label>
+            </section>
+
+            <section class="glass-card cta-card">
+              <div>
+                <h3>准备好开始了吗？</h3>
+                <p>
+                  基于简历定制 {{ config.questionCount }} 道深度面试题，支持语音转写与多维评分复盘；需要本地免配置历史归档可前往下载 macOS 原生版。
+                </p>
+              </div>
+              <button type="button" class="btn-primary start-btn" @click="startInterview">
+                开始模拟面试 →
+              </button>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 2: GENERATING -->
+      <div v-else-if="stage === 'generating'" class="glass-card center-stage">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>{{ generatingStatus }}</h2>
+        <p>正在分析你的简历项目亮点与技术栈边界，通常需要 8 ～ 20 秒...</p>
+      </div>
+
+      <!-- STAGE 3: INTERVIEWING -->
+      <div v-else-if="stage === 'interviewing' && currentRecord" class="interview-stage">
+        <!-- Progress Bar Header -->
+        <div class="glass-card session-bar">
+          <div class="session-meta">
+            <span class="q-progress-pill">第 {{ currentIndex + 1 }} / {{ records.length }} 题</span>
+            <span class="meta-subtle">{{ config.targetRole }} · {{ config.difficulty }}</span>
+            <span class="meta-subtle">已用时 {{ formatDuration(totalElapsedSeconds) }}</span>
+          </div>
+
+          <div class="session-actions">
+            <button
+              type="button"
+              class="btn-glass small-btn"
+              :disabled="evaluatingCurrent || generatingReport"
+              @click="finishAndGenerateReport"
+            >
+              {{ generatingReport ? '正在生成总评...' : '提前结束并生成总评' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="progress-rail">
+          <div
+            class="progress-fill"
+            :style="{ width: `${((currentIndex + 1) / records.length) * 100}%` }"
+          ></div>
+        </div>
+
+        <!-- Question Card -->
+        <article class="glass-card question-card">
+          <div class="question-head">
+            <span class="cat-badge">{{ currentRecord.question.category }}</span>
+            <button type="button" class="btn-glass small-btn" @click="toggleSpeakQuestion">
+              {{ isSpeaking ? '⏹ 停止朗读' : '🔊 语音朗读题目' }}
+            </button>
+          </div>
+
+          <h2 class="question-text">{{ currentRecord.question.question }}</h2>
+
+          <p v-if="currentRecord.question.intent" class="question-intent">
+            <strong>考察意图：</strong>{{ currentRecord.question.intent }}
+          </p>
+        </article>
+
+        <!-- Answer & Voice Input Card -->
+        <section class="glass-card answer-card">
+          <div class="answer-head">
+            <h3>你的回答（支持语音实时转写或手动输入）</h3>
+            <div class="voice-controls">
+              <button
+                v-if="speechSupported"
+                type="button"
+                class="voice-btn"
+                :class="{ recording: isRecording }"
+                @click="toggleRecording"
+              >
+                <span class="rec-dot" aria-hidden="true"></span>
+                {{ isRecording ? `停止录音转写 (${formatDuration(questionAnswerSeconds)})` : '🎙 开始语音作答' }}
+              </button>
+              <span v-else class="asr-fallback-note">
+                当前浏览器不支持 Web Speech 实时转写，可直接打字作答（建议使用 Chrome / Edge / Safari）
+              </span>
+            </div>
+          </div>
+
+          <!-- Real-time Web Audio API Waveform -->
+          <div v-if="isRecording" class="waveform-box" aria-label="实时麦克风波形">
+            <div class="waveform-bars">
+              <span
+                v-for="(level, idx) in waveLevels"
+                :key="idx"
+                class="wave-bar"
+                :style="{ height: `${Math.max(12, Math.round(level * 100))}%` }"
+              ></span>
+            </div>
+            <span class="waveform-hint">正在监听麦克风并实时转写中文... {{ interimTranscript }}</span>
+          </div>
+
+          <textarea
+            v-model="currentRecord.transcript"
+            rows="6"
+            class="answer-textarea"
+            placeholder="点击「开始语音作答」口述你的思路，或者直接在这里输入/补充你的回答内容..."
+          ></textarea>
+
+          <div class="answer-footer">
+            <div class="footer-left-btns">
+              <button
+                type="button"
+                class="btn-primary"
+                :disabled="evaluatingCurrent || generatingReport"
+                @click="submitCurrentAnswer"
+              >
+                {{
+                  evaluatingCurrent
+                    ? 'AI 评分点评中...'
+                    : config.instantFeedback
+                    ? '提交本题并 AI 评分'
+                    : currentIndex < records.length - 1
+                    ? '保存回答并下一题 →'
+                    : '提交并生成总评报告 →'
+                }}
+              </button>
+              <button
+                type="button"
+                class="btn-glass small-btn"
+                :disabled="evaluatingCurrent || generatingReport"
+                @click="skipCurrentQuestion"
+              >
+                跳过本题
+              </button>
+            </div>
+
+            <div class="footer-right-btns">
+              <button
+                type="button"
+                class="btn-glass small-btn"
+                :disabled="currentIndex === 0 || evaluatingCurrent"
+                @click="goToQuestion(currentIndex - 1)"
+              >
+                ← 上一题
+              </button>
+              <button
+                v-if="currentIndex < records.length - 1"
+                type="button"
+                class="btn-glass small-btn"
+                :disabled="evaluatingCurrent"
+                @click="goToQuestion(currentIndex + 1)"
+              >
+                下一题 →
+              </button>
+              <button
+                v-else
+                type="button"
+                class="btn-primary"
+                :disabled="evaluatingCurrent || generatingReport"
+                @click="finishAndGenerateReport"
+              >
+                {{ generatingReport ? '生成中...' : '完成面试并看总评 ✓' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Instant Evaluation Card -->
+        <section v-if="currentRecord.evaluation" class="glass-card eval-card">
+          <div class="eval-head">
+            <div>
+              <span class="eval-eyebrow">DeepSeek 单题多维点评</span>
+              <h3>本题综合评分</h3>
+            </div>
+            <div class="score-badge" :class="scoreClass(currentRecord.evaluation.score)">
+              {{ currentRecord.evaluation.score }} <span>/ 100</span>
+            </div>
+          </div>
+
+          <div class="dim-grid">
+            <div v-for="dim in formatDimensions(currentRecord.evaluation.dimensions)" :key="dim.label" class="dim-item">
+              <div class="dim-top">
+                <span>{{ dim.label }}</span>
+                <strong>{{ dim.value }}</strong>
+              </div>
+              <div class="dim-track">
+                <div class="dim-fill" :style="{ width: `${Math.min(100, dim.value)}%` }"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="eval-columns">
+            <div class="eval-col">
+              <h4>✓ 回答亮点</h4>
+              <ul>
+                <li v-for="(s, i) in currentRecord.evaluation.strengths" :key="i">{{ s }}</li>
+              </ul>
+            </div>
+            <div class="eval-col">
+              <h4>! 不足与改进</h4>
+              <ul>
+                <li v-for="(w, i) in currentRecord.evaluation.weaknesses" :key="i">{{ w }}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div v-if="currentRecord.evaluation.missedPoints?.length" class="eval-block">
+            <h4>遗漏要点</h4>
+            <ul>
+              <li v-for="(m, i) in currentRecord.evaluation.missedPoints" :key="i">{{ m }}</li>
+            </ul>
+          </div>
+
+          <div v-if="currentRecord.evaluation.referenceAnswer" class="eval-ref">
+            <h4>参考高分回答思路</h4>
+            <p>{{ currentRecord.evaluation.referenceAnswer }}</p>
+          </div>
+
+          <div v-if="currentRecord.evaluation.followUpHint" class="eval-followup">
+            <strong>可能的深挖追问：</strong>{{ currentRecord.evaluation.followUpHint }}
+          </div>
+        </section>
+      </div>
+
+      <!-- STAGE 4: REPORT -->
+      <div v-else-if="stage === 'report'" class="report-stage">
+        <div class="glass-card report-hero">
+          <div class="report-hero-top">
+            <div>
+              <span class="eval-eyebrow">Mock Interview Summary Report</span>
+              <h2>{{ config.targetRole }} · 模拟面试复盘报告</h2>
+              <p class="report-sub">
+                难度：{{ config.difficulty }} · 共 {{ records.length }} 题 · 累计用时 {{ formatDuration(totalElapsedSeconds) }}
+              </p>
+            </div>
+            <div v-if="finalReport" class="report-score-box">
+              <div class="score-badge large" :class="scoreClass(finalReport.overallScore)">
+                {{ finalReport.overallScore }} <span>分</span>
+              </div>
+              <span class="decision-pill">{{ finalReport.hiringDecision }}</span>
+            </div>
+          </div>
+
+          <div v-if="finalReport?.dimensions" class="dim-grid">
+            <div v-for="dim in formatDimensions(finalReport.dimensions)" :key="dim.label" class="dim-item">
+              <div class="dim-top">
+                <span>{{ dim.label }}</span>
+                <strong>{{ dim.value }}</strong>
+              </div>
+              <div class="dim-track">
+                <div class="dim-fill" :style="{ width: `${Math.min(100, dim.value)}%` }"></div>
+              </div>
+            </div>
+          </div>
+
+          <p v-if="finalReport?.overallComment" class="overall-comment">
+            {{ finalReport.overallComment }}
+          </p>
+
+          <div v-if="finalReport" class="eval-columns">
+            <div class="eval-col">
+              <h4>核心竞争优势</h4>
+              <ul>
+                <li v-for="(s, i) in finalReport.topStrengths" :key="i">{{ s }}</li>
+              </ul>
+            </div>
+            <div class="eval-col">
+              <h4>可执行提升建议</h4>
+              <ul>
+                <li v-for="(p, i) in finalReport.improvementPlan" :key="i">{{ p }}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="report-actions no-print">
+            <button type="button" class="btn-primary" @click="exportMarkdownReport">
+              导出 Markdown 复盘 (.md) ↓
+            </button>
+            <button type="button" class="btn-glass" @click="printReport">
+              打印 / 另存为 A4 PDF
+            </button>
+            <button type="button" class="btn-glass" @click="restartSetup">
+              重新开始新面试
+            </button>
+          </div>
+        </div>
+
+        <!-- Per-question Review Cards -->
+        <div class="report-qa-list">
+          <article v-for="rec in records" :key="rec.question.index" class="glass-card report-qa-card">
+            <div class="qa-head">
+              <span class="cat-badge">Q{{ rec.question.index }} · {{ rec.question.category }}</span>
+              <span v-if="rec.skipped" class="status-tag muted">已跳过</span>
+              <span v-else-if="rec.evaluation" class="status-tag" :class="scoreClass(rec.evaluation.score)">
+                {{ rec.evaluation.score }} 分
+              </span>
+              <span v-else class="status-tag muted">未评分</span>
+            </div>
+
+            <h3>{{ rec.question.question }}</h3>
+
+            <div class="qa-answer-box">
+              <strong>你的回答：</strong>
+              <p>{{ rec.transcript?.trim() || '（未作答 / 已跳过）' }}</p>
+            </div>
+
+            <div v-if="rec.evaluation" class="qa-eval-details">
+              <p v-if="rec.evaluation.strengths?.length">
+                <strong>亮点：</strong>{{ rec.evaluation.strengths.join('；') }}
+              </p>
+              <p v-if="rec.evaluation.weaknesses?.length">
+                <strong>不足：</strong>{{ rec.evaluation.weaknesses.join('；') }}
+              </p>
+              <p v-if="rec.evaluation.referenceAnswer">
+                <strong>参考思路：</strong>{{ rec.evaluation.referenceAnswer }}
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import {
+  DIFFICULTY_OPTIONS,
+  FOCUS_OPTIONS,
+  ROLE_PRESETS,
+  evaluateAnswer,
+  generateFinalReport,
+  generateQuestions,
+  testConnection
+} from '../utils/deepSeekClient.js'
+
+defineEmits(['back-home'])
+
+// Pure in-memory reactive state (no storage persistence of any kind)
+const stage = ref('setup') // 'setup' | 'generating' | 'interviewing' | 'report'
+const errorMessage = ref('')
+
+const settings = reactive({
+  apiKey: '',
+  baseURL: 'https://api.deepseek.com',
+  model: 'deepseek-chat'
+})
+const showApiKey = ref(false)
+const testingConn = ref(false)
+const connStatus = reactive({ ok: false, message: '' })
+
+const resumeText = ref('')
+const fileInputRef = ref(null)
+
+const config = reactive({
+  targetRole: 'Java后端工程师',
+  questionCount: 8,
+  difficulty: '标准社招（中高级）',
+  focus: '均衡考察',
+  instantFeedback: true,
+  autoSpeakQuestion: true
+})
+
+const generatingStatus = ref('正在生成面试题目...')
+const records = ref([])
+const currentIndex = ref(0)
+const evaluatingCurrent = ref(false)
+const generatingReport = ref(false)
+const finalReport = ref(null)
+
+// Timers
+const totalElapsedSeconds = ref(0)
+const questionAnswerSeconds = ref(0)
+let sessionTimer = null
+let answerTimer = null
+
+// Speech synthesis & recognition
+const isSpeaking = ref(false)
+const isRecording = ref(false)
+const interimTranscript = ref('')
+const waveLevels = ref(new Array(24).fill(0.14))
+const speechSupported =
+  typeof window !== 'undefined' &&
+  ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+
+let recognition = null
+let audioStream = null
+let audioCtx = null
+let analyser = null
+let waveFrameId = null
+let transcriptBeforeRec = ''
+
+const resumeCharCount = computed(() => resumeText.value.trim().length)
+const resumeLineCount = computed(() =>
+  resumeText.value.split(/\r?\n/).filter((l) => l.trim().length > 0).length
+)
+
+const activeDifficultyDesc = computed(
+  () => DIFFICULTY_OPTIONS.find((d) => d.value === config.difficulty)?.promptDescription || ''
+)
+const activeFocusDesc = computed(
+  () => FOCUS_OPTIONS.find((f) => f.value === config.focus)?.uiDescription || ''
+)
+
+const currentRecord = computed(() => records.value[currentIndex.value] || null)
+
+function formatDuration(sec) {
+  const s = Math.max(0, Math.floor(sec))
+  const mm = String(Math.floor(s / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return `${mm}:${ss}`
+}
+
+function formatDimensions(dims) {
+  return [
+    { label: '技术准确度', value: dims?.accuracy ?? 0 },
+    { label: '架构深度', value: dims?.depth ?? 0 },
+    { label: '表达结构', value: dims?.structure ?? 0 },
+    { label: '简历贴合度', value: dims?.relevance ?? 0 }
+  ]
+}
+
+function scoreClass(score) {
+  if (score >= 85) return 'is-great'
+  if (score >= 70) return 'is-good'
+  if (score >= 60) return 'is-warn'
+  return 'is-low'
+}
+
+function triggerFilePicker() {
+  fileInputRef.value?.click()
+}
+
+function handleResumeFile(event) {
+  const file = event.target?.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    resumeText.value = String(reader.result || '').trim()
+    errorMessage.value = ''
+  }
+  reader.onerror = () => {
+    errorMessage.value = '读取本地简历文件失败，请尝试直接复制粘贴文本。'
+  }
+  reader.readAsText(file, 'utf-8')
+  event.target.value = ''
+}
+
+function fillSampleResume() {
+  resumeText.value = `# 候选人简历示例（Java 后端 / 全栈工程师）
+- 7 年后端与全栈研发经验，熟悉 Java / Spring Boot / MySQL / Redis / RabbitMQ / Netty 与 Vue 3。
+- 【智慧消防物联网平台】负责万台级探测器并发接入，基于 Netty LengthFieldBasedFrameDecoder + IdleStateHandler 解决粘包与半开连接问题，配合 RabbitMQ 与 Redis SETNX 消峰幂等处理断电重连告警洪峰。
+- 【慢查询治理与信创迁移】对千万级告警历史表做联合索引重排与 Keyset 游标分页改写，将深分页接口从 3.2s 降至 40ms；完成 openEuler + openGauss 国产化数据库适配与对账核验。
+- 【AI 应用落地】搭建政企大模型 SSE 流式分析服务，实现断线重连恢复与抢占取消控制。`
+  errorMessage.value = ''
+}
+
+async function handleTestConnection() {
+  connStatus.message = ''
+  testingConn.value = true
+  try {
+    const msg = await testConnection({
+      apiKey: settings.apiKey,
+      baseURL: settings.baseURL
+    })
+    connStatus.ok = true
+    connStatus.message = msg
+  } catch (err) {
+    connStatus.ok = false
+    connStatus.message = err.message || '连接测试失败'
+  } finally {
+    testingConn.value = false
+  }
+}
+
+function stopSpeaking() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
+  }
+  isSpeaking.value = false
+}
+
+function speakText(text) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return
+  stopSpeaking()
+  const utter = new SpeechSynthesisUtterance(text)
+  utter.lang = 'zh-CN'
+  utter.rate = 1.05
+  utter.onstart = () => {
+    isSpeaking.value = true
+  }
+  utter.onend = () => {
+    isSpeaking.value = false
+  }
+  utter.onerror = () => {
+    isSpeaking.value = false
+  }
+  window.speechSynthesis.speak(utter)
+}
+
+function toggleSpeakQuestion() {
+  if (isSpeaking.value) {
+    stopSpeaking()
+  } else if (currentRecord.value?.question?.question) {
+    speakText(currentRecord.value.question.question)
+  }
+}
+
+function stopWaveform() {
+  if (waveFrameId) {
+    cancelAnimationFrame(waveFrameId)
+    waveFrameId = null
+  }
+  if (audioStream) {
+    audioStream.getTracks().forEach((t) => t.stop())
+    audioStream = null
+  }
+  if (audioCtx) {
+    audioCtx.close().catch(() => {})
+    audioCtx = null
+  }
+  analyser = null
+  waveLevels.value = new Array(24).fill(0.14)
+}
+
+async function startWaveform() {
+  if (!navigator.mediaDevices?.getUserMedia) return
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext
+    audioCtx = new AudioContextClass()
+    const source = audioCtx.createMediaStreamSource(audioStream)
+    analyser = audioCtx.createAnalyser()
+    analyser.fftSize = 64
+    source.connect(analyser)
+    const dataArray = new Uint8Array(analyser.frequencyBinCount)
+
+    const tick = () => {
+      if (!isRecording.value || !analyser) return
+      analyser.getByteFrequencyData(dataArray)
+      const bars = []
+      const step = Math.max(1, Math.floor(dataArray.length / 24))
+      for (let i = 0; i < 24; i++) {
+        const val = dataArray[i * step] || 0
+        bars.push(Math.min(1, Math.max(0.12, val / 180)))
+      }
+      waveLevels.value = bars
+      waveFrameId = requestAnimationFrame(tick)
+    }
+    tick()
+  } catch {
+    // Mic permission denied or unavailable for visual wave; SpeechRecognition may still run or prompt
+  }
+}
+
+function stopRecording() {
+  isRecording.value = false
+  interimTranscript.value = ''
+  if (answerTimer) {
+    clearInterval(answerTimer)
+    answerTimer = null
+  }
+  if (recognition) {
+    try {
+      recognition.onend = null
+      recognition.stop()
+    } catch {
+      // ignore
+    }
+    recognition = null
+  }
+  stopWaveform()
+}
+
+async function startRecording() {
+  if (!speechSupported || !currentRecord.value) return
+  stopSpeaking()
+  errorMessage.value = ''
+
+  const RecClass = window.SpeechRecognition || window.webkitSpeechRecognition
+  recognition = new RecClass()
+  recognition.lang = 'zh-CN'
+  recognition.continuous = true
+  recognition.interimResults = true
+
+  transcriptBeforeRec = currentRecord.value.transcript
+    ? currentRecord.value.transcript.trim() + (currentRecord.value.transcript.trim() ? '\n' : '')
+    : ''
+  let finalizedChunk = ''
+
+  recognition.onresult = (event) => {
+    let interim = ''
+    let finalDelta = ''
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const seg = event.results[i][0]?.transcript || ''
+      if (event.results[i].isFinal) {
+        finalDelta += seg
+      } else {
+        interim += seg
+      }
+    }
+    if (finalDelta) {
+      finalizedChunk += finalDelta
+    }
+    interimTranscript.value = interim
+    if (currentRecord.value) {
+      currentRecord.value.transcript = (transcriptBeforeRec + finalizedChunk + interim).trimStart()
+    }
+  }
+
+  recognition.onerror = (event) => {
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      errorMessage.value = '浏览器未授予麦克风或语音识别权限，请允许权限后重试，或直接打字输入回答。'
+      stopRecording()
+    }
+  }
+
+  recognition.onend = () => {
+    // Keep recording cleanly stopped
+    if (isRecording.value) {
+      stopRecording()
+    }
+  }
+
+  isRecording.value = true
+  questionAnswerSeconds.value = 0
+  if (answerTimer) clearInterval(answerTimer)
+  answerTimer = setInterval(() => {
+    questionAnswerSeconds.value += 1
+    if (currentRecord.value) {
+      currentRecord.value.durationSeconds += 1
+    }
+  }, 1000)
+
+  try {
+    recognition.start()
+    startWaveform()
+  } catch (err) {
+    errorMessage.value = `无法启动语音识别：${err.message}`
+    stopRecording()
+  }
+}
+
+function toggleRecording() {
+  if (isRecording.value) {
+    stopRecording()
+  } else {
+    startRecording()
+  }
+}
+
+function startSessionTimer() {
+  if (sessionTimer) clearInterval(sessionTimer)
+  sessionTimer = setInterval(() => {
+    totalElapsedSeconds.value += 1
+  }, 1000)
+}
+
+function stopAllTimersAndAudio() {
+  stopRecording()
+  stopSpeaking()
+  if (sessionTimer) {
+    clearInterval(sessionTimer)
+    sessionTimer = null
+  }
+}
+
+async function startInterview() {
+  errorMessage.value = ''
+  if (!settings.apiKey.trim()) {
+    errorMessage.value = '请先输入你自己的 DeepSeek API Key（仅保存在当前网页内存）。'
+    return
+  }
+  if (!resumeText.value.trim()) {
+    errorMessage.value = '请先导入本地简历或粘贴简历文本，也可点击「填入示例简历体验」。'
+    return
+  }
+
+  stage.value = 'generating'
+  generatingStatus.value = `正在按「${config.focus}」为你定制 ${config.questionCount} 道面试题...`
+
+  try {
+    const questions = await generateQuestions({
+      resume: resumeText.value.trim(),
+      config: { ...config },
+      settings: { ...settings }
+    })
+
+    records.value = questions.map((q) => ({
+      question: q,
+      transcript: '',
+      durationSeconds: 0,
+      skipped: false,
+      evaluation: null
+    }))
+    currentIndex.value = 0
+    totalElapsedSeconds.value = 0
+    finalReport.value = null
+    stage.value = 'interviewing'
+    startSessionTimer()
+
+    if (config.autoSpeakQuestion && records.value[0]?.question?.question) {
+      speakText(records.value[0].question.question)
+    }
+  } catch (err) {
+    stage.value = 'setup'
+    errorMessage.value = err.message || '生成面试题目失败，请检查 API Key 或网络。'
+  }
+}
+
+function goToQuestion(idx) {
+  if (idx < 0 || idx >= records.value.length) return
+  stopRecording()
+  stopSpeaking()
+  currentIndex.value = idx
+  if (config.autoSpeakQuestion && records.value[idx]?.question?.question) {
+    speakText(records.value[idx].question.question)
+  }
+}
+
+async function submitCurrentAnswer() {
+  const rec = currentRecord.value
+  if (!rec) return
+  stopRecording()
+  stopSpeaking()
+  errorMessage.value = ''
+
+  if (!config.instantFeedback) {
+    if (currentIndex.value < records.value.length - 1) {
+      goToQuestion(currentIndex.value + 1)
+    } else {
+      await finishAndGenerateReport()
+    }
+    return
+  }
+
+  evaluatingCurrent.value = true
+  try {
+    const evalResult = await evaluateAnswer({
+      resume: resumeText.value.trim(),
+      question: rec.question,
+      transcript: rec.transcript,
+      durationSeconds: rec.durationSeconds,
+      settings: { ...settings }
+    })
+    rec.skipped = false
+    rec.evaluation = evalResult
+  } catch (err) {
+    errorMessage.value = err.message || 'AI 评分失败，请稍后重试。'
+  } finally {
+    evaluatingCurrent.value = false
+  }
+}
+
+function skipCurrentQuestion() {
+  const rec = currentRecord.value
+  if (!rec) return
+  stopRecording()
+  stopSpeaking()
+  rec.skipped = true
+  if (currentIndex.value < records.value.length - 1) {
+    goToQuestion(currentIndex.value + 1)
+  } else {
+    finishAndGenerateReport()
+  }
+}
+
+async function finishAndGenerateReport() {
+  stopAllTimersAndAudio()
+  errorMessage.value = ''
+  generatingReport.value = true
+
+  try {
+    // Evaluate answered but unevaluated questions sequentially so final report has full context
+    for (const rec of records.value) {
+      if (!rec.skipped && !rec.evaluation && rec.transcript.trim()) {
+        rec.evaluation = await evaluateAnswer({
+          resume: resumeText.value.trim(),
+          question: rec.question,
+          transcript: rec.transcript,
+          durationSeconds: rec.durationSeconds,
+          settings: { ...settings }
+        })
+      }
+    }
+
+    finalReport.value = await generateFinalReport({
+      resume: resumeText.value.trim(),
+      config: { ...config },
+      records: records.value,
+      settings: { ...settings }
+    })
+    stage.value = 'report'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (err) {
+    errorMessage.value = err.message || '生成总评报告失败，请重试。'
+  } finally {
+    generatingReport.value = false
+  }
+}
+
+function exportMarkdownReport() {
+  const lines = [
+    `# AI 模拟面试复盘报告 — ${config.targetRole}`,
+    '',
+    `- **考察难度**：${config.difficulty}`,
+    `- **出题侧重**：${config.focus}`,
+    `- **累计用时**：${formatDuration(totalElapsedSeconds.value)}`
+  ]
+
+  if (finalReport.value) {
+    lines.push(`- **综合评分**：${finalReport.value.overallScore} / 100（${finalReport.value.hiringDecision}）`)
+    lines.push('', '## 综合评语', finalReport.value.overallComment)
+    if (finalReport.value.topStrengths?.length) {
+      lines.push('', '## 核心优势', ...finalReport.value.topStrengths.map((s) => `- ${s}`))
+    }
+    if (finalReport.value.improvementPlan?.length) {
+      lines.push('', '## 提升建议', ...finalReport.value.improvementPlan.map((p) => `- ${p}`))
+    }
+  }
+
+  lines.push('', '## 逐题复盘记录')
+  for (const rec of records.value) {
+    lines.push(
+      '',
+      `### Q${rec.question.index} [${rec.question.category}] ${rec.question.question}`,
+      '',
+      `**你的回答**：`,
+      rec.transcript?.trim() || '（未作答 / 已跳过）'
+    )
+    if (rec.evaluation) {
+      lines.push(
+        '',
+        `**评分**：${rec.evaluation.score}/100`,
+        `- **亮点**：${rec.evaluation.strengths.join('；')}`,
+        `- **不足**：${rec.evaluation.weaknesses.join('；')}`,
+        `- **参考高分思路**：${rec.evaluation.referenceAnswer}`
+      )
+    }
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `AI模拟面试复盘-${config.targetRole}-${new Date().toISOString().slice(0, 10)}.md`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+function printReport() {
+  window.print()
+}
+
+function restartSetup() {
+  stopAllTimersAndAudio()
+  records.value = []
+  finalReport.value = null
+  currentIndex.value = 0
+  totalElapsedSeconds.value = 0
+  errorMessage.value = ''
+  stage.value = 'setup'
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function clearAllMemory() {
+  stopAllTimersAndAudio()
+  settings.apiKey = ''
+  settings.baseURL = 'https://api.deepseek.com'
+  settings.model = 'deepseek-chat'
+  connStatus.message = ''
+  resumeText.value = ''
+  records.value = []
+  finalReport.value = null
+  currentIndex.value = 0
+  totalElapsedSeconds.value = 0
+  errorMessage.value = ''
+  stage.value = 'setup'
+}
+
+onBeforeUnmount(() => {
+  stopAllTimersAndAudio()
+})
+</script>
+
+<style scoped>
+.interview-page {
+  position: relative;
+  z-index: 2;
+  padding: 112px 0 84px;
+}
+
+.interview-container {
+  max-width: 1140px;
+}
+
+.interview-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.back-btn:hover {
+  border-color: var(--accent-ice);
+  transform: translateX(-2px);
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.1);
+  color: var(--accent-green);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.privacy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-green);
+}
+
+.clear-mem-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.clear-mem-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-ice);
+}
+
+.privacy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border-color: rgba(125, 211, 252, 0.26);
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.08), rgba(52, 211, 153, 0.06));
+}
+
+.privacy-banner-icon {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.privacy-banner-text {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.privacy-banner-text strong {
+  color: var(--text-primary);
+}
+
+.privacy-banner-text code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--accent-ice);
+  font-size: 12.5px;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--accent-amber);
+  font-size: 13.5px;
+}
+
+.err-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.setup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel-card {
+  padding: 22px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.head-link {
+  font-size: 12.5px;
+  color: var(--accent-ice);
+  text-decoration: none;
+}
+
+.head-link:hover {
+  text-decoration: underline;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 15px;
+}
+
+.field-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.two-col-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.text-input,
+.resume-textarea,
+.answer-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.text-input:focus,
+.resume-textarea:focus,
+.answer-textarea:focus {
+  border-color: var(--accent-ice);
+}
+
+.resume-textarea,
+.answer-textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.small-btn {
+  padding: 8px 14px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.test-conn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.conn-msg {
+  font-size: 12.5px;
+}
+
+.conn-msg.is-ok {
+  color: var(--accent-green);
+}
+
+.conn-msg.is-err {
+  color: var(--accent-amber);
+}
+
+.meta-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.meta-pill.is-ready {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--accent-green);
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.preset-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-chip.active {
+  border-color: var(--accent-ice);
+  color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.12);
+}
+
+.slider-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.highlight-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-ice);
+}
+
+.range-slider {
+  width: 100%;
+  accent-color: var(--accent-ice);
+}
+
+.range-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.seg-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.seg-btn.active {
+  border-color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.16);
+  color: var(--text-primary);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.cta-card {
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cta-card h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.cta-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  max-width: 360px;
+}
+
+.start-btn {
+  padding: 12px 22px;
+  font-size: 14px;
+}
+
+.center-stage {
+  padding: 64px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.center-stage h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.center-stage p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--accent-ice);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.interview-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.session-bar {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.session-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.q-progress-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.16);
+  color: var(--accent-ice);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.meta-subtle {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.progress-rail {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
+  transition: width 0.25s ease;
+}
+
+.question-card,
+.answer-card,
+.eval-card,
+.report-hero,
+.report-qa-card {
+  padding: 22px;
+}
+
+.question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cat-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--accent-pearl);
+}
+
+.question-text {
+  margin: 0 0 12px;
+  font-size: clamp(18px, 2.2vw, 22px);
+  line-height: 1.5;
+}
+
+.question-intent {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.answer-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-btn.recording {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.asr-fallback-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.waveform-box {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid rgba(125, 211, 252, 0.2);
+}
+
+.waveform-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  margin-bottom: 6px;
+}
+
+.wave-bar {
+  flex: 1;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent-ice), var(--accent-pearl));
+  transition: height 0.08s linear;
+}
+
+.waveform-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.answer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.footer-left-btns,
+.footer-right-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eval-head,
+.report-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.eval-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ice);
+  margin-bottom: 4px;
+}
+
+.eval-head h3,
+.report-hero-top h2 {
+  margin: 0;
+}
+
+.score-badge {
+  padding: 8px 18px;
+  border-radius: 14px;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.score-badge span {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.score-badge.is-great,
+.status-tag.is-great {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--accent-green);
+}
+
+.score-badge.is-good,
+.status-tag.is-good {
+  background: rgba(125, 211, 252, 0.16);
+  color: var(--accent-ice);
+}
+
+.score-badge.is-warn,
+.status-tag.is-warn {
+  background: rgba(251, 191, 36, 0.16);
+  color: var(--accent-amber);
+}
+
+.score-badge.is-low,
+.status-tag.is-low {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.dim-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+
+.dim-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+}
+
+.dim-top strong {
+  color: var(--text-primary);
+}
+
+.dim-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.dim-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
+}
+
+.eval-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.eval-col h4,
+.eval-block h4,
+.eval-ref h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.eval-col ul,
+.eval-block ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.eval-ref {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  margin-bottom: 10px;
+}
+
+.eval-ref p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.eval-followup {
+  font-size: 13px;
+  color: var(--accent-ice);
+}
+
+.report-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.report-sub {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.report-score-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.decision-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.overall-comment {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin: 0 0 18px;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.report-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.status-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-tag.muted {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.report-qa-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.qa-answer-box p,
+.qa-eval-details p {
+  margin: 4px 0 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .setup-grid,
+  .dim-grid,
+  .eval-columns,
+  .two-col-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .interview-page {
+    padding: 0;
+  }
+  .glass-card {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+  }
+}
+</style>

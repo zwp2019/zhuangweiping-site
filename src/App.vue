@@ -1,6 +1,6 @@
 <template>
   <div class="site-root" :class="{ 'is-clear-screen': clearScreen }">
-    <div v-if="!activeArticle && !clearScreen" class="home-scroll-bar" aria-hidden="true">
+    <div v-if="!activeArticle && !isInterviewRoute && !clearScreen" class="home-scroll-bar" aria-hidden="true">
       <div class="home-scroll-fill" :style="{ width: `${scrollProgress}%` }"></div>
     </div>
 
@@ -29,7 +29,11 @@
       />
 
       <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
-        <main v-if="activeArticle" key="article">
+        <main v-if="isInterviewRoute" key="interview">
+          <InterviewAppPage @back-home="handleNavigateSection('top')" />
+        </main>
+
+        <main v-else-if="activeArticle" key="article">
           <ArticleDetailPage
             :article="activeArticle"
             :all-articles="siteContent.articles"
@@ -90,7 +94,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { siteContent } from './data/siteContent.js'
 import { useTheme } from './composables/useTheme.js'
 import { useParallax } from './composables/useParallax.js'
@@ -106,12 +110,15 @@ import LabSection from './components/LabSection.vue'
 import ContactSection from './components/ContactSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
 
+const InterviewAppPage = defineAsyncComponent(() => import('./components/InterviewAppPage.vue'))
+
 const { theme, toggleTheme } = useTheme()
 const { refreshParallax } = useParallax()
 const { soundEnabled, toggleSound, playSwitch, playRipple } = useSoundFX()
 const materialMode = ref('chrome')
 const clearScreen = ref(false)
 const activeArticleId = ref(parseBlogRoute())
+const isInterviewRoute = ref(parseInterviewRoute())
 
 function handleToggleTheme(e) {
   toggleTheme(e)
@@ -174,21 +181,34 @@ function setCanonicalLink(href) {
 }
 
 watch(
-  activeArticle,
-  (article) => {
-    const title = article ? `${article.title} — ZWP Studio 技术博客` : DEFAULT_SEO.title
-    const description = article ? article.excerpt : DEFAULT_SEO.description
-    const image = article?.coverImage
-      ? `https://zhuangweiping.cn${article.coverImage}`
-      : DEFAULT_SEO.image
-    const canonicalUrl = article
-      ? `https://zhuangweiping.cn/blog/${encodeURIComponent(article.id)}/`
-      : 'https://zhuangweiping.cn/'
+  [activeArticle, isInterviewRoute],
+  ([article, interviewActive]) => {
+    let title = DEFAULT_SEO.title
+    let description = DEFAULT_SEO.description
+    let image = DEFAULT_SEO.image
+    let canonicalUrl = 'https://zhuangweiping.cn/'
+    let ogType = 'website'
+
+    if (interviewActive) {
+      title = 'AI 模拟面试官在线网页版（零存储直连 DeepSeek）— ZWP Studio'
+      description =
+        '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
+      image = 'https://zhuangweiping.cn/showcase/app-ai-interviewer.png'
+      canonicalUrl = 'https://zhuangweiping.cn/interview/'
+    } else if (article) {
+      title = `${article.title} — ZWP Studio 技术博客`
+      description = article.excerpt
+      image = article.coverImage
+        ? `https://zhuangweiping.cn${article.coverImage}`
+        : DEFAULT_SEO.image
+      canonicalUrl = `https://zhuangweiping.cn/blog/${encodeURIComponent(article.id)}/`
+      ogType = 'article'
+    }
 
     document.title = title
     setCanonicalLink(canonicalUrl)
     setMetaTag('name', 'description', description)
-    setMetaTag('property', 'og:type', article ? 'article' : 'website')
+    setMetaTag('property', 'og:type', ogType)
     setMetaTag('property', 'og:url', canonicalUrl)
     setMetaTag('property', 'og:title', title)
     setMetaTag('property', 'og:description', description)
@@ -202,6 +222,12 @@ watch(
 
 let observer = null
 
+function parseInterviewRoute() {
+  const p = window.location.pathname || ''
+  const h = window.location.hash || ''
+  return /^\/interview\/?$/.test(p) || /^#\/interview\/?$/.test(h)
+}
+
 function parseBlogRoute() {
   const pathMatch = (window.location.pathname || '').match(/^\/blog\/([^/?#]+)\/?$/)
   if (pathMatch) {
@@ -212,21 +238,22 @@ function parseBlogRoute() {
 }
 
 function syncRoute() {
-  activeArticleId.value = parseBlogRoute()
-  if (!activeArticleId.value) {
+  isInterviewRoute.value = parseInterviewRoute()
+  activeArticleId.value = isInterviewRoute.value ? null : parseBlogRoute()
+  if (!activeArticleId.value && !isInterviewRoute.value) {
     nextTick(() => {
       setupRevealObserver(true)
       refreshParallax()
     })
   } else {
-    activeSection.value = 'blog'
+    activeSection.value = isInterviewRoute.value ? 'lab' : 'blog'
     window.scrollTo({ top: 0, behavior: 'auto' })
     refreshParallax()
   }
 }
 
 function handlePageAfterEnter() {
-  if (!activeArticleId.value) {
+  if (!activeArticleId.value && !isInterviewRoute.value) {
     setupRevealObserver(true)
   }
   refreshParallax()
@@ -237,6 +264,7 @@ function openArticle(articleId) {
   if (window.location.pathname !== targetPath) {
     window.history.pushState(null, '', targetPath)
   }
+  isInterviewRoute.value = false
   activeArticleId.value = articleId
   activeSection.value = 'blog'
   window.scrollTo({ top: 0, behavior: 'auto' })
@@ -247,8 +275,14 @@ async function handleBackToBlog() {
 }
 
 async function handleNavigateSection(sectionId = 'top') {
-  if (activeArticleId.value || window.location.pathname.startsWith('/blog/')) {
+  if (
+    activeArticleId.value ||
+    isInterviewRoute.value ||
+    window.location.pathname.startsWith('/blog/') ||
+    window.location.pathname.startsWith('/interview')
+  ) {
     activeArticleId.value = null
+    isInterviewRoute.value = false
     window.history.pushState(null, '', sectionId === 'top' ? '/' : `/#${sectionId}`)
   }
   activeSection.value = sectionId
@@ -278,6 +312,11 @@ function handleScroll() {
   const scrollable = doc.scrollHeight - doc.clientHeight
   scrollProgress.value =
     scrollable > 0 ? Math.min(100, Math.max(0, Math.round((y / scrollable) * 100))) : 0
+
+  if (isInterviewRoute.value) {
+    activeSection.value = 'lab'
+    return
+  }
 
   if (activeArticleId.value) {
     activeSection.value = 'blog'
@@ -324,7 +363,7 @@ onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('keydown', handleGlobalKeydown)
   handleScroll()
-  if (!activeArticleId.value) {
+  if (!activeArticleId.value && !isInterviewRoute.value) {
     setupRevealObserver(false)
   }
 })

@@ -147,8 +147,8 @@ export const siteContent = {
     },
     {
       id: 'ai-mock-interviewer',
-      status: 'macOS 免费下载 · 需自配 Key',
-      tag: 'macOS · AI 语音面试',
+      status: '网页版在线用 · macOS 免费下',
+      tag: 'Web + macOS · AI 语音面试',
       title: 'AI 模拟面试官 MockInterviewer',
       previewImage: '/showcase/app-ai-interviewer.png',
       gallery: [
@@ -162,15 +162,20 @@ export const siteContent = {
         }
       ],
       summary:
-        '自研 macOS 原生 AI 语音面试教练（免费打包下载）。内置不含任何 API Key 或个人简历，解压后填入你自己的 DeepSeek API Key 并导入本地简历，即可实现简历深挖出题、历史去重、实时录音转写与 A4 PDF 复盘报告导出。',
+        '支持浏览器在线零存储体验与 macOS 原生离线客户端下载。纯前端直连你自己的 DeepSeek API Key，简历与密钥仅存于当前内存，绝不上传或保存，支持语音提问、实时转写、多维点评与复盘报告导出。',
       highlights: [
-        '免费打包下载（不含内置密钥与简历）：解压打开后，在「API 与语音设置」填入自己的 DeepSeek API Key，并导入或粘贴本地简历即可开始模拟面试（macOS 14+，如遇未签名提示请在系统设置 → 隐私与安全性点击「仍要打开」）',
-        '3 档难度 + 3 种出题侧重配比，结合历史记录自动避开已考题目',
-        'AVAudioEngine 单流复用同时完成录音落盘、RMS 声波计算与中文实时转写',
-        'DeepSeek 多维打分点评 + 原生 NSPrintOperation 排版导出 A4 PDF 复盘报告'
+        '网页版零存储直连：访问 /interview/ 即可免安装使用，Key 与简历仅留在当前页面内存，刷新即清空、绝不经过本站服务器',
+        '3 档难度 + 3 种出题侧重配比，macOS 原生版额外支持历史题库去重与离线存档',
+        '网页端采用 Web Speech + Web Audio 波形实时转写，macOS 版采用 AVAudioEngine 单流复用',
+        'DeepSeek 多维打分点评 + 支持导出 Markdown 复盘与 A4 PDF 打印报告'
       ],
-      stack: ['SwiftUI', 'AVAudioEngine', 'DeepSeek', 'PDF 导出'],
+      stack: ['Vue 3 / SwiftUI', 'Web Speech', 'DeepSeek', '零存储隐私'],
       links: [
+        {
+          label: '在线体验网页版 →',
+          href: '/interview/',
+          internal: true
+        },
         {
           label: '下载 macOS 版 (.zip) ↓',
           href: '/files/MockInterviewer-macOS.zip',
