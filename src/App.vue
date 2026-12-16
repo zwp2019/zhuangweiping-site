@@ -5,6 +5,7 @@
     </div>
 
     <LiquidOrbCanvas
+      v-if="bg3dEnabled"
       :theme="theme"
       :material-mode="materialMode"
       :active-section="activeSection"
@@ -21,9 +22,11 @@
         :active-section="activeSection"
         :scrolled="isScrolled"
         :sound-enabled="soundEnabled"
+        :bg3d-enabled="bg3dEnabled"
         :clear-screen="clearScreen"
         @toggle-theme="handleToggleTheme"
         @toggle-sound="toggleSound"
+        @toggle-bg3d="toggleBg3d"
         @toggle-clear="toggleClearScreen"
         @navigate="handleNavigateSection"
       />
@@ -115,8 +118,25 @@ const InterviewAppPage = defineAsyncComponent(() => import('./components/Intervi
 const { theme, toggleTheme } = useTheme()
 const { refreshParallax } = useParallax()
 const { soundEnabled, toggleSound, playSwitch, playRipple } = useSoundFX()
+function loadBg3dPreference() {
+  try {
+    return localStorage.getItem('zwp-bg3d') !== 'off'
+  } catch {
+    return true
+  }
+}
+
+function saveBg3dPreference(enabled) {
+  try {
+    localStorage.setItem('zwp-bg3d', enabled ? 'on' : 'off')
+  } catch {
+    // ignore storage failures
+  }
+}
+
 const materialMode = ref('chrome')
 const clearScreen = ref(false)
+const bg3dEnabled = ref(loadBg3dPreference())
 const activeArticleId = ref(parseBlogRoute())
 const isInterviewRoute = ref(parseInterviewRoute())
 
@@ -125,8 +145,23 @@ function handleToggleTheme(e) {
   playSwitch()
 }
 
+function toggleBg3d() {
+  const next = !bg3dEnabled.value
+  bg3dEnabled.value = next
+  saveBg3dPreference(next)
+  if (!next && clearScreen.value) {
+    clearScreen.value = false
+  }
+  playSwitch()
+}
+
 function toggleClearScreen() {
-  clearScreen.value = !clearScreen.value
+  const next = !clearScreen.value
+  if (next && !bg3dEnabled.value) {
+    bg3dEnabled.value = true
+    saveBg3dPreference(true)
+  }
+  clearScreen.value = next
   playSwitch()
 }
 

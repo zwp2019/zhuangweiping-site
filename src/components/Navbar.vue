@@ -30,6 +30,18 @@
         <button
           type="button"
           class="nav-icon-btn"
+          :class="{ 'is-on': bg3dEnabled }"
+          :aria-pressed="bg3dEnabled"
+          :aria-label="bg3dEnabled ? '关闭 3D 背景效果' : '开启 3D 背景效果'"
+          @click="$emit('toggle-bg3d')"
+        >
+          <span class="btn-glyph" aria-hidden="true">❖</span>
+          <span class="theme-label">{{ bg3dEnabled ? '3D开' : '3D关' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-icon-btn"
           :aria-pressed="clearScreen"
           aria-label="沉浸观赏 3D 场景"
           @click="$emit('toggle-clear')"
@@ -85,13 +97,17 @@ defineProps({
     type: Boolean,
     default: false
   },
+  bg3dEnabled: {
+    type: Boolean,
+    default: true
+  },
   clearScreen: {
     type: Boolean,
     default: false
   }
 })
 
-defineEmits(['toggle-theme', 'toggle-sound', 'toggle-clear', 'navigate'])
+defineEmits(['toggle-theme', 'toggle-sound', 'toggle-bg3d', 'toggle-clear', 'navigate'])
 </script>
 
 <style scoped>
