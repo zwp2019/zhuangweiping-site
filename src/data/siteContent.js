@@ -132,8 +132,8 @@ export const siteContent = {
       stack: ['WinUI 3', '.NET 10', 'SQLite FTS5', 'Windows OCR'],
       links: [
         {
-          label: '下载安装包 v1.0.4 (.exe) ↓',
-          href: 'https://zhuangweiping.cn/downloads/Setup-1.0.4.exe'
+          label: '下载安装包 v1.0.5 (.exe) ↓',
+          href: 'https://zhuangweiping.cn/downloads/Setup-1.0.5.exe'
         },
         {
           label: 'GitHub 仓库 ↗',
