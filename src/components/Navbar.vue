@@ -1,8 +1,84 @@
 <template>
   <header class="navbar-wrap">
+    <!-- Hidden SVG Optical Refraction & RGB Dispersion Filter (kept in DOM, never display:none) -->
+    <svg class="liquid-svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <filter
+          id="ios-liquid-glass"
+          x="0%"
+          y="0%"
+          width="100%"
+          height="100%"
+          color-interpolation-filters="sRGB"
+        >
+          <feImage
+            v-if="displacementUrl"
+            :href="displacementUrl"
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+            result="dispMap"
+          />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.2" result="softSrc" />
+
+          <!-- RGB Chromatic Dispersion Displacement -->
+          <feDisplacementMap
+            in="softSrc"
+            in2="dispMap"
+            scale="30"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispR"
+          />
+          <feColorMatrix
+            in="dispR"
+            type="matrix"
+            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="redOnly"
+          />
+
+          <feDisplacementMap
+            in="softSrc"
+            in2="dispMap"
+            scale="25"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispG"
+          />
+          <feColorMatrix
+            in="dispG"
+            type="matrix"
+            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="greenOnly"
+          />
+
+          <feDisplacementMap
+            in="softSrc"
+            in2="dispMap"
+            scale="20"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispB"
+          />
+          <feColorMatrix
+            in="dispB"
+            type="matrix"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="blueOnly"
+          />
+
+          <feBlend in="redOnly" in2="greenOnly" mode="screen" result="rg" />
+          <feBlend in="rg" in2="blueOnly" mode="screen" result="rgb" />
+          <feColorMatrix in="rgb" type="saturate" values="1.55" />
+        </filter>
+      </defs>
+    </svg>
+
     <nav
-      class="navbar container liquid-glass"
-      :class="{ 'is-scrolled': scrolled }"
+      class="navbar container"
+      :class="{ 'is-scrolled': scrolled, 'has-refraction': Boolean(displacementUrl) }"
       aria-label="主导航"
       @pointermove="onNavPointerMove"
       @pointerleave="onNavPointerLeave"
@@ -12,12 +88,24 @@
         <span class="brand-domain">{{ profile.domain }}</span>
       </a>
 
-      <div class="nav-links">
+      <div
+        ref="linksWrapRef"
+        class="nav-links"
+        @mouseleave="hoveredId = null"
+      >
+        <span
+          class="liquid-pill-indicator"
+          :class="{ 'is-ready': pillReady }"
+          :style="pillStyle"
+          aria-hidden="true"
+        ></span>
         <a
           v-for="item in navItems"
           :key="item.id"
+          :ref="(el) => setLinkRef(item.id, el)"
           :href="`#${item.id}`"
-          :class="{ 'is-active': activeSection === item.id }"
+          :class="{ 'is-active': (hoveredId || activeSection) === item.id }"
+          @mouseenter="hoveredId = item.id"
           @click.prevent="go(item.id)"
         >
           {{ item.label }}
@@ -105,7 +193,7 @@
       </div>
     </nav>
 
-    <!-- Mobile Dropdown Menu -->
+    <!-- Mobile Liquid Glass Drawer -->
     <Transition name="tab-slide">
       <div v-if="menuOpen" class="mobile-drawer container">
         <a
@@ -126,9 +214,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
-defineProps({
+const props = defineProps({
   profile: {
     type: Object,
     required: true
@@ -154,6 +242,15 @@ defineProps({
 const emit = defineEmits(['toggle-theme', 'toggle-bg3d', 'navigate', 'open-interview'])
 
 const menuOpen = ref(false)
+const hoveredId = ref(null)
+const linksWrapRef = ref(null)
+const linkRefs = {}
+const pillReady = ref(false)
+const pillStyle = reactive({
+  width: '0px',
+  transform: 'translate3d(0px, 0, 0)'
+})
+const displacementUrl = ref('')
 
 const navItems = [
   { id: 'works', label: '产出集' },
@@ -161,6 +258,79 @@ const navItems = [
   { id: 'blog', label: '技术笔记' },
   { id: 'about', label: '关于与联系' }
 ]
+
+function setLinkRef(id, el) {
+  if (el) linkRefs[id] = el
+}
+
+function updatePillPosition() {
+  const targetId = hoveredId.value || (navItems.some((n) => n.id === props.activeSection) ? props.activeSection : null)
+  if (!targetId) {
+    pillReady.value = false
+    return
+  }
+  const el = linkRefs[targetId]
+  if (!el) return
+  pillStyle.width = `${el.offsetWidth}px`
+  pillStyle.transform = `translate3d(${el.offsetLeft}px, 0, 0)`
+  pillReady.value = true
+}
+
+/**
+ * Generates an optical capsule SDF convex-lens normal displacement map (R=dx, G=dy).
+ * Center stays neutral (128,128) for crystal clarity; outer ~24% curved bezel bends light inward.
+ */
+function generateLiquidLensMap() {
+  try {
+    const w = 480
+    const h = 56
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const img = ctx.createImageData(w, h)
+    const data = img.data
+    const r = h * 0.5
+    const bezel = r * 0.92 // curved lens rim width
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        // Capsule SDF centered at (w/2, h/2)
+        const px = x + 0.5 - w * 0.5
+        const py = y + 0.5 - h * 0.5
+        const halfLen = w * 0.5 - r
+        const cx = Math.max(-halfLen, Math.min(halfLen, px))
+        const vx = px - cx
+        const vy = py
+        const distFromSpine = Math.hypot(vx, vy)
+        const distToEdge = r - distFromSpine
+
+        let nx = 0
+        let ny = 0
+        if (distToEdge < bezel && distFromSpine > 0.001) {
+          const t = Math.max(0, Math.min(1, 1 - distToEdge / bezel))
+          // Smooth optical meniscus curve (steepest right at the glass lip)
+          const strength = Math.pow(t, 2.2)
+          nx = (vx / distFromSpine) * strength
+          ny = (vy / distFromSpine) * strength
+        }
+
+        const idx = (y * w + x) * 4
+        data[idx] = Math.round(128 + nx * 127)
+        data[idx + 1] = Math.round(128 + ny * 127)
+        data[idx + 2] = 128
+        data[idx + 3] = 255
+      }
+    }
+
+    ctx.putImageData(img, 0, 0)
+    displacementUrl.value = canvas.toDataURL('image/png')
+  } catch {
+    displacementUrl.value = ''
+  }
+}
 
 function go(sectionId) {
   menuOpen.value = false
@@ -188,9 +358,31 @@ function onNavPointerLeave(e) {
   if (!el) return
   el.style.setProperty('--nav-glow', '0')
 }
+
+watch([hoveredId, () => props.activeSection], () => {
+  nextTick(updatePillPosition)
+})
+
+onMounted(() => {
+  generateLiquidLensMap()
+  nextTick(updatePillPosition)
+  window.addEventListener('resize', updatePillPosition, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updatePillPosition)
+})
 </script>
 
 <style scoped>
+.liquid-svg-defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .navbar-wrap {
   position: fixed;
   top: 14px;
@@ -201,6 +393,7 @@ function onNavPointerLeave(e) {
   padding: 0 14px;
 }
 
+/* iOS 26 Optical Liquid Glass Capsule */
 .navbar {
   position: relative;
   pointer-events: auto;
@@ -208,92 +401,87 @@ function onNavPointerLeave(e) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 10px 8px 14px;
+  padding: 7px 9px 7px 14px;
   border-radius: 999px;
   overflow: hidden;
   --nav-mx: 50%;
   --nav-my: 50%;
   --nav-glow: 0;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.16) 0%,
-      rgba(255, 255, 255, 0.04) 48%,
-      rgba(125, 211, 252, 0.05) 100%
-    ),
-    rgba(14, 20, 36, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
-  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  /* Ultra-clear crystal tint — let refraction & speculars do the talking */
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(210%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 10px 22px rgba(255, 255, 255, 0.06),
-    0 14px 40px rgba(0, 0, 0, 0.36),
-    0 2px 10px rgba(0, 0, 0, 0.22);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.1),
+    inset 0 0 14px rgba(255, 255, 255, 0.06),
+    0 18px 46px rgba(0, 0, 0, 0.34),
+    0 3px 10px rgba(0, 0, 0, 0.2);
   transition:
-    background 0.3s ease,
-    border-color 0.25s ease,
-    box-shadow 0.3s ease;
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+/* Real SVG convex-lens edge refraction + RGB dispersion on Chromium */
+@supports (backdrop-filter: url("#ios-liquid-glass")) {
+  .navbar.has-refraction {
+    backdrop-filter: url(#ios-liquid-glass) blur(1.2px) saturate(165%) brightness(1.06);
+  }
 }
 
 :root[data-theme='light'] .navbar {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.68) 0%,
-      rgba(255, 255, 255, 0.28) 54%,
-      rgba(186, 230, 253, 0.24) 100%
-    ),
-    rgba(255, 255, 255, 0.42);
-  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.56);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
-    inset 0 10px 22px rgba(255, 255, 255, 0.45),
-    0 14px 36px rgba(15, 23, 42, 0.12),
-    0 2px 8px rgba(15, 23, 42, 0.05);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.05),
+    inset 0 0 16px rgba(255, 255, 255, 0.32),
+    0 16px 40px rgba(15, 23, 42, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
-/* Chromatic liquid-glass rim refraction */
+/* Crisp diagonal double-rim specular ring (Apple optical glass lip) */
 .navbar::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1px;
+  padding: 1.25px;
   pointer-events: none;
   background: linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(125, 211, 252, 0.42) 26%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(196, 181, 253, 0.42) 76%,
-    rgba(255, 255, 255, 0.48) 100%
+    145deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0.18) 28%,
+    rgba(125, 211, 252, 0.24) 48%,
+    rgba(255, 255, 255, 0.06) 64%,
+    rgba(196, 181, 253, 0.28) 82%,
+    rgba(255, 255, 255, 0.72) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.72;
+  opacity: 0.78;
   transition: opacity 0.3s ease;
-  z-index: 0;
+  z-index: 2;
 }
 
 :root[data-theme='light'] .navbar::before {
   background: linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(56, 189, 248, 0.34) 28%,
-    rgba(255, 255, 255, 0.4) 52%,
-    rgba(167, 139, 250, 0.32) 78%,
-    rgba(255, 255, 255, 0.9) 100%
+    145deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.35) 32%,
+    rgba(56, 189, 248, 0.22) 52%,
+    rgba(167, 139, 250, 0.2) 76%,
+    rgba(255, 255, 255, 0.96) 100%
   );
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-/* Pointer-following specular liquid caustic */
+/* Subtle interactive caustic sheen following cursor */
 .navbar::after {
   content: "";
   position: absolute;
@@ -301,14 +489,13 @@ function onNavPointerLeave(e) {
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(
-    210px circle at var(--nav-mx) var(--nav-my),
-    rgba(255, 255, 255, 0.28),
-    rgba(125, 211, 252, 0.14) 38%,
-    rgba(196, 181, 253, 0.08) 58%,
-    transparent 76%
+    180px circle at var(--nav-mx) var(--nav-my),
+    rgba(255, 255, 255, 0.24),
+    rgba(125, 211, 252, 0.08) 44%,
+    transparent 74%
   );
   opacity: var(--nav-glow);
-  transition: opacity 0.32s ease;
+  transition: opacity 0.28s ease;
   z-index: 0;
 }
 
@@ -318,44 +505,22 @@ function onNavPointerLeave(e) {
 }
 
 .navbar.is-scrolled {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.14) 0%,
-      rgba(255, 255, 255, 0.03) 48%,
-      rgba(125, 211, 252, 0.05) 100%
-    ),
-    rgba(6, 10, 20, 0.66);
-  backdrop-filter: blur(26px) saturate(185%) brightness(0.86) contrast(1.06);
-  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(0.86) contrast(1.06);
+  background: rgba(8, 12, 22, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 12px 24px rgba(255, 255, 255, 0.06),
-    0 20px 54px rgba(0, 0, 0, 0.5),
-    0 0 28px rgba(56, 189, 248, 0.08);
-}
-
-.navbar.is-scrolled::before {
-  opacity: 0.95;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.14),
+    inset 0 0 18px rgba(255, 255, 255, 0.07),
+    0 22px 58px rgba(0, 0, 0, 0.48),
+    0 4px 14px rgba(0, 0, 0, 0.26);
 }
 
 :root[data-theme='light'] .navbar.is-scrolled {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(255, 255, 255, 0.42) 55%,
-      rgba(186, 230, 253, 0.28) 100%
-    ),
-    rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
-  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  background: rgba(255, 255, 255, 0.34);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
-    inset 0 10px 22px rgba(255, 255, 255, 0.55),
-    0 18px 44px rgba(15, 23, 42, 0.14);
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.07),
+    inset 0 0 18px rgba(255, 255, 255, 0.42),
+    0 18px 46px rgba(15, 23, 42, 0.16);
 }
 
 .brand {
@@ -371,68 +536,107 @@ function onNavPointerLeave(e) {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--btn-primary-fg);
   background: var(--btn-primary-bg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
 }
 
 .brand-domain {
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 680;
   letter-spacing: -0.01em;
-  color: var(--text-primary);
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.58);
 }
 
+:root[data-theme='light'] .brand-domain {
+  color: #090e1a;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+
+/* Morphing Spring Liquid Pill Navigation */
 .nav-links {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.liquid-pill-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1),
+    0 4px 14px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.44s cubic-bezier(0.32, 1.38, 0.52, 1),
+    width 0.36s cubic-bezier(0.32, 1.38, 0.52, 1),
+    opacity 0.22s ease;
+  z-index: 0;
+}
+
+.liquid-pill-indicator.is-ready {
+  opacity: 1;
+}
+
+:root[data-theme='light'] .liquid-pill-indicator {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .nav-links a {
-  padding: 6px 13px;
+  position: relative;
+  z-index: 1;
+  padding: 6px 14px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 550;
-  color: rgba(241, 245, 249, 0.86);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
-  transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.58);
+  transition: color 0.2s ease, transform 0.16s ease;
 }
 
-:root[data-theme='light'] .nav-links a {
-  color: var(--text-secondary);
-  text-shadow: none;
-}
-
-.nav-links a:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-:root[data-theme='light'] .nav-links a:hover {
-  background: rgba(255, 255, 255, 0.58);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+.nav-links a:active {
+  transform: scale(0.95);
 }
 
 .nav-links a.is-active {
-  color: var(--text-primary);
-  font-weight: 600;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 2px 10px rgba(0, 0, 0, 0.16);
+  color: #ffffff;
+  font-weight: 650;
+}
+
+:root[data-theme='light'] .nav-links a {
+  color: rgba(15, 23, 42, 0.78);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
 }
 
 :root[data-theme='light'] .nav-links a.is-active {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 10px rgba(15, 23, 42, 0.08);
+  color: #090e1a;
 }
 
 .nav-actions {
@@ -442,44 +646,81 @@ function onNavPointerLeave(e) {
   flex-shrink: 0;
 }
 
+/* Water-drop Liquid Icon Buttons */
 .icon-btn,
 .menu-toggle {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
-  color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    0 4px 12px rgba(0, 0, 0, 0.22);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-:root[data-theme='light'] .icon-btn,
-:root[data-theme='light'] .menu-toggle {
-  border-color: rgba(255, 255, 255, 0.8);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.48) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 8px rgba(15, 23, 42, 0.08);
+  transition:
+    transform 0.24s cubic-bezier(0.32, 1.38, 0.52, 1),
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .icon-btn:hover,
 .menu-toggle:hover {
-  border-color: rgba(125, 211, 252, 0.55);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(125, 211, 252, 0.1) 100%);
-  transform: translateY(-1px);
+  transform: translateY(-1px) scale(1.04);
+  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(125, 211, 252, 0.14) 100%
+  );
+}
+
+.icon-btn:active,
+.menu-toggle:active {
+  transform: scale(0.92);
+}
+
+:root[data-theme='light'] .icon-btn,
+:root[data-theme='light'] .menu-toggle {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
+  color: #090e1a;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 3px 10px rgba(15, 23, 42, 0.1);
+  filter: none;
 }
 
 :root[data-theme='light'] .icon-btn:hover,
 :root[data-theme='light'] .menu-toggle:hover {
-  border-color: rgba(2, 132, 199, 0.4);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(224, 242, 254, 0.72) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(224, 242, 254, 0.72) 100%
+  );
 }
 
 .icon-btn.is-active-3d {
-  border-color: rgba(56, 189, 248, 0.5);
-  color: var(--accent-ice);
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #7dd3fc;
+}
+
+:root[data-theme='light'] .icon-btn.is-active-3d {
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0284c7;
 }
 
 .nav-glyph {
@@ -496,16 +737,21 @@ function onNavPointerLeave(e) {
   padding: 7px 14px;
   border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--btn-primary-fg);
   background: var(--btn-primary-bg);
   white-space: nowrap;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.32, 1.38, 0.52, 1);
 }
 
 .interview-pill:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
+  opacity: 0.94;
+  transform: translateY(-1px) scale(1.02);
+}
+
+.interview-pill:active {
+  transform: scale(0.94);
 }
 
 .menu-toggle {
@@ -517,26 +763,22 @@ function onNavPointerLeave(e) {
   margin-top: 8px;
   padding: 12px;
   border-radius: 22px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%),
-    rgba(12, 18, 34, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(26px) saturate(200%) contrast(1.06);
-  -webkit-backdrop-filter: blur(26px) saturate(200%) contrast(1.06);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(22px) saturate(210%);
+  backdrop-filter: blur(22px) saturate(210%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
     inset 0 -1px 0 rgba(255, 255, 255, 0.1),
-    0 22px 54px rgba(0, 0, 0, 0.45);
+    0 22px 54px rgba(0, 0, 0, 0.48);
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 :root[data-theme='light'] .mobile-drawer {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.48) 100%),
-    rgba(255, 255, 255, 0.56);
-  border-color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.52);
+  border-color: rgba(255, 255, 255, 0.85);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
     0 20px 48px rgba(15, 23, 42, 0.14);
@@ -546,20 +788,26 @@ function onNavPointerLeave(e) {
   padding: 10px 14px;
   border-radius: 12px;
   font-size: 14px;
-  font-weight: 550;
-  color: var(--text-secondary);
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='light'] .mobile-drawer a {
+  color: rgba(15, 23, 42, 0.84);
+  text-shadow: none;
 }
 
 .mobile-drawer a.is-active,
 .mobile-drawer a:hover {
   color: var(--text-primary);
-  background: var(--surface-subtle);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .mobile-drawer .mobile-interview-link {
   margin-top: 4px;
   color: var(--accent-ice);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   text-align: center;
 }
 
