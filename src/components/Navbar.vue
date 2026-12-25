@@ -21,57 +21,18 @@
             preserveAspectRatio="none"
             result="dispMap"
           />
-          <feGaussianBlur in="SourceGraphic" stdDeviation="1.2" result="softSrc" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="softSrc" />
 
-          <!-- RGB Chromatic Dispersion Displacement -->
+          <!-- Clean single-channel inward convex-lens refraction (zero RGB edge fringing) -->
           <feDisplacementMap
             in="softSrc"
             in2="dispMap"
-            scale="30"
+            scale="16"
             xChannelSelector="R"
             yChannelSelector="G"
-            result="dispR"
+            result="refracted"
           />
-          <feColorMatrix
-            in="dispR"
-            type="matrix"
-            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="redOnly"
-          />
-
-          <feDisplacementMap
-            in="softSrc"
-            in2="dispMap"
-            scale="25"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispG"
-          />
-          <feColorMatrix
-            in="dispG"
-            type="matrix"
-            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="greenOnly"
-          />
-
-          <feDisplacementMap
-            in="softSrc"
-            in2="dispMap"
-            scale="20"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="dispB"
-          />
-          <feColorMatrix
-            in="dispB"
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-            result="blueOnly"
-          />
-
-          <feBlend in="redOnly" in2="greenOnly" mode="screen" result="rg" />
-          <feBlend in="rg" in2="blueOnly" mode="screen" result="rgb" />
-          <feColorMatrix in="rgb" type="saturate" values="1.55" />
+          <feColorMatrix in="refracted" type="saturate" values="1.35" />
         </filter>
       </defs>
     </svg>
@@ -293,29 +254,29 @@ function generateLiquidLensMap() {
     const img = ctx.createImageData(w, h)
     const data = img.data
     const r = h * 0.5
-    const bezel = r * 0.92 // curved lens rim width
+        const bezel = r * 0.72 // smooth inward lens rim width
 
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        // Capsule SDF centered at (w/2, h/2)
-        const px = x + 0.5 - w * 0.5
-        const py = y + 0.5 - h * 0.5
-        const halfLen = w * 0.5 - r
-        const cx = Math.max(-halfLen, Math.min(halfLen, px))
-        const vx = px - cx
-        const vy = py
-        const distFromSpine = Math.hypot(vx, vy)
-        const distToEdge = r - distFromSpine
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            // Capsule SDF centered at (w/2, h/2)
+            const px = x + 0.5 - w * 0.5
+            const py = y + 0.5 - h * 0.5
+            const halfLen = w * 0.5 - r
+            const cx = Math.max(-halfLen, Math.min(halfLen, px))
+            const vx = px - cx
+            const vy = py
+            const distFromSpine = Math.hypot(vx, vy)
+            const distToEdge = r - distFromSpine
 
-        let nx = 0
-        let ny = 0
-        if (distToEdge < bezel && distFromSpine > 0.001) {
-          const t = Math.max(0, Math.min(1, 1 - distToEdge / bezel))
-          // Smooth optical meniscus curve (steepest right at the glass lip)
-          const strength = Math.pow(t, 2.2)
-          nx = (vx / distFromSpine) * strength
-          ny = (vy / distFromSpine) * strength
-        }
+            let nx = 0
+            let ny = 0
+            if (distToEdge < bezel && distFromSpine > 0.001) {
+              const t = Math.max(0, Math.min(1, 1 - distToEdge / bezel))
+              const strength = Math.pow(t, 2.0) * 0.85
+              // Point inward toward capsule spine so sampling always stays inside viewport bounds
+              nx = -(vx / distFromSpine) * strength
+              ny = -(vy / distFromSpine) * strength
+            }
 
         const idx = (y * w + x) * 4
         data[idx] = Math.round(128 + nx * 127)
