@@ -111,8 +111,10 @@ export const siteContent = {
   footer: {
     brand: 'zhuangweiping.cn',
     copyright: '© 2026 ZWP · 个人产出集与开源作品',
-    motto: 'Stay Hungry. Stay Foolish.',
-    mottoAuthor: 'Steve Jobs',
+    mottos: [
+      { quote: 'Stay Hungry. Stay Foolish.', author: 'STEVE JOBS', lang: 'en' },
+      { quote: '知行合一，事上磨练。', author: '王阳明', lang: 'zh' }
+    ],
     icpNumber: '皖ICP备2026047088号',
     icpUrl: 'https://beian.miit.gov.cn/',
     policeNumber: 'GitHub: zwp2019/zhuangweiping-site',
