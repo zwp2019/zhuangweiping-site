@@ -13,6 +13,7 @@
           :src="resolvedSrc"
           :alt="resolvedAlt"
           class="fluent-dock-img"
+          draggable="false"
           :loading="eager ? 'eager' : 'lazy'"
         />
       </div>
@@ -31,6 +32,7 @@
       :src="resolvedSrc"
       :alt="resolvedAlt"
       class="frame-img"
+      draggable="false"
       :loading="eager ? 'eager' : 'lazy'"
     />
 
@@ -74,6 +76,8 @@ const resolvedAlt = computed(() => props.alt || props.work?.title || '')
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--stage-bg);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .frame-img {
@@ -82,6 +86,9 @@ const resolvedAlt = computed(() => props.alt || props.work?.title || '')
   object-fit: cover;
   object-position: center;
   display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
   transition: transform 0.45s var(--ease-out-expo);
 }
 
@@ -154,6 +161,9 @@ const resolvedAlt = computed(() => props.alt || props.work?.title || '')
   object-fit: cover;
   object-position: center bottom;
   display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .fluent-taskbar {

@@ -1,10 +1,10 @@
 <template>
   <div
     class="fan-wrap"
+    :class="{ 'is-dragging': isSwiping }"
+    @dragstart.prevent
     @mouseenter="paused = true"
     @mouseleave="paused = false"
-    @pointerdown="onSwipeStart"
-    @pointerup="onSwipeEnd"
   >
     <!-- Ambient halo synced to active work's signature color -->
     <div
@@ -15,7 +15,13 @@
       aria-hidden="true"
     ></div>
 
-    <div class="fan-stage">
+    <div
+      class="fan-stage"
+      @pointerdown="onSwipeStart"
+      @pointermove="onSwipeMove"
+      @pointerup="onSwipeEnd"
+      @pointercancel="onSwipeCancel"
+    >
       <article
         v-for="(item, idx) in fanWorks"
         :key="item.id"
@@ -31,7 +37,7 @@
         tabindex="0"
         role="button"
         :aria-label="idx === activeIdx ? `查看 ${item.title} 详情` : `切换到 ${item.title}`"
-        @click="onCardClick(idx, item)"
+        @pointerdown="downCardIdx = idx"
         @keydown.enter.self="onCardClick(idx, item)"
       >
         <WorkMediaFrame :work="item" :eager="true" />
@@ -119,7 +125,11 @@ const fanWorks = computed(() => {
 
 const activeIdx = ref(0)
 const paused = ref(false)
+const isSwiping = ref(false)
 let swipeStartX = null
+let swipeMoved = 0
+let downCardIdx = null
+let activePointerId = null
 let autoTimer = null
 let reducedMotion = false
 
@@ -175,16 +185,54 @@ function onCardClick(idx, item) {
 }
 
 function onSwipeStart(e) {
+  if (e.button !== 0 && e.pointerType === 'mouse') return
+  if (e.pointerType === 'mouse') e.preventDefault()
+  isSwiping.value = true
+  activePointerId = e.pointerId
   swipeStartX = e.clientX
+  swipeMoved = 0
+  e.currentTarget?.setPointerCapture?.(e.pointerId)
+}
+
+function onSwipeMove(e) {
+  if (!isSwiping.value || e.pointerId !== activePointerId || swipeStartX === null) return
+  swipeMoved = Math.max(swipeMoved, Math.abs(e.clientX - swipeStartX))
+}
+
+function releaseSwipeCapture(target) {
+  if (activePointerId !== null) {
+    try {
+      target?.releasePointerCapture?.(activePointerId)
+    } catch {
+      // ignore if already released
+    }
+  }
+  activePointerId = null
+  isSwiping.value = false
 }
 
 function onSwipeEnd(e) {
-  if (swipeStartX === null) return
+  if (!isSwiping.value || swipeStartX === null) return
   const dx = e.clientX - swipeStartX
+  const moved = Math.max(swipeMoved, Math.abs(dx))
+  const clickedIdx = downCardIdx
   swipeStartX = null
+  downCardIdx = null
+  releaseSwipeCapture(e.currentTarget)
+
   if (Math.abs(dx) > 48) {
     step(dx < 0 ? 1 : -1)
+    return
   }
+  if (moved <= 6 && clickedIdx !== null && fanWorks.value[clickedIdx]) {
+    onCardClick(clickedIdx, fanWorks.value[clickedIdx])
+  }
+}
+
+function onSwipeCancel(e) {
+  swipeStartX = null
+  downCardIdx = null
+  releaseSwipeCapture(e.currentTarget)
 }
 
 onMounted(() => {
@@ -210,6 +258,9 @@ onBeforeUnmount(() => {
   max-width: 100%;
   padding: 12px 0 8px;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 .fan-halo {
@@ -235,6 +286,12 @@ onBeforeUnmount(() => {
   justify-content: center;
   perspective: 1500px;
   transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.fan-wrap.is-dragging .fan-stage {
+  cursor: grabbing;
 }
 
 .fan-card {

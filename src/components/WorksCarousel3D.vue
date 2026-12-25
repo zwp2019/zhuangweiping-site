@@ -46,6 +46,7 @@
     <!-- 60fps Continuous Cylinder 3D Stage -->
     <div
       class="cylinder-stage"
+      @dragstart.prevent
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -155,9 +156,9 @@
         @click="flyToIndex(i)"
       >
         <div v-if="w.previewFit === 'contain'" class="thumb-fluent" aria-hidden="true">
-          <img :src="w.previewImage" :alt="w.title" loading="lazy" />
+          <img :src="w.previewImage" :alt="w.title" draggable="false" loading="lazy" />
         </div>
-        <img v-else :src="w.previewImage" :alt="w.title" loading="lazy" />
+        <img v-else :src="w.previewImage" :alt="w.title" draggable="false" loading="lazy" />
       </button>
     </div>
   </div>
@@ -350,6 +351,7 @@ function onCardClick() {
 
 function onPointerDown(e) {
   if (e.button !== 0 && e.pointerType === 'mouse') return
+  if (e.pointerType === 'mouse') e.preventDefault()
   isDragging.value = true
   activePointerId = e.pointerId
   dragStartX = e.clientX
@@ -847,6 +849,9 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: cover;
   display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .thumb-fluent {
@@ -866,6 +871,9 @@ onBeforeUnmount(() => {
   object-fit: cover;
   object-position: center bottom;
   border-radius: 3px;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @media (max-width: 720px) {
