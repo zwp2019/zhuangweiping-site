@@ -336,6 +336,8 @@ function syncRoute() {
 function handlePageAfterEnter() {
   if (!activeArticleId.value && !activeWorkId.value && !isInterviewRoute.value) {
     setupRevealObserver(true)
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 }
 
@@ -359,7 +361,9 @@ function openWork(workId) {
   activeArticleId.value = null
   activeWorkId.value = workId
   activeSection.value = 'works'
-  window.scrollTo({ top: 0, behavior: 'auto' })
+  nextTick(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  })
 }
 
 function openArticle(articleId) {
