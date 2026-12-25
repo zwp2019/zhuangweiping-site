@@ -1,9 +1,5 @@
 <template>
   <div class="site-root" :class="{ 'is-clear-screen': clearScreen }">
-    <div v-if="!activeArticle && !activeWork && !isInterviewRoute && !clearScreen" class="home-scroll-bar" aria-hidden="true">
-      <div class="home-scroll-fill" :style="{ width: `${scrollProgress}%` }"></div>
-    </div>
-
     <!-- 3D Chromatic Liquid-Prism Studio Canvas -->
     <SpatialStudioCanvas
       v-if="bg3dEnabled"
@@ -191,7 +187,6 @@ const activePlaygroundTab = ref('lastchamber')
 const activeSection = ref('top')
 const isScrolled = ref(false)
 const showBackTop = ref(false)
-const scrollProgress = ref(0)
 
 const sectionIds = ['top', 'works', 'playground', 'blog', 'about']
 
@@ -451,11 +446,6 @@ function handleScroll() {
   isScrolled.value = y > 24
   showBackTop.value = y > 480
 
-  const doc = document.documentElement
-  const scrollable = doc.scrollHeight - doc.clientHeight
-  scrollProgress.value =
-    scrollable > 0 ? Math.min(100, Math.max(0, Math.round((y / scrollable) * 100))) : 0
-
   if (isInterviewRoute.value) {
     activeSection.value = 'playground'
     return
@@ -583,22 +573,6 @@ onBeforeUnmount(() => {
   .clear-hud-hint {
     display: none;
   }
-}
-
-.home-scroll-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 60;
-  pointer-events: none;
-}
-
-.home-scroll-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
-  transition: width 0.08s linear;
 }
 
 .back-to-top {

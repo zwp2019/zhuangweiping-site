@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
     0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
-/* Crisp diagonal double-rim specular ring (Apple optical glass lip) */
+/* Crisp diagonal double-rim specular ring (pure crystal white lip) */
 .navbar::before {
   content: "";
   position: absolute;
@@ -452,19 +452,18 @@ onBeforeUnmount(() => {
   pointer-events: none;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.85) 0%,
-    rgba(255, 255, 255, 0.18) 28%,
-    rgba(125, 211, 252, 0.24) 48%,
-    rgba(255, 255, 255, 0.06) 64%,
-    rgba(196, 181, 253, 0.28) 82%,
-    rgba(255, 255, 255, 0.72) 100%
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.16) 32%,
+    rgba(255, 255, 255, 0.06) 56%,
+    rgba(255, 255, 255, 0.22) 82%,
+    rgba(255, 255, 255, 0.62) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.78;
+  opacity: 0.72;
   transition: opacity 0.3s ease;
   z-index: 2;
 }
@@ -472,11 +471,10 @@ onBeforeUnmount(() => {
 :root[data-theme='light'] .navbar::before {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0.35) 32%,
-    rgba(56, 189, 248, 0.22) 52%,
-    rgba(167, 139, 250, 0.2) 76%,
-    rgba(255, 255, 255, 0.96) 100%
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.42) 34%,
+    rgba(255, 255, 255, 0.28) 62%,
+    rgba(255, 255, 255, 0.92) 100%
   );
   opacity: 0.92;
 }
