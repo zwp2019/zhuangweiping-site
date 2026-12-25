@@ -1,19 +1,19 @@
 <template>
   <div class="site-root" :class="{ 'is-clear-screen': clearScreen }">
-    <div v-if="!activeArticle && !isInterviewRoute && !clearScreen" class="home-scroll-bar" aria-hidden="true">
+    <div v-if="!activeArticle && !activeWork && !isInterviewRoute && !clearScreen" class="home-scroll-bar" aria-hidden="true">
       <div class="home-scroll-fill" :style="{ width: `${scrollProgress}%` }"></div>
     </div>
 
-    <LiquidOrbCanvas
+    <!-- 3D Chromatic Liquid-Prism Studio Canvas -->
+    <SpatialStudioCanvas
       v-if="bg3dEnabled"
       :theme="theme"
       :material-mode="materialMode"
-      :active-section="activeSection"
       :clear-screen="clearScreen"
-      @pulse="playRipple"
     />
-    <div class="ambient-grid" aria-hidden="true"></div>
-    <InteractiveCursor />
+    <div v-else class="ambient-aura" aria-hidden="true"></div>
+    <div v-if="!bg3dEnabled" class="ambient-grid" aria-hidden="true"></div>
+    <div class="cinema-grain" aria-hidden="true"></div>
 
     <div class="site-ui-layer" :class="{ 'is-cleared': clearScreen }">
       <Navbar
@@ -21,19 +21,26 @@
         :theme="theme"
         :active-section="activeSection"
         :scrolled="isScrolled"
-        :sound-enabled="soundEnabled"
         :bg3d-enabled="bg3dEnabled"
-        :clear-screen="clearScreen"
-        @toggle-theme="handleToggleTheme"
-        @toggle-sound="toggleSound"
+        @toggle-theme="toggleTheme"
         @toggle-bg3d="toggleBg3d"
-        @toggle-clear="toggleClearScreen"
         @navigate="handleNavigateSection"
+        @open-interview="openInterview"
       />
 
       <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
         <main v-if="isInterviewRoute" key="interview">
           <InterviewAppPage @back-home="handleNavigateSection('top')" />
+        </main>
+
+        <main v-else-if="activeWork" key="work">
+          <WorkDetailPage
+            :work="activeWork"
+            :all-works="siteContent.works"
+            @back="handleBackToWorks"
+            @select-work="openWork"
+            @navigate-link="handleNavigateLink"
+          />
         </main>
 
         <main v-else-if="activeArticle" key="article">
@@ -49,13 +56,26 @@
         <main v-else key="home">
           <HeroSection
             :profile="siteContent.profile"
+            :works="siteContent.works"
             v-model:material-mode="materialMode"
+            @navigate="handleNavigateSection"
+            @open-carousel3d="handleOpenCarousel3d"
+            @open-work="openWork"
+            @open-interview="openInterview"
             @enter-clear="toggleClearScreen"
           />
-          <ServicesShowcaseSection :services="siteContent.services" />
-          <LabSection
-            :lab-items="siteContent.labItems"
-            :work-highlights="siteContent.workHighlights"
+          <WorksSection
+            :categories="siteContent.workCategories"
+            :works="siteContent.works"
+            v-model:view-mode="worksViewMode"
+            @open-work="openWork"
+            @navigate-link="handleNavigateLink"
+          />
+          <PlaygroundSection
+            :playground="siteContent.playground"
+            v-model:active-tab="activePlaygroundTab"
+            @open-work="openWork"
+            @open-interview="openInterview"
           />
           <BlogSection
             :articles="siteContent.articles"
@@ -63,6 +83,7 @@
           />
           <ContactSection
             :contact="siteContent.contact"
+            :work-highlights="siteContent.workHighlights"
             :email="siteContent.profile.email"
           />
         </main>
@@ -70,10 +91,9 @@
 
       <SiteFooter :footer="siteContent.footer" />
 
-      <!-- Floating Back-to-Top Button -->
       <Transition name="modal-pop">
         <button
-          v-if="showBackTop"
+          v-if="showBackTop && !clearScreen"
           type="button"
           class="back-to-top"
           aria-label="回到顶部"
@@ -84,12 +104,12 @@
       </Transition>
     </div>
 
-    <!-- Clear-Screen Floating HUD -->
+    <!-- Clear-Screen 3D Sculpture HUD -->
     <Transition name="modal-pop">
       <div v-if="clearScreen" class="clear-screen-hud">
-        <span class="clear-hud-hint">拖拽旋转星空 · 点击激起流体波纹</span>
+        <span class="clear-hud-hint hud-mono">拖拽 360° 旋转 · 点击激起液态波纹</span>
         <button type="button" class="clear-exit-btn" @click="toggleClearScreen">
-          退出沉浸 3D (Esc)
+          退出沉浸 (Esc)
         </button>
       </div>
     </Transition>
@@ -100,24 +120,21 @@
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { siteContent } from './data/siteContent.js'
 import { useTheme } from './composables/useTheme.js'
-import { useParallax } from './composables/useParallax.js'
-import { useSoundFX } from './composables/useSoundFX.js'
-import LiquidOrbCanvas from './components/LiquidOrbCanvas.vue'
-import InteractiveCursor from './components/InteractiveCursor.vue'
+import SpatialStudioCanvas from './components/SpatialStudioCanvas.vue'
 import Navbar from './components/Navbar.vue'
 import HeroSection from './components/HeroSection.vue'
-import ServicesShowcaseSection from './components/ServicesShowcaseSection.vue'
+import WorksSection from './components/WorksSection.vue'
+import WorkDetailPage from './components/WorkDetailPage.vue'
+import PlaygroundSection from './components/PlaygroundSection.vue'
 import BlogSection from './components/BlogSection.vue'
 import ArticleDetailPage from './components/ArticleDetailPage.vue'
-import LabSection from './components/LabSection.vue'
 import ContactSection from './components/ContactSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
 
 const InterviewAppPage = defineAsyncComponent(() => import('./components/InterviewAppPage.vue'))
 
 const { theme, toggleTheme } = useTheme()
-const { refreshParallax } = useParallax()
-const { soundEnabled, toggleSound, playSwitch, playRipple } = useSoundFX()
+
 function loadBg3dPreference() {
   try {
     return localStorage.getItem('zwp-bg3d') !== 'off'
@@ -126,61 +143,57 @@ function loadBg3dPreference() {
   }
 }
 
-function saveBg3dPreference(enabled) {
-  try {
-    localStorage.setItem('zwp-bg3d', enabled ? 'on' : 'off')
-  } catch {
-    // ignore storage failures
-  }
-}
-
-const materialMode = ref('chrome')
-const clearScreen = ref(false)
 const bg3dEnabled = ref(loadBg3dPreference())
-const activeArticleId = ref(parseBlogRoute())
-const isInterviewRoute = ref(parseInterviewRoute())
-
-function handleToggleTheme(e) {
-  toggleTheme(e)
-  playSwitch()
-}
+const worksViewMode = ref('bento')
+const materialMode = ref('prism')
+const clearScreen = ref(false)
 
 function toggleBg3d() {
-  const next = !bg3dEnabled.value
-  bg3dEnabled.value = next
-  saveBg3dPreference(next)
-  if (!next && clearScreen.value) {
+  bg3dEnabled.value = !bg3dEnabled.value
+  if (!bg3dEnabled.value && clearScreen.value) {
     clearScreen.value = false
   }
-  playSwitch()
+  try {
+    localStorage.setItem('zwp-bg3d', bg3dEnabled.value ? 'on' : 'off')
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function toggleClearScreen() {
   const next = !clearScreen.value
   if (next && !bg3dEnabled.value) {
     bg3dEnabled.value = true
-    saveBg3dPreference(true)
+    try {
+      localStorage.setItem('zwp-bg3d', 'on')
+    } catch {
+      // ignore storage errors
+    }
   }
   clearScreen.value = next
-  playSwitch()
 }
 
 function handleGlobalKeydown(e) {
   if (e.key === 'Escape' && clearScreen.value) {
     clearScreen.value = false
-    playSwitch()
   }
 }
 
-watch(materialMode, () => {
-  playSwitch()
-})
+function handleOpenCarousel3d() {
+  worksViewMode.value = 'carousel3d'
+  handleNavigateSection('works')
+}
+
+const activeArticleId = ref(parseBlogRoute())
+const activeWorkId = ref(parseWorkRoute())
+const isInterviewRoute = ref(parseInterviewRoute())
+const activePlaygroundTab = ref('lastchamber')
 const activeSection = ref('top')
 const isScrolled = ref(false)
 const showBackTop = ref(false)
 const scrollProgress = ref(0)
 
-const sectionIds = ['top', 'services', 'lab', 'blog', 'contact']
+const sectionIds = ['top', 'works', 'playground', 'blog', 'about']
 
 const activeArticle = computed(() =>
   activeArticleId.value
@@ -188,11 +201,17 @@ const activeArticle = computed(() =>
     : null
 )
 
+const activeWork = computed(() =>
+  activeWorkId.value
+    ? siteContent.works.find((w) => w.id === activeWorkId.value) || null
+    : null
+)
+
 const DEFAULT_SEO = {
-  title: 'ZWP Studio · zhuangweiping.cn — 全栈开发定制与技术博客',
+  title: 'ZWP · 个人产出集 — 自研软件、开源项目与工程笔记',
   description:
-    'ZWP Studio（zhuangweiping.cn）全栈定制与技术博客：承接企业官网、跨境独立站、微信小程序及 iOS/安卓 App 定制，专注高并发物联网架构、信创迁移与 AI 流式应用。',
-  image: 'https://zhuangweiping.cn/showcase/corp-demo-hero.png'
+    'ZWP（zhuangweiping.cn）个人产出集：收录 VeloVPN 双端客户端、macOS / Windows 剪贴板管理工具、零存储 AI 模拟面试官、弈境棋社 BoardZen、微缸 AquaPocket 等自研软件与开源项目，以及高并发与全栈工程笔记。',
+  image: 'https://zhuangweiping.cn/showcase/app-ai-interviewer.png'
 }
 
 function setMetaTag(attrName, attrValue, content) {
@@ -216,8 +235,8 @@ function setCanonicalLink(href) {
 }
 
 watch(
-  [activeArticle, isInterviewRoute],
-  ([article, interviewActive]) => {
+  [activeArticle, activeWork, isInterviewRoute],
+  ([article, work, interviewActive]) => {
     let title = DEFAULT_SEO.title
     let description = DEFAULT_SEO.description
     let image = DEFAULT_SEO.image
@@ -225,13 +244,21 @@ watch(
     let ogType = 'website'
 
     if (interviewActive) {
-      title = 'AI 模拟面试官在线网页版（零存储直连 DeepSeek）— ZWP Studio'
+      title = 'AI 模拟面试官在线网页版（零存储直连 DeepSeek）— ZWP 个人产出集'
       description =
         '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
       image = 'https://zhuangweiping.cn/showcase/app-ai-interviewer.png'
       canonicalUrl = 'https://zhuangweiping.cn/interview/'
+    } else if (work) {
+      title = `${work.title} — ZWP 个人产出集`
+      description = work.summary
+      image = work.previewImage
+        ? `https://zhuangweiping.cn${work.previewImage}`
+        : DEFAULT_SEO.image
+      canonicalUrl = `https://zhuangweiping.cn/works/${encodeURIComponent(work.id)}/`
+      ogType = 'website'
     } else if (article) {
-      title = `${article.title} — ZWP Studio 技术博客`
+      title = `${article.title} — ZWP 技术笔记`
       description = article.excerpt
       image = article.coverImage
         ? `https://zhuangweiping.cn${article.coverImage}`
@@ -263,6 +290,15 @@ function parseInterviewRoute() {
   return /^\/interview\/?$/.test(p) || /^#\/interview\/?$/.test(h)
 }
 
+function parseWorkRoute() {
+  const pathMatch = (window.location.pathname || '').match(/^\/works\/([^/?#]+)\/?$/)
+  if (pathMatch) {
+    return decodeURIComponent(pathMatch[1])
+  }
+  const hashMatch = (window.location.hash || '').match(/^#\/works\/([^/?#]+)/)
+  return hashMatch ? decodeURIComponent(hashMatch[1]) : null
+}
+
 function parseBlogRoute() {
   const pathMatch = (window.location.pathname || '').match(/^\/blog\/([^/?#]+)\/?$/)
   if (pathMatch) {
@@ -274,24 +310,61 @@ function parseBlogRoute() {
 
 function syncRoute() {
   isInterviewRoute.value = parseInterviewRoute()
-  activeArticleId.value = isInterviewRoute.value ? null : parseBlogRoute()
-  if (!activeArticleId.value && !isInterviewRoute.value) {
-    nextTick(() => {
-      setupRevealObserver(true)
-      refreshParallax()
-    })
-  } else {
-    activeSection.value = isInterviewRoute.value ? 'lab' : 'blog'
+  if (isInterviewRoute.value) {
+    activeWorkId.value = null
+    activeArticleId.value = null
+    activeSection.value = 'playground'
     window.scrollTo({ top: 0, behavior: 'auto' })
-    refreshParallax()
+    return
+  }
+
+  const workId = parseWorkRoute()
+  if (workId) {
+    activeWorkId.value = workId
+    activeArticleId.value = null
+    activeSection.value = 'works'
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    return
+  }
+
+  const blogId = parseBlogRoute()
+  activeWorkId.value = null
+  activeArticleId.value = blogId
+  if (!blogId) {
+    nextTick(() => setupRevealObserver(true))
+  } else {
+    activeSection.value = 'blog'
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 }
 
 function handlePageAfterEnter() {
-  if (!activeArticleId.value && !isInterviewRoute.value) {
+  if (!activeArticleId.value && !activeWorkId.value && !isInterviewRoute.value) {
     setupRevealObserver(true)
   }
-  refreshParallax()
+}
+
+function openInterview() {
+  if (window.location.pathname !== '/interview/') {
+    window.history.pushState(null, '', '/interview/')
+  }
+  activeWorkId.value = null
+  activeArticleId.value = null
+  isInterviewRoute.value = true
+  activeSection.value = 'playground'
+  window.scrollTo({ top: 0, behavior: 'auto' })
+}
+
+function openWork(workId) {
+  const targetPath = `/works/${encodeURIComponent(workId)}/`
+  if (window.location.pathname !== targetPath) {
+    window.history.pushState(null, '', targetPath)
+  }
+  isInterviewRoute.value = false
+  activeArticleId.value = null
+  activeWorkId.value = workId
+  activeSection.value = 'works'
+  window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
 function openArticle(articleId) {
@@ -300,9 +373,39 @@ function openArticle(articleId) {
     window.history.pushState(null, '', targetPath)
   }
   isInterviewRoute.value = false
+  activeWorkId.value = null
   activeArticleId.value = articleId
   activeSection.value = 'blog'
   window.scrollTo({ top: 0, behavior: 'auto' })
+}
+
+function handleNavigateLink(link) {
+  if (!link || !link.href) return
+  if (link.playgroundTab) {
+    activePlaygroundTab.value = link.playgroundTab
+  }
+  const href = link.href
+  if (href === '/interview/' || href === '/interview') {
+    openInterview()
+    return
+  }
+  const blogMatch = href.match(/^\/blog\/([^/?#]+)\/?$/)
+  if (blogMatch) {
+    openArticle(decodeURIComponent(blogMatch[1]))
+    return
+  }
+  const workMatch = href.match(/^\/works\/([^/?#]+)\/?$/)
+  if (workMatch) {
+    openWork(decodeURIComponent(workMatch[1]))
+    return
+  }
+  if (href.startsWith('#')) {
+    handleNavigateSection(href.slice(1) || 'top')
+  }
+}
+
+async function handleBackToWorks() {
+  await handleNavigateSection('works')
 }
 
 async function handleBackToBlog() {
@@ -310,25 +413,30 @@ async function handleBackToBlog() {
 }
 
 async function handleNavigateSection(sectionId = 'top') {
-  if (
+  const normalized = sectionId === 'contact' ? 'about' : sectionId
+  const leavingSubPage =
     activeArticleId.value ||
+    activeWorkId.value ||
     isInterviewRoute.value ||
     window.location.pathname.startsWith('/blog/') ||
+    window.location.pathname.startsWith('/works/') ||
     window.location.pathname.startsWith('/interview')
-  ) {
+
+  if (leavingSubPage) {
     activeArticleId.value = null
+    activeWorkId.value = null
     isInterviewRoute.value = false
-    window.history.pushState(null, '', sectionId === 'top' ? '/' : `/#${sectionId}`)
+    window.history.pushState(null, '', normalized === 'top' ? '/' : `/#${normalized}`)
   }
-  activeSection.value = sectionId
+
+  activeSection.value = normalized
   await nextTick()
   setupRevealObserver(true)
-  refreshParallax()
-  if (sectionId === 'top') {
+  if (normalized === 'top') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
-  const target = document.getElementById(sectionId)
+  const target = document.getElementById(normalized)
   if (target) {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -349,10 +457,13 @@ function handleScroll() {
     scrollable > 0 ? Math.min(100, Math.max(0, Math.round((y / scrollable) * 100))) : 0
 
   if (isInterviewRoute.value) {
-    activeSection.value = 'lab'
+    activeSection.value = 'playground'
     return
   }
-
+  if (activeWorkId.value) {
+    activeSection.value = 'works'
+    return
+  }
   if (activeArticleId.value) {
     activeSection.value = 'blog'
     return
@@ -380,16 +491,22 @@ function setupRevealObserver(forceVisibleOnReturn = false) {
   observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
           entry.target.classList.add('is-visible')
           observer?.unobserve(entry.target)
         }
       })
     },
-    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
   )
 
-  elements.forEach((el) => observer.observe(el))
+  elements.forEach((el) => {
+    if (el.getBoundingClientRect().top < window.innerHeight) {
+      el.classList.add('is-visible')
+    } else {
+      observer.observe(el)
+    }
+  })
 }
 
 onMounted(() => {
@@ -398,7 +515,7 @@ onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('keydown', handleGlobalKeydown)
   handleScroll()
-  if (!activeArticleId.value && !isInterviewRoute.value) {
+  if (!activeArticleId.value && !activeWorkId.value && !isInterviewRoute.value) {
     setupRevealObserver(false)
   }
 })
@@ -418,55 +535,10 @@ onBeforeUnmount(() => {
   min-height: 100vh;
 }
 
-.home-scroll-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 60;
-  pointer-events: none;
-}
-
-.home-scroll-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
-  transition: width 0.1s linear;
-}
-
-.back-to-top {
-  position: fixed;
-  right: 26px;
-  bottom: 28px;
-  z-index: 45;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  background: var(--nav-bg);
-  color: var(--text-primary);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--card-shadow);
-  font-size: 18px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  transition: transform 0.25s var(--ease-out-expo), border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.back-to-top:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent-ice);
-}
-
-.back-to-top:active {
-  transform: scale(0.94);
-}
-
 .site-ui-layer {
   position: relative;
-  transition: opacity 0.45s var(--ease-out-expo), transform 0.45s var(--ease-out-expo);
+  z-index: 2;
+  transition: opacity 0.42s var(--ease-out-expo), transform 0.42s var(--ease-out-expo);
 }
 
 .site-ui-layer.is-cleared {
@@ -479,7 +551,7 @@ onBeforeUnmount(() => {
   position: fixed;
   top: 18px;
   right: 22px;
-  z-index: 70;
+  z-index: 80;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -493,14 +565,14 @@ onBeforeUnmount(() => {
 }
 
 .clear-hud-hint {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
 .clear-exit-btn {
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.45);
   background: var(--btn-primary-bg);
   color: var(--btn-primary-fg);
   font-size: 12px;
@@ -511,5 +583,51 @@ onBeforeUnmount(() => {
   .clear-hud-hint {
     display: none;
   }
+}
+
+.home-scroll-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.home-scroll-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-ice), var(--accent-pearl));
+  transition: width 0.08s linear;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 45;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--nav-bg);
+  color: var(--text-primary);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--card-shadow);
+  font-size: 16px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s var(--ease-out-expo), border-color 0.2s ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-ice);
+}
+
+.back-to-top:active {
+  transform: scale(0.94);
 }
 </style>

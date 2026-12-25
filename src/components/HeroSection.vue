@@ -1,74 +1,69 @@
 <template>
-  <section id="top" class="hero section">
-    <div class="hero-watermark" data-parallax="0.12" aria-hidden="true">
-      ZWP · STUDIO
-    </div>
-    <div class="container hero-layout">
-      <div class="hero-copy" data-parallax="-0.08">
-        <div class="hero-badge">
-          <span class="badge-glow"></span>
-          <span>{{ profile.name }} · {{ profile.role }}</span>
+  <section id="top" class="hero">
+    <div class="container hero-container">
+      <!-- Monumental Centered Curation Header -->
+      <div class="hero-copy">
+        <div class="hero-badge hud-mono">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span>{{ profile.badge }}</span>
         </div>
 
         <h1 class="hero-title">
-          <span>{{ profile.headlineTop }}</span>
-          <br />
-          <span class="hero-title-shimmer">{{ profile.headlineBottom }}</span>
+          <span class="hero-line-primary">{{ profile.headlineTop }}</span>
+          <span class="hero-line-accent">{{ profile.headlineBottom }}</span>
         </h1>
 
         <p class="hero-bio">{{ profile.bio }}</p>
 
         <div class="hero-actions">
-          <a href="#services" class="btn-primary">
-            <span>接单服务与案例</span>
-            <span aria-hidden="true">→</span>
+          <a href="#works" class="btn-primary" @click.prevent="$emit('navigate', 'works')">
+            <span>浏览全部作品</span>
+            <span aria-hidden="true">↓</span>
           </a>
-          <a href="#blog" class="btn-glass">
-            <span>阅读技术博客</span>
+          <button type="button" class="btn-glass" @click="$emit('open-carousel3d')">
+            <span>体验 3D 展廊 ✦</span>
+          </button>
+          <a
+            href="/interview/"
+            class="hero-inline-cta"
+            @click.prevent="$emit('open-interview')"
+          >
+            在线 AI 面试官 →
           </a>
-        </div>
-
-        <div class="hero-stats">
-          <div v-for="stat in profile.stats" :key="stat.label" class="stat-item">
-            <div class="stat-value">{{ stat.value }}</div>
-            <div class="stat-label">{{ stat.label }}</div>
-          </div>
         </div>
       </div>
 
-      <div class="hero-orb-panel" data-parallax="-0.18">
-        <div class="shader-dock">
-          <div class="shader-dock-head">
-            <span class="shader-dock-label">3D 流体材质 · 拖拽旋转视角 / 点击激起波纹</span>
-            <button type="button" class="clear-quick-btn" @click="$emit('enter-clear')">
-              沉浸 3D ✦
-            </button>
-          </div>
-          <div class="shader-pills" role="group" aria-label="切换 3D 流体球体材质">
-            <button
-              v-for="mode in shaderModes"
-              :key="mode.id"
-              type="button"
-              class="shader-pill"
-              :class="{ active: materialMode === mode.id }"
-              @click="$emit('update:materialMode', mode.id)"
-            >
-              <span class="shader-swatch" :style="{ background: mode.swatch }"></span>
-              <span>{{ mode.label }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      <!-- VisionOS 3D Spatial Fan of Real Software -->
+      <HeroProductFan3D
+        :works="works"
+        @open-work="$emit('open-work', $event)"
+      />
 
-    <!-- Sleek architectural marquee ribbon -->
-    <div class="marquee-wrap" aria-label="核心技术栈滚动带">
-      <div class="marquee-track">
-        <div v-for="loop in 2" :key="loop" class="marquee-group">
-          <span v-for="tech in marqueeItems" :key="`${loop}-${tech}`" class="marquee-chip">
-            <span class="chip-dot"></span>
-            {{ tech }}
-          </span>
+      <!-- Compact 3D Shader Material Dock -->
+      <div class="shader-bar" role="group" aria-label="切换背景 3D 液态棱镜材质">
+        <span class="shader-label hud-mono">3D 材质</span>
+        <button
+          v-for="m in modes"
+          :key="m.id"
+          type="button"
+          class="shader-btn"
+          :class="{ active: materialMode === m.id }"
+          @click="$emit('update:materialMode', m.id)"
+        >
+          <span class="shader-swatch" :style="{ background: m.swatch }"></span>
+          <span>{{ m.label }}</span>
+        </button>
+        <span class="shader-sep" aria-hidden="true"></span>
+        <button type="button" class="shader-immersive" @click="$emit('enter-clear')">
+          沉浸观赏 ✦
+        </button>
+      </div>
+
+      <!-- 4-Column Frosted KPI Ribbon -->
+      <div class="hero-stats" role="list" aria-label="产出集概览">
+        <div v-for="stat in profile.stats" :key="stat.label" class="stat-cell" role="listitem">
+          <div class="stat-value">{{ stat.value }}</div>
+          <div class="stat-label">{{ stat.label }}</div>
         </div>
       </div>
     </div>
@@ -76,106 +71,90 @@
 </template>
 
 <script setup>
+import HeroProductFan3D from './HeroProductFan3D.vue'
+
 defineProps({
   profile: {
     type: Object,
     required: true
   },
+  works: {
+    type: Array,
+    default: () => []
+  },
   materialMode: {
     type: String,
-    default: 'chrome'
+    default: 'prism'
   }
 })
 
-defineEmits(['update:materialMode', 'enter-clear'])
+defineEmits(['navigate', 'open-carousel3d', 'open-work', 'open-interview', 'update:materialMode', 'enter-clear'])
 
-const shaderModes = [
-  { id: 'chrome', label: '钛金水银', swatch: 'linear-gradient(135deg, #e2e8f0, #38bdf8)' },
-  { id: 'prism', label: '全息棱镜', swatch: 'linear-gradient(135deg, #38bdf8, #c084fc, #fbbf24)' },
-  { id: 'aurora', label: '极光液态', swatch: 'linear-gradient(135deg, #2dd4bf, #818cf8, #f59e0b)' }
-]
-
-const marqueeItems = [
-  'Java 17 / Spring Boot',
-  'Netty TCP 高并发网关',
-  'MySQL 索引与游标调优',
-  'Redis · RabbitMQ 削峰',
-  'openEuler · openGauss 信创',
-  'Vue 3 · TypeScript',
-  'Three.js GLSL 着色器',
-  'DeepSeek AI · SSE 流式',
-  'SwiftUI · Accelerate vDSP'
+const modes = [
+  { id: 'prism', label: '全息棱镜', swatch: 'linear-gradient(135deg, #38bdf8, #a78bfa, #f0abfc)' },
+  { id: 'aurora', label: '极光琉璃', swatch: 'linear-gradient(135deg, #2dd4bf, #818cf8, #f472b6)' },
+  { id: 'chrome', label: '液态钛金', swatch: 'linear-gradient(135deg, #f8fafc, #94a3b8, #38bdf8)' }
 ]
 </script>
 
 <style scoped>
 .hero {
   position: relative;
-  overflow: hidden;
-  min-height: 100vh;
+  z-index: 2;
+  padding: 108px 0 34px;
+}
+
+.hero-container {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding-top: 120px;
-  padding-bottom: 24px;
-  gap: 44px;
-}
-
-.hero-watermark {
-  position: absolute;
-  top: 14%;
-  left: 50%;
-  translate: -50% 0;
-  font-size: clamp(72px, 14vw, 200px);
-  font-weight: 850;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(125, 211, 252, 0.09);
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-}
-
-:root[data-theme='light'] .hero-watermark {
-  -webkit-text-stroke: 1px rgba(15, 23, 42, 0.055);
-}
-
-.hero-layout {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.62fr);
-  align-items: end;
-  gap: 28px;
-  margin-top: auto;
-  margin-bottom: auto;
+  align-items: center;
+  gap: 24px;
 }
 
 .hero-copy {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 22px;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 860px;
+}
+
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -24px -48px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(2, 3, 8, 0.72) 0%, rgba(2, 3, 8, 0.34) 55%, transparent 78%);
+  filter: blur(22px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+:root[data-theme='light'] .hero-copy::before {
+  background: radial-gradient(ellipse at center, rgba(241, 245, 251, 0.88) 0%, rgba(241, 245, 251, 0.5) 58%, transparent 80%);
 }
 
 .hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
   background: var(--surface);
   border: 1px solid var(--border);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--card-shadow);
 }
 
-.badge-glow {
-  width: 7px;
-  height: 7px;
+.badge-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent-ice);
   box-shadow: 0 0 12px var(--accent-ice);
@@ -183,17 +162,30 @@ const marqueeItems = [
 
 .hero-title {
   margin: 0;
-  font-size: clamp(38px, 5vw, 64px);
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  line-height: 1.12;
-  color: var(--text-primary);
+  font-size: clamp(40px, 6.2vw, 76px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.14em;
 }
 
-.hero-title-shimmer {
-  background: var(--hero-shimmer);
-  background-size: 220% 220%;
-  animation: shimmerFlow 8s ease infinite;
+.hero-line-primary {
+  background: var(--title-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 30px rgba(0, 0, 0, 0.28));
+}
+
+:root[data-theme='light'] .hero-line-primary {
+  filter: none;
+}
+
+.hero-line-accent {
+  background: var(--hero-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -201,217 +193,187 @@ const marqueeItems = [
 
 .hero-bio {
   margin: 0;
-  max-width: 560px;
-  font-size: 16px;
-  line-height: 1.75;
-  color: var(--text-secondary);
+  max-width: 620px;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: rgba(241, 245, 249, 0.9);
+  text-shadow: 0 2px 16px rgba(2, 3, 8, 0.65);
+}
+
+:root[data-theme='light'] .hero-bio {
+  color: #1e293b;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.9);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-  max-width: 600px;
-  margin-top: 6px;
-}
-
-.stat-item {
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 1px solid rgba(125, 211, 252, 0.35);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: transform 0.25s var(--ease-out-expo), border-color 0.25s ease;
-}
-
-.stat-item:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent-ice);
-}
-
-.stat-value {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--text-primary);
-}
-
-.stat-label {
+  justify-content: center;
+  align-items: center;
+  gap: 10px 14px;
   margin-top: 2px;
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
-.hero-orb-panel {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  min-height: 360px;
+.hero-inline-cta {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent-ice);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  backdrop-filter: blur(12px);
+  transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
-.shader-dock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 18px;
+.hero-inline-cta:hover {
+  transform: translateY(-1px);
+  background: rgba(56, 189, 248, 0.2);
+}
+
+/* Compact 3D Material Dock */
+.shader-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px 5px 14px;
+  border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(18px);
   box-shadow: var(--card-shadow);
 }
 
-.shader-dock-head {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.shader-dock-label {
-  font-size: 11px;
+.shader-label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
-  letter-spacing: 0.02em;
+  margin-right: 2px;
 }
 
-.clear-quick-btn {
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, 0.35);
-  background: rgba(125, 211, 252, 0.12);
-  color: var(--accent-ice);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.clear-quick-btn:hover {
-  background: rgba(125, 211, 252, 0.22);
-}
-
-.shader-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.shader-pill {
+.shader-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
+  padding: 5px 11px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  background: var(--surface-subtle);
   border: 1px solid transparent;
-  transition: all 0.25s ease;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  transition: all 0.2s ease;
 }
 
-.shader-pill:hover {
+.shader-btn:hover {
   color: var(--text-primary);
+}
+
+.shader-btn.active {
+  color: var(--text-primary);
+  background: var(--surface-subtle);
   border-color: var(--border-strong);
 }
 
-.shader-pill.active {
-  color: var(--text-primary);
-  background: var(--surface-strong);
-  border-color: var(--accent-ice);
-  box-shadow: 0 0 18px rgba(125, 211, 252, 0.18);
-}
-
 .shader-swatch {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
 }
 
-/* Marquee */
-.marquee-wrap {
+.shader-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+.shader-immersive {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent-ice);
+  font-size: 12px;
+  font-weight: 650;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.shader-immersive:hover {
+  background: rgba(56, 189, 248, 0.22);
+  transform: translateY(-1px);
+}
+
+.hero-stats {
   width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px);
   overflow: hidden;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
 }
 
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 32s linear infinite;
+.stat-cell {
+  padding: 18px 22px;
+  text-align: center;
+  border-right: 1px solid var(--border);
 }
 
-.marquee-track:hover {
-  animation-play-state: paused;
+.stat-cell:last-child {
+  border-right: none;
 }
 
-.marquee-group {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding-right: 28px;
+.stat-value {
+  font-size: 20px;
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
 }
 
-.marquee-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  white-space: nowrap;
+.stat-label {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
-.chip-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--accent-ice);
-  opacity: 0.7;
-}
-
-@keyframes marqueeScroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@media (max-width: 860px) {
+@media (max-width: 720px) {
   .hero {
-    min-height: auto;
-    padding-top: 104px;
+    padding: 96px 0 24px;
   }
-  .hero-layout {
-    grid-template-columns: 1fr;
-  }
-  .hero-orb-panel {
-    min-height: auto;
-    justify-content: flex-start;
-  }
-  .shader-dock {
-    align-items: flex-start;
+  .hero-badge {
+    font-size: 10px;
+    letter-spacing: 0.04em;
   }
   .hero-stats {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-cell:nth-child(2) {
+    border-right: none;
+  }
+  .stat-cell:nth-child(1),
+  .stat-cell:nth-child(2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .shader-bar {
+    border-radius: 16px;
+    padding: 8px;
+  }
+  .shader-label,
+  .shader-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-cell {
+    padding: 14px 12px;
+  }
+  .stat-value {
+    font-size: 18px;
   }
 }
 </style>

@@ -2,10 +2,10 @@
   <section id="blog" class="section">
     <div class="container">
       <div class="section-header reveal">
-        <span class="section-eyebrow">Engineering Blog</span>
-        <h2 class="section-title">全栈技术博文与图文实战笔记</h2>
+        <span class="section-eyebrow">Engineering Notes</span>
+        <h2 class="section-title">技术笔记 · 真实工程拆解与实践记录</h2>
         <p class="section-subtitle">
-          记录 7 年一线工程里的真实问题拆解：每篇文章均配有拓扑架构图、关键代码与实测调优对比，点击直接进入完整阅读页。
+          记录一线工程与独立开发里的真实问题拆解：每篇文章均配有拓扑架构图、关键代码与实测调优对比，点击进入完整阅读页。
         </p>
       </div>
 
@@ -95,7 +95,7 @@
 import { computed, ref } from 'vue'
 import { createTilt3D } from '../composables/useTilt3D.js'
 
-const articleTilt = createTilt3D({ maxTilt: 4.5, perspective: 1000, scale: 1.01, lift: 4 })
+const articleTilt = createTilt3D({ maxTilt: 3.5, perspective: 1100, scale: 1.008, lift: 3 })
 
 const props = defineProps({
   articles: {
@@ -231,6 +231,7 @@ function handleCardMouseMove(e) {
   background: var(--surface-hover);
   border-color: var(--border-strong);
   box-shadow: var(--card-shadow);
+  transform: translateY(-2px);
 }
 
 .article-thumb-wrap {

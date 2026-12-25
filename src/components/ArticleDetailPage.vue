@@ -115,13 +115,13 @@
           </div>
 
           <div class="glass-card cta-card">
-            <span class="cta-eyebrow">需要类似系统交付？</span>
-            <strong>官网 / 小程序 / App 定制</strong>
+            <span class="cta-eyebrow">探索更多个人产出</span>
+            <strong>自研软件与开源作品集</strong>
             <p>
-              如正在规划物联网平台、政企系统或商业小程序/App，欢迎直接预约技术架构沟通。
+              除了技术笔记，这里还收录了 macOS / Windows 效率工具、iOS 应用与开源项目源码，欢迎逛逛。
             </p>
-            <button type="button" class="cta-btn" @click="$emit('navigate-section', 'contact')">
-              立即沟通项目需求 →
+            <button type="button" class="cta-btn" @click="$emit('navigate-section', 'works')">
+              浏览全部作品 →
             </button>
           </div>
         </aside>

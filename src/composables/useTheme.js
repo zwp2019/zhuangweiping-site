@@ -9,7 +9,7 @@ function applyTheme(value) {
   document.documentElement.dataset.theme = value
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', value === 'light' ? '#f5f5f7' : '#050507')
+    meta.setAttribute('content', value === 'light' ? '#f1f5fb' : '#020308')
   }
   try {
     localStorage.setItem(STORAGE_KEY, value)

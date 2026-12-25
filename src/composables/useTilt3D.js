@@ -1,11 +1,11 @@
 /**
- * Lightweight 3D perspective tilt + specular glare handler for interactive cards and device mockups.
+ * Restrained 3D perspective tilt + specular sheen for spatial gallery cards.
  * Skips touch devices and respects prefers-reduced-motion.
  */
 export function createTilt3D({
-  maxTilt = 7,
-  perspective = 1000,
-  scale = 1.015,
+  maxTilt = 4.5,
+  perspective = 1100,
+  scale = 1.01,
   lift = 4
 } = {}) {
   let prefersReduced = null
@@ -29,7 +29,7 @@ export function createTilt3D({
     el.style.setProperty('--mouse-x', `${x}px`)
     el.style.setProperty('--mouse-y', `${y}px`)
 
-    if (isDisabled(e)) return
+    if (isDisabled(e) || window.innerWidth <= 768) return
 
     const px = Math.max(-1, Math.min(1, (x / rect.width - 0.5) * 2))
     const py = Math.max(-1, Math.min(1, (y / rect.height - 0.5) * 2))

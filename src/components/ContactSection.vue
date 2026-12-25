@@ -1,7 +1,26 @@
 <template>
-  <section id="contact" class="section">
+  <section id="about" class="section">
     <div class="container">
-      <div class="glass-card contact-card reveal" @pointermove="handleCardMouseMove">
+      <!-- Engineering Track -->
+      <div v-if="workHighlights && workHighlights.length" class="track-wrap reveal">
+        <div class="section-header track-header">
+          <span class="section-eyebrow">Engineering Track</span>
+          <h2 class="section-title">7 年一线工程经历</h2>
+          <p class="section-subtitle">
+            在业余造软件与做开源之外，本职深耕企业级 Java 后端、物联网接入、数据库调优与信创改造。
+          </p>
+        </div>
+
+        <div class="track-grid">
+          <div v-for="row in workHighlights" :key="row.area" class="glass-card track-card">
+            <span class="track-area">{{ row.area }}</span>
+            <p class="track-text">{{ row.text }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiet Connect Card -->
+      <div class="glass-card contact-card luminous-border reveal" @pointermove="handleCardMouseMove">
         <div class="contact-left">
           <div class="contact-top-meta">
             <span class="section-eyebrow">{{ contact.eyebrow }}</span>
@@ -23,32 +42,35 @@
             <a :href="`mailto:${email}`" class="btn-glass">
               发送邮件 ↗
             </a>
+            <a
+              v-if="contact.githubUrl"
+              :href="contact.githubUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-glass"
+            >
+              GitHub ↗
+            </a>
+            <a
+              v-if="contact.giteeUrl"
+              :href="contact.giteeUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-glass"
+            >
+              Gitee ↗
+            </a>
           </div>
         </div>
 
-        <div class="contact-right" data-parallax="-0.08">
-          <div
-            class="qr-box tilt-3d"
-            @pointermove="qrTilt.onPointerMove"
-            @pointerleave="qrTilt.onPointerLeave"
-          >
+        <div class="contact-right">
+          <div class="qr-box">
             <img
               v-if="contact.qrImagePath"
               :src="contact.qrImagePath"
               alt="微信二维码"
               class="qr-image"
             />
-            <div v-else class="qr-placeholder">
-              <div class="qr-grid-icon" aria-hidden="true">
-                <span></span><span></span><span></span>
-                <span></span><span></span><span></span>
-                <span></span><span></span><span></span>
-              </div>
-              <div class="qr-placeholder-title">微信二维码预留位</div>
-              <div class="qr-placeholder-sub">
-                将二维码保存至 <code>public/wechat-qr.png</code> 并在配置中开启即可展示
-              </div>
-            </div>
           </div>
           <div class="qr-caption">{{ contact.wechatId }}</div>
         </div>
@@ -59,14 +81,15 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { createTilt3D } from '../composables/useTilt3D.js'
-
-const qrTilt = createTilt3D({ maxTilt: 10, perspective: 900, scale: 1.03, lift: 4 })
 
 const props = defineProps({
   contact: {
     type: Object,
     required: true
+  },
+  workHighlights: {
+    type: Array,
+    default: () => []
   },
   email: {
     type: String,
@@ -117,11 +140,44 @@ function handleCardMouseMove(e) {
 </script>
 
 <style scoped>
+.track-wrap {
+  margin-bottom: 28px;
+}
+
+.track-header {
+  margin-bottom: 22px;
+}
+
+.track-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.track-card {
+  padding: 20px 22px;
+}
+
+.track-area {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-ice);
+}
+
+.track-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
 .contact-card {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
   gap: 32px;
-  padding: 38px;
+  padding: 36px;
   align-items: center;
 }
 
@@ -148,10 +204,10 @@ function handleCardMouseMove(e) {
 
 .contact-desc {
   margin: 14px 0 20px;
-  max-width: 540px;
+  max-width: 560px;
   font-size: 15px;
   color: var(--text-secondary);
-  line-height: 1.7;
+  line-height: 1.72;
 }
 
 .topic-list {
@@ -164,7 +220,7 @@ function handleCardMouseMove(e) {
 .contact-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .contact-right {
@@ -175,75 +231,30 @@ function handleCardMouseMove(e) {
 }
 
 .qr-box {
-  width: 204px;
-  height: 204px;
+  width: 196px;
+  height: 196px;
   padding: 10px;
-  border-radius: 22px;
+  border-radius: 20px;
   background: #ffffff;
   border: 1px solid var(--border-strong);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease, border-color 0.35s ease;
+  transition: transform 0.28s var(--ease-out-expo), border-color 0.25s ease;
 }
 
 .qr-box:hover {
-  box-shadow: 0 20px 44px rgba(125, 211, 252, 0.22);
+  transform: translateY(-2px);
   border-color: var(--accent-ice);
 }
 
 .qr-image {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: 10px;
   object-fit: contain;
-}
-
-.qr-placeholder {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-}
-
-.qr-grid-icon {
-  display: grid;
-  grid-template-columns: repeat(3, 10px);
-  gap: 4px;
-  margin-bottom: 4px;
-}
-
-.qr-grid-icon span {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--border-strong);
-}
-
-.qr-grid-icon span:nth-child(odd) {
-  background: var(--accent-ice);
-  opacity: 0.72;
-}
-
-.qr-placeholder-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.qr-placeholder-sub {
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
-.qr-placeholder-sub code {
-  color: var(--accent-ice);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .qr-caption {
@@ -252,7 +263,10 @@ function handleCardMouseMove(e) {
   text-align: center;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
+  .track-grid {
+    grid-template-columns: 1fr;
+  }
   .contact-card {
     grid-template-columns: 1fr;
     padding: 26px;
