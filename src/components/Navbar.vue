@@ -1,6 +1,12 @@
 <template>
   <header class="navbar-wrap">
-    <nav class="navbar container" :class="{ 'is-scrolled': scrolled }" aria-label="主导航">
+    <nav
+      class="navbar container liquid-glass"
+      :class="{ 'is-scrolled': scrolled }"
+      aria-label="主导航"
+      @pointermove="onNavPointerMove"
+      @pointerleave="onNavPointerLeave"
+    >
       <a href="#top" class="brand" @click.prevent="go('top')">
         <span class="brand-mark">{{ profile.monogram }}</span>
         <span class="brand-domain">{{ profile.domain }}</span>
@@ -165,6 +171,23 @@ function goInterview() {
   menuOpen.value = false
   emit('open-interview')
 }
+
+function onNavPointerMove(e) {
+  const el = e.currentTarget
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const x = ((e.clientX - rect.left) / rect.width) * 100
+  const y = ((e.clientY - rect.top) / rect.height) * 100
+  el.style.setProperty('--nav-mx', `${x.toFixed(1)}%`)
+  el.style.setProperty('--nav-my', `${y.toFixed(1)}%`)
+  el.style.setProperty('--nav-glow', '1')
+}
+
+function onNavPointerLeave(e) {
+  const el = e.currentTarget
+  if (!el) return
+  el.style.setProperty('--nav-glow', '0')
+}
 </script>
 
 <style scoped>
@@ -179,6 +202,7 @@ function goInterview() {
 }
 
 .navbar {
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -186,17 +210,152 @@ function goInterview() {
   gap: 16px;
   padding: 8px 10px 8px 14px;
   border-radius: 999px;
-  background: var(--nav-bg);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: var(--card-shadow);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+  --nav-mx: 50%;
+  --nav-my: 50%;
+  --nav-glow: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(125, 211, 252, 0.05) 100%
+    ),
+    rgba(14, 20, 36, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 10px 22px rgba(255, 255, 255, 0.06),
+    0 14px 40px rgba(0, 0, 0, 0.36),
+    0 2px 10px rgba(0, 0, 0, 0.22);
+  transition:
+    background 0.3s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+:root[data-theme='light'] .navbar {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.28) 54%,
+      rgba(186, 230, 253, 0.24) 100%
+    ),
+    rgba(255, 255, 255, 0.42);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+    inset 0 10px 22px rgba(255, 255, 255, 0.45),
+    0 14px 36px rgba(15, 23, 42, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+/* Chromatic liquid-glass rim refraction */
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(125, 211, 252, 0.42) 26%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(196, 181, 253, 0.42) 76%,
+    rgba(255, 255, 255, 0.48) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.72;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+:root[data-theme='light'] .navbar::before {
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(56, 189, 248, 0.34) 28%,
+    rgba(255, 255, 255, 0.4) 52%,
+    rgba(167, 139, 250, 0.32) 78%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
+  opacity: 0.9;
+}
+
+/* Pointer-following specular liquid caustic */
+.navbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    210px circle at var(--nav-mx) var(--nav-my),
+    rgba(255, 255, 255, 0.28),
+    rgba(125, 211, 252, 0.14) 38%,
+    rgba(196, 181, 253, 0.08) 58%,
+    transparent 76%
+  );
+  opacity: var(--nav-glow);
+  transition: opacity 0.32s ease;
+  z-index: 0;
+}
+
+.navbar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .navbar.is-scrolled {
-  border-color: var(--border-strong);
-  box-shadow: var(--card-shadow-hover);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 48%,
+      rgba(125, 211, 252, 0.05) 100%
+    ),
+    rgba(6, 10, 20, 0.66);
+  backdrop-filter: blur(26px) saturate(185%) brightness(0.86) contrast(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(0.86) contrast(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 12px 24px rgba(255, 255, 255, 0.06),
+    0 20px 54px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(56, 189, 248, 0.08);
+}
+
+.navbar.is-scrolled::before {
+  opacity: 0.95;
+}
+
+:root[data-theme='light'] .navbar.is-scrolled {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.42) 55%,
+      rgba(186, 230, 253, 0.28) 100%
+    ),
+    rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.06) brightness(1.06);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    inset 0 10px 22px rgba(255, 255, 255, 0.55),
+    0 18px 44px rgba(15, 23, 42, 0.14);
 }
 
 .brand {
@@ -237,20 +396,43 @@ function goInterview() {
   padding: 6px 13px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 550;
+  color: rgba(241, 245, 249, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root[data-theme='light'] .nav-links a {
   color: var(--text-secondary);
-  transition: color 0.2s ease, background-color 0.2s ease;
+  text-shadow: none;
 }
 
 .nav-links a:hover {
   color: var(--text-primary);
-  background: var(--surface-subtle);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+:root[data-theme='light'] .nav-links a:hover {
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .nav-links a.is-active {
   color: var(--text-primary);
-  background: var(--surface-subtle);
   font-weight: 600;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-theme='light'] .nav-links a.is-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.62) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 10px rgba(15, 23, 42, 0.08);
 }
 
 .nav-actions {
@@ -265,20 +447,34 @@ function goInterview() {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
   color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.18);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root[data-theme='light'] .icon-btn,
+:root[data-theme='light'] .menu-toggle {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.48) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .icon-btn:hover,
 .menu-toggle:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
+  border-color: rgba(125, 211, 252, 0.55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(125, 211, 252, 0.1) 100%);
   transform: translateY(-1px);
+}
+
+:root[data-theme='light'] .icon-btn:hover,
+:root[data-theme='light'] .menu-toggle:hover {
+  border-color: rgba(2, 132, 199, 0.4);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(224, 242, 254, 0.72) 100%);
 }
 
 .icon-btn.is-active-3d {
@@ -320,15 +516,30 @@ function goInterview() {
   pointer-events: auto;
   margin-top: 8px;
   padding: 12px;
-  border-radius: 20px;
-  background: var(--nav-bg);
-  border: 1px solid var(--border-strong);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  box-shadow: var(--card-shadow-hover);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%),
+    rgba(12, 18, 34, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(26px) saturate(200%) contrast(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(200%) contrast(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+    0 22px 54px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+:root[data-theme='light'] .mobile-drawer {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.48) 100%),
+    rgba(255, 255, 255, 0.56);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 20px 48px rgba(15, 23, 42, 0.14);
 }
 
 .mobile-drawer a {
