@@ -14,6 +14,7 @@ export const siteContent = {
     githubUrl: 'https://github.com/zwp2019',
     repoUrl: 'https://github.com/zwp2019/zhuangweiping-site',
     giteeUrl: 'https://gitee.com/kyrie_zwp',
+    bilibiliUrl: 'https://space.bilibili.com/312592054',
     stats: [
       { value: `${worksList.length} 款`, label: '自研软件与开源作品' },
       { value: '4 大平台', label: 'macOS · Windows · iOS · Web' },
@@ -103,7 +104,8 @@ export const siteContent = {
     wechatId: '加微信交流，欢迎备注来意或作品名',
     qrImagePath: '/wechat-qr.png',
     githubUrl: 'https://github.com/zwp2019',
-    giteeUrl: 'https://gitee.com/kyrie_zwp'
+    giteeUrl: 'https://gitee.com/kyrie_zwp',
+    bilibiliUrl: 'https://space.bilibili.com/312592054'
   },
 
   footer: {
@@ -114,6 +116,8 @@ export const siteContent = {
     policeNumber: 'GitHub: zwp2019/zhuangweiping-site',
     githubUrl: 'https://github.com/zwp2019/zhuangweiping-site',
     giteeLabel: 'Gitee: kyrie_zwp',
-    giteeUrl: 'https://gitee.com/kyrie_zwp'
+    giteeUrl: 'https://gitee.com/kyrie_zwp',
+    bilibiliLabel: '哔哩哔哩',
+    bilibiliUrl: 'https://space.bilibili.com/312592054'
   }
 }

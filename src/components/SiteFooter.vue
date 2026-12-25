@@ -26,6 +26,12 @@
             {{ footer.giteeLabel || 'Gitee' }} ↗
           </a>
         </template>
+        <template v-if="footer.bilibiliUrl">
+          <span class="sep">·</span>
+          <a :href="footer.bilibiliUrl" target="_blank" rel="noopener noreferrer">
+            {{ footer.bilibiliLabel || '哔哩哔哩' }} ↗
+          </a>
+        </template>
       </div>
     </div>
   </footer>

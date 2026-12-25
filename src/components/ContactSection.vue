@@ -60,6 +60,15 @@
             >
               Gitee ↗
             </a>
+            <a
+              v-if="contact.bilibiliUrl"
+              :href="contact.bilibiliUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-glass"
+            >
+              哔哩哔哩 ↗
+            </a>
           </div>
         </div>
 
