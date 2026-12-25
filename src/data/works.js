@@ -185,10 +185,10 @@ export const worksList = [
     categories: ['desktop', 'open-source'],
     platforms: ['Windows'],
     isOpenSource: true,
-    status: 'Apache-2.0 开源 · v1.0.4',
+    status: 'Apache-2.0 开源 · v1.0.5',
     license: 'Apache-2.0',
     year: '2026',
-    version: 'v1.0.4',
+    version: 'v1.0.5',
     accentColor: '#0ea5e9',
     accentGlow: 'rgba(14, 165, 233, 0.30)',
     title: 'Clipboard Manager for Windows',
@@ -222,8 +222,8 @@ export const worksList = [
     ],
     links: [
       {
-        label: '高速下载 v1.0.4 (.exe) ↓',
-        href: 'https://zhuangweiping.cn/downloads/Setup-1.0.4.exe'
+        label: '高速下载 v1.0.5 (.exe) ↓',
+        href: 'https://zhuangweiping.cn/downloads/Setup-1.0.5.exe'
       },
       {
         label: 'GitHub 仓库 ↗',

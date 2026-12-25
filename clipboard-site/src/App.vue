@@ -397,7 +397,7 @@
             </div>
             <div class="win-oss-actions">
               <a
-                href="https://zhuangweiping.cn/downloads/Setup-1.0.4.exe"
+                href="https://zhuangweiping.cn/downloads/Setup-1.0.5.exe"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-primary"
@@ -831,7 +831,7 @@ const copy = {
         badge: 'Windows 开源免费版 · Apache-2.0',
         title: '也在用 Windows 电脑？免费下载 WinUI 3 原生剪贴板管理器',
         desc: '已在 GitHub & Gitee 开源：支持 Ctrl+Shift+V 呼出、SQLite FTS5 中文全文检索与 Windows 本地 OCR 搜图，100% 本地隐私存储。',
-        downloadCta: '下载 Windows 安装包 v1.0.4 (.exe)',
+        downloadCta: '下载 Windows 安装包 v1.0.5 (.exe)',
         repoCta: 'GitHub 开源仓库',
         giteeCta: 'Gitee 仓库'
       }
@@ -1036,7 +1036,7 @@ const copy = {
         badge: 'Windows Open-Source Edition · Apache-2.0',
         title: 'Also on Windows? Download the Free WinUI 3 Clipboard Manager',
         desc: 'Open-sourced on GitHub: summon with Ctrl+Shift+V, search with SQLite FTS5 & local Windows OCR, 100% offline storage.',
-        downloadCta: 'Download Windows Installer v1.0.4 (.exe)',
+        downloadCta: 'Download Windows Installer v1.0.5 (.exe)',
         repoCta: 'GitHub Repository',
         giteeCta: 'Gitee Mirror'
       }
