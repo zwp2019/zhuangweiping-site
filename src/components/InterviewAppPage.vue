@@ -1,8 +1,35 @@
 <template>
-  <section class="interview-page">
-    <div class="container interview-container">
+  <section class="interview-page" :class="{ 'is-immersive': props.immersive }">
+    <div
+      class="container interview-container"
+      :class="{ 'is-focus-narrow': props.immersive && (stage === 'interviewing' || stage === 'generating') }"
+    >
+      <!-- Minimal Immersive HUD -->
+      <header v-if="props.immersive" class="immersive-hud no-print">
+        <span class="privacy-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          零存储 · 沉浸模式
+        </span>
+        <div class="immersive-hud-actions">
+          <button
+            v-if="fullscreenSupported"
+            type="button"
+            class="clear-mem-btn"
+            @click="toggleBrowserFullscreen"
+          >
+            {{ isFullscreen ? '退出全屏' : '全屏' }}
+          </button>
+          <button type="button" class="clear-mem-btn" @click="clearAllMemory">
+            清空内存
+          </button>
+          <button type="button" class="immersive-btn is-exit" @click="exitImmersive">
+            退出沉浸
+          </button>
+        </div>
+      </header>
+
       <!-- Top Bar -->
-      <header class="interview-topbar">
+      <header v-if="!props.immersive" class="interview-topbar">
         <div class="topbar-left">
           <button type="button" class="back-btn no-print" @click="$emit('back-home')">
             ← 返回首页
@@ -18,6 +45,14 @@
             <span class="privacy-dot" aria-hidden="true"></span>
             零存储模式 · 仅存于当前内存
           </span>
+          <button
+            type="button"
+            class="immersive-btn"
+            title="隐藏导航栏、3D 背景、页脚与非核心提示，专注面试"
+            @click="emit('set-immersive', true)"
+          >
+            ✦ 沉浸模式
+          </button>
           <button type="button" class="clear-mem-btn" @click="clearAllMemory">
             清空内存数据
           </button>
@@ -25,12 +60,39 @@
       </header>
 
       <!-- Strict Zero-Storage Privacy Banner -->
-      <div class="glass-card privacy-banner no-print">
+      <div v-if="!props.immersive" class="glass-card privacy-banner no-print">
         <div class="privacy-banner-icon" aria-hidden="true">🔒</div>
         <div class="privacy-banner-text">
           <strong>隐私安全承诺：</strong>
-          你的 <code>API Key</code>、简历正文与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
+          你的 <code>API Key</code>、简历正文（支持本地 <code>.pdf / .md / .txt</code> 纯浏览器解析）与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
           <code>api.deepseek.com</code>），<strong>绝不经过或上传至 zhuangweiping.cn 服务器</strong>，也<strong>绝不写入本地缓存或 Cookie</strong>；刷新或关闭页面即刻彻底清空。
+        </div>
+      </div>
+
+      <!-- Mobile / In-app / Limited Browser Friendly Banner -->
+      <div
+        v-if="!props.immersive && isMobileOrLimitedEnv && !mobileBannerDismissed"
+        class="glass-card mobile-tip-banner no-print"
+        role="status"
+      >
+        <div class="mobile-tip-main">
+          <span class="mobile-tip-icon" aria-hidden="true">💻</span>
+          <p class="mobile-tip-text">
+            检测到移动端或当前浏览器不支持实时语音转写，可直接打字体验完整流程；如需「<strong>语音转写 + 实时声波</strong>」最佳体验，建议复制网址到电脑端 Chrome / Edge 打开。
+          </p>
+        </div>
+        <div class="mobile-tip-actions">
+          <button type="button" class="btn-glass small-btn" @click="copyInterviewUrl">
+            {{ copiedUrl ? '已复制 ✓' : '复制网址' }}
+          </button>
+          <button
+            type="button"
+            class="mobile-tip-close"
+            aria-label="关闭提示"
+            @click="mobileBannerDismissed = true"
+          >
+            ×
+          </button>
         </div>
       </div>
 
@@ -127,12 +189,17 @@
                 <input
                   ref="fileInputRef"
                   type="file"
-                  accept=".md,.txt,.markdown,text/plain,text/markdown"
+                  accept=".pdf,.md,.txt,.markdown,application/pdf,text/plain,text/markdown"
                   class="hidden-file-input"
                   @change="handleResumeFile"
                 />
-                <button type="button" class="btn-glass small-btn" @click="triggerFilePicker">
-                  选择本地 .md / .txt 文件...
+                <button
+                  type="button"
+                  class="btn-glass small-btn"
+                  :disabled="parsingResume"
+                  @click="triggerFilePicker"
+                >
+                  {{ parsingResume ? '正在本地解析 PDF...' : '导入本地 PDF / MD / TXT 简历...' }}
                 </button>
                 <button type="button" class="btn-glass small-btn" @click="fillSampleResume">
                   填入示例简历体验
@@ -151,7 +218,7 @@
                 v-model="resumeText"
                 rows="10"
                 class="resume-textarea"
-                placeholder="在这里直接粘贴你的简历内容（Markdown 或纯文本均可），或点击上方按钮从电脑选择 .md / .txt 文件。所有内容只在浏览器当前内存处理。"
+                placeholder="在这里直接粘贴你的简历内容，或点击上方按钮从电脑选择 .pdf / .md / .txt 文件。所有内容只在浏览器当前内存本地解析处理，绝不上传服务器。"
               ></textarea>
             </section>
           </div>
@@ -252,6 +319,11 @@
                 <input v-model="config.autoSpeakQuestion" type="checkbox" />
                 <span>出题与切题后自动语音朗读题目（中文语音）</span>
               </label>
+
+              <label class="switch-row">
+                <input v-model="config.autoImmersive" type="checkbox" />
+                <span>开始面试后自动进入沉浸模式（隐藏导航栏、3D 背景与页脚）</span>
+              </label>
             </section>
 
             <section class="glass-card cta-card">
@@ -287,6 +359,15 @@
           </div>
 
           <div class="session-actions">
+            <button
+              v-if="!props.immersive"
+              type="button"
+              class="immersive-btn small-immersive-btn"
+              title="隐藏外围元素，专注面试"
+              @click="emit('set-immersive', true)"
+            >
+              ✦ 沉浸模式
+            </button>
             <button
               type="button"
               class="btn-glass small-btn"
@@ -574,12 +655,79 @@
           </article>
         </div>
       </div>
+
+      <!-- Subtle More Open-Source Works Discovery Section (Setup & Report only) -->
+      <section
+        v-if="!props.immersive && (stage === 'setup' || stage === 'report')"
+        class="glass-card more-works-section no-print"
+        aria-label="探索作者更多免费开源作品"
+      >
+        <div class="more-works-head">
+          <div>
+            <span class="more-works-eyebrow">ZWP · 独立开发作品集</span>
+            <h2 class="more-works-title">觉得顺手？顺路逛逛 ZWP 的更多免费开源作品</h2>
+          </div>
+          <button
+            type="button"
+            class="btn-glass small-btn"
+            @click="emit('navigate-section', 'works')"
+          >
+            浏览全部 10 个作品 →
+          </button>
+        </div>
+
+        <div class="more-works-grid">
+          <button
+            type="button"
+            class="more-work-card"
+            @click="emit('open-work', 'ai-mock-interviewer')"
+          >
+            <div class="more-work-tag">macOS 原生版</div>
+            <h3>AI 模拟面试官 · 客户端</h3>
+            <p>支持离线录音回放与历史题库去重，SwiftUI 原生构建，免费下载体验。</p>
+            <span class="more-work-cta">查看详情与下载 →</span>
+          </button>
+
+          <button
+            type="button"
+            class="more-work-card"
+            @click="emit('open-work', 'clipboard-manager-win')"
+          >
+            <div class="more-work-tag">Apache-2.0 开源</div>
+            <h3>Clipboard Board（Win / Mac）</h3>
+            <p>底部毛玻璃剪贴板画板 + 本地 OCR 搜图，100% 离线隐私存储。</p>
+            <span class="more-work-cta">前往免费获取 →</span>
+          </button>
+
+          <button
+            type="button"
+            class="more-work-card"
+            @click="emit('open-work', 'velovpn')"
+          >
+            <div class="more-work-tag">MIT 开源</div>
+            <h3>VeloVPN 双端客户端</h3>
+            <p>自制联软 UniVPN / 华为 SVN 轻量原生客户端，免密后台服务。</p>
+            <span class="more-work-cta">查看开源仓库 →</span>
+          </button>
+
+          <button
+            type="button"
+            class="more-work-card"
+            @click="emit('open-article', 'ai-mock-interviewer')"
+          >
+            <div class="more-work-tag">技术拆解</div>
+            <h3>实战技术拆解笔记</h3>
+            <p>复盘 SwiftUI + AVAudioEngine 单流复用与 DeepSeek 简历深挖全过程。</p>
+            <span class="more-work-cta">阅读全文 →</span>
+          </button>
+        </div>
+      </section>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   DIFFICULTY_OPTIONS,
   FOCUS_OPTIONS,
@@ -590,7 +738,23 @@ import {
   testConnection
 } from '../utils/deepSeekClient.js'
 
-defineEmits(['back-home'])
+const props = defineProps({
+  immersive: {
+    type: Boolean,
+    default: false
+  }
+})
+
+const emit = defineEmits([
+  'back-home',
+  'open-work',
+  'open-article',
+  'navigate-section',
+  'toggle-immersive',
+  'set-immersive'
+])
+
+const INTERVIEW_SHARE_URL = 'https://zhuangweiping.cn/interview/'
 
 // Pure in-memory reactive state (no storage persistence of any kind)
 const stage = ref('setup') // 'setup' | 'generating' | 'interviewing' | 'report'
@@ -607,6 +771,10 @@ const connStatus = reactive({ ok: false, message: '' })
 
 const resumeText = ref('')
 const fileInputRef = ref(null)
+const parsingResume = ref(false)
+const mobileBannerDismissed = ref(false)
+const copiedUrl = ref(false)
+let copyResetTimer = null
 
 const config = reactive({
   targetRole: 'Java后端工程师',
@@ -614,7 +782,8 @@ const config = reactive({
   difficulty: '标准社招（中高级）',
   focus: '均衡考察',
   instantFeedback: true,
-  autoSpeakQuestion: true
+  autoSpeakQuestion: true,
+  autoImmersive: true
 })
 
 const generatingStatus = ref('正在生成面试题目...')
@@ -638,6 +807,57 @@ const waveLevels = ref(new Array(24).fill(0.14))
 const speechSupported =
   typeof window !== 'undefined' &&
   ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+
+function detectMobileOrLimitedEnv() {
+  if (typeof window === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+  const isInAppBrowser = /MicroMessenger|BiliApp|Bilibili|QQ\/|Weibo/i.test(ua)
+  const isNarrowScreen = window.innerWidth <= 768
+  return isMobileUa || isInAppBrowser || isNarrowScreen || !speechSupported
+}
+
+const isMobileOrLimitedEnv = ref(detectMobileOrLimitedEnv())
+
+function handleViewportResize() {
+  isMobileOrLimitedEnv.value = detectMobileOrLimitedEnv()
+}
+
+async function copyInterviewUrl() {
+  let ok = false
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(INTERVIEW_SHARE_URL)
+      ok = true
+    }
+  } catch {
+    ok = false
+  }
+  if (!ok) {
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = INTERVIEW_SHARE_URL
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+    } catch {
+      ok = false
+    }
+  }
+  if (ok) {
+    copiedUrl.value = true
+    if (copyResetTimer) clearTimeout(copyResetTimer)
+    copyResetTimer = setTimeout(() => {
+      copiedUrl.value = false
+    }, 2000)
+  } else {
+    errorMessage.value = `无法自动复制，请手动复制网址：${INTERVIEW_SHARE_URL}`
+  }
+}
 
 let recognition = null
 let audioStream = null
@@ -687,9 +907,28 @@ function triggerFilePicker() {
   fileInputRef.value?.click()
 }
 
-function handleResumeFile(event) {
+async function handleResumeFile(event) {
   const file = event.target?.files?.[0]
   if (!file) return
+  event.target.value = ''
+  errorMessage.value = ''
+
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+  if (isPdf) {
+    parsingResume.value = true
+    try {
+      const { extractTextFromPdfFile } = await import('../utils/pdfResumeParser.js')
+      const extracted = await extractTextFromPdfFile(file)
+      resumeText.value = extracted
+    } catch (err) {
+      errorMessage.value =
+        err?.message || '本地解析 PDF 简历失败，请尝试复制文本粘贴或使用 .md / .txt 文件。'
+    } finally {
+      parsingResume.value = false
+    }
+    return
+  }
+
   const reader = new FileReader()
   reader.onload = () => {
     resumeText.value = String(reader.result || '').trim()
@@ -699,7 +938,6 @@ function handleResumeFile(event) {
     errorMessage.value = '读取本地简历文件失败，请尝试直接复制粘贴文本。'
   }
   reader.readAsText(file, 'utf-8')
-  event.target.value = ''
 }
 
 function fillSampleResume() {
@@ -921,6 +1159,34 @@ function stopAllTimersAndAudio() {
   }
 }
 
+const fullscreenSupported =
+  typeof document !== 'undefined' && typeof document.documentElement?.requestFullscreen === 'function'
+const isFullscreen = ref(false)
+
+function handleFullscreenChange() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+}
+
+async function toggleBrowserFullscreen() {
+  if (!fullscreenSupported) return
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch {
+    // Browser may block fullscreen if gesture is lost; ignore gracefully
+  }
+}
+
+function exitImmersive() {
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {})
+  }
+  emit('set-immersive', false)
+}
+
 async function startInterview() {
   errorMessage.value = ''
   if (!settings.apiKey.trim()) {
@@ -930,6 +1196,10 @@ async function startInterview() {
   if (!resumeText.value.trim()) {
     errorMessage.value = '请先导入本地简历或粘贴简历文本，也可点击「填入示例简历体验」。'
     return
+  }
+
+  if (config.autoImmersive) {
+    emit('set-immersive', true)
   }
 
   stage.value = 'generating'
@@ -1136,7 +1406,23 @@ function clearAllMemory() {
   stage.value = 'setup'
 }
 
+onMounted(() => {
+  window.addEventListener('resize', handleViewportResize, { passive: true })
+  document.addEventListener('fullscreenchange', handleFullscreenChange)
+  handleViewportResize()
+  handleFullscreenChange()
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleViewportResize)
+  document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {})
+  }
+  if (copyResetTimer) {
+    clearTimeout(copyResetTimer)
+    copyResetTimer = null
+  }
   stopAllTimersAndAudio()
 })
 </script>
@@ -1148,8 +1434,79 @@ onBeforeUnmount(() => {
   padding: 112px 0 84px;
 }
 
+.interview-page.is-immersive {
+  padding: 28px 0 56px;
+  min-height: 100vh;
+}
+
 .interview-container {
   max-width: 1140px;
+}
+
+.interview-container.is-focus-narrow {
+  max-width: 920px;
+}
+
+.immersive-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.immersive-hud-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.immersive-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent-ice);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.immersive-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent-ice);
+}
+
+.immersive-btn.is-exit {
+  border-color: var(--border-strong);
+  background: var(--surface-strong);
+  color: var(--text-primary);
+}
+
+.immersive-btn.is-exit:hover {
+  border-color: var(--accent-ice);
+  color: var(--accent-ice);
+}
+
+.small-immersive-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .interview-topbar {
@@ -1990,11 +2347,175 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
 }
 
+.mobile-tip-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-color: rgba(251, 191, 36, 0.28);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.mobile-tip-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mobile-tip-icon {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.mobile-tip-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.mobile-tip-text strong {
+  color: var(--text-primary);
+}
+
+.mobile-tip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mobile-tip-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.mobile-tip-close:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-ice);
+}
+
+.more-works-section {
+  margin-top: 28px;
+  padding: 22px;
+}
+
+.more-works-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.more-works-eyebrow {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ice);
+  margin-bottom: 4px;
+}
+
+.more-works-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.more-works-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.more-work-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.more-work-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.08);
+}
+
+.more-work-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-ice);
+  background: rgba(125, 211, 252, 0.12);
+}
+
+.more-work-card h3 {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.more-work-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.more-work-cta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ice);
+  margin-top: 2px;
+}
+
 @media (max-width: 900px) {
   .setup-grid,
   .dim-grid,
   .eval-columns,
   .two-col-fields {
+    grid-template-columns: 1fr;
+  }
+  .more-works-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .mobile-tip-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .mobile-tip-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .more-works-grid {
     grid-template-columns: 1fr;
   }
 }

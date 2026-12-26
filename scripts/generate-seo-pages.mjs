@@ -305,7 +305,7 @@ function buildInterviewHtml(templateHtml) {
   const canonicalUrl = `${siteOrigin}/interview/`
   const title = 'AI 模拟面试官在线网页版（零存储直连 DeepSeek）— ZWP 个人产出集'
   const description =
-    '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
+    '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入 PDF / Markdown / TXT 简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
   const keywords =
     'AI模拟面试官,在线模拟面试,DeepSeek模拟面试,AI语音面试,Java面试模拟,零存储隐私保护,ZWP'
   const imageUrl = `${siteOrigin}/showcase/app-ai-interviewer.png`

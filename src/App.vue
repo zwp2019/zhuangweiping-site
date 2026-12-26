@@ -1,18 +1,19 @@
 <template>
-  <div class="site-root" :class="{ 'is-clear-screen': clearScreen }">
+  <div class="site-root" :class="{ 'is-clear-screen': clearScreen, 'is-interview-immersive': isImmersiveActive }">
     <!-- 3D Chromatic Liquid-Prism Studio Canvas -->
     <SpatialStudioCanvas
-      v-if="bg3dEnabled"
+      v-if="bg3dEnabled && !isImmersiveActive"
       :theme="theme"
       :material-mode="materialMode"
       :clear-screen="clearScreen"
     />
-    <div v-else class="ambient-aura" aria-hidden="true"></div>
-    <div v-if="!bg3dEnabled" class="ambient-grid" aria-hidden="true"></div>
-    <div class="cinema-grain" aria-hidden="true"></div>
+    <div v-else-if="!isImmersiveActive" class="ambient-aura" aria-hidden="true"></div>
+    <div v-if="!bg3dEnabled && !isImmersiveActive" class="ambient-grid" aria-hidden="true"></div>
+    <div v-if="!isImmersiveActive" class="cinema-grain" aria-hidden="true"></div>
 
     <div class="site-ui-layer" :class="{ 'is-cleared': clearScreen }">
       <Navbar
+        v-if="!isImmersiveActive"
         :profile="siteContent.profile"
         :theme="theme"
         :active-section="activeSection"
@@ -26,7 +27,15 @@
 
       <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
         <main v-if="isInterviewRoute" key="interview">
-          <InterviewAppPage @back-home="handleNavigateSection('top')" />
+          <InterviewAppPage
+            :immersive="interviewImmersive"
+            @back-home="handleNavigateSection('top')"
+            @open-work="openWork"
+            @open-article="openArticle"
+            @navigate-section="handleNavigateSection"
+            @toggle-immersive="toggleInterviewImmersive"
+            @set-immersive="setInterviewImmersive"
+          />
         </main>
 
         <main v-else-if="activeWork" key="work">
@@ -85,11 +94,11 @@
         </main>
       </Transition>
 
-      <SiteFooter :footer="siteContent.footer" />
+      <SiteFooter v-if="!isImmersiveActive" :footer="siteContent.footer" />
 
       <Transition name="modal-pop">
         <button
-          v-if="showBackTop && !clearScreen"
+          v-if="showBackTop && !clearScreen && !isImmersiveActive"
           type="button"
           class="back-to-top"
           aria-label="回到顶部"
@@ -169,9 +178,29 @@ function toggleClearScreen() {
   clearScreen.value = next
 }
 
+const interviewImmersive = ref(false)
+const isImmersiveActive = computed(() => isInterviewRoute.value && interviewImmersive.value)
+
+function toggleInterviewImmersive() {
+  interviewImmersive.value = !interviewImmersive.value
+}
+
+function setInterviewImmersive(val) {
+  interviewImmersive.value = Boolean(val)
+}
+
 function handleGlobalKeydown(e) {
   if (e.key === 'Escape' && clearScreen.value) {
     clearScreen.value = false
+    return
+  }
+  if (e.key === 'Escape' && isImmersiveActive.value) {
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    interviewImmersive.value = false
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {})
+    }
   }
 }
 
@@ -183,6 +212,12 @@ function handleOpenCarousel3d() {
 const activeArticleId = ref(parseBlogRoute())
 const activeWorkId = ref(parseWorkRoute())
 const isInterviewRoute = ref(parseInterviewRoute())
+
+watch(isInterviewRoute, (active) => {
+  if (!active) {
+    interviewImmersive.value = false
+  }
+})
 const activePlaygroundTab = ref('lastchamber')
 const activeSection = ref('top')
 const isScrolled = ref(false)
@@ -241,7 +276,7 @@ watch(
     if (interviewActive) {
       title = 'AI 模拟面试官在线网页版（零存储直连 DeepSeek）— ZWP 个人产出集'
       description =
-        '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
+        '免安装免费在线 AI 模拟面试官：支持自配 DeepSeek API Key 与本地导入 PDF / Markdown / TXT 简历，全程仅保存在当前网页内存、不上传本站服务器，支持语音朗读题目、实时转写与复盘报告导出。'
       image = 'https://zhuangweiping.cn/showcase/app-ai-interviewer.png'
       canonicalUrl = 'https://zhuangweiping.cn/interview/'
     } else if (work) {
@@ -527,6 +562,10 @@ onBeforeUnmount(() => {
 .site-root {
   position: relative;
   min-height: 100vh;
+}
+
+.site-root.is-interview-immersive {
+  background: var(--bg);
 }
 
 .site-ui-layer {
