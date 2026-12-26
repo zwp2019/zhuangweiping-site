@@ -4,97 +4,112 @@
       class="container interview-container"
       :class="{ 'is-focus-narrow': props.immersive && (stage === 'interviewing' || stage === 'generating') }"
     >
-      <!-- Minimal Immersive HUD -->
-      <header v-if="props.immersive" class="immersive-hud no-print">
-        <span class="privacy-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
-          <span class="privacy-dot" aria-hidden="true"></span>
-          零存储 · 沉浸模式
-        </span>
-        <div class="immersive-hud-actions">
-          <button
-            v-if="fullscreenSupported"
-            type="button"
-            class="clear-mem-btn"
-            @click="toggleBrowserFullscreen"
-          >
-            {{ isFullscreen ? '退出全屏' : '全屏' }}
-          </button>
-          <button type="button" class="clear-mem-btn" @click="clearAllMemory">
-            清空内存
-          </button>
-          <button type="button" class="immersive-btn is-exit" @click="exitImmersive">
-            退出沉浸
-          </button>
-        </div>
-      </header>
-
-      <!-- Top Bar -->
-      <header v-if="!props.immersive" class="interview-topbar">
-        <div class="topbar-left">
-          <button type="button" class="back-btn no-print" @click="$emit('back-home')">
-            ← 返回首页
-          </button>
-          <div>
-            <h1 class="page-title">AI 模拟面试官 · 网页版</h1>
-            <p class="page-subtitle">纯浏览器直连 DeepSeek / OpenAI 兼容接口 · 语音提问 + 实时转写 + 多维评分报告</p>
+      <!-- Minimal Immersive HUD <-> Full Top Bar -->
+      <Transition name="hud-swap" mode="out-in">
+        <header v-if="props.immersive" key="hud" class="immersive-hud no-print">
+          <div class="immersive-hud-left">
+            <button
+              type="button"
+              class="clear-mem-btn hud-home-btn"
+              title="返回 zhuangweiping.cn 主页"
+              @click="emit('back-home')"
+            >
+              ← 主页
+            </button>
+            <span class="privacy-badge immersive-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
+              <span class="privacy-dot" aria-hidden="true"></span>
+              零存储 · 沉浸模式
+            </span>
           </div>
-        </div>
+          <div class="immersive-hud-actions">
+            <button
+              v-if="fullscreenSupported"
+              type="button"
+              class="clear-mem-btn"
+              @click="toggleBrowserFullscreen"
+            >
+              {{ isFullscreen ? '退出全屏' : '全屏' }}
+            </button>
+            <button type="button" class="clear-mem-btn" @click="clearAllMemory">
+              清空内存
+            </button>
+            <button type="button" class="immersive-btn is-exit" @click="exitImmersive">
+              退出沉浸
+            </button>
+          </div>
+        </header>
 
-        <div class="topbar-right no-print">
-          <span class="privacy-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
-            <span class="privacy-dot" aria-hidden="true"></span>
-            零存储模式 · 仅存于当前内存
-          </span>
-          <button
-            type="button"
-            class="immersive-btn"
-            title="隐藏导航栏、3D 背景、页脚与非核心提示，专注面试"
-            @click="emit('set-immersive', true)"
-          >
-            ✦ 沉浸模式
-          </button>
-          <button type="button" class="clear-mem-btn" @click="clearAllMemory">
-            清空内存数据
-          </button>
-        </div>
-      </header>
+        <header v-else key="topbar" class="interview-topbar">
+          <div class="topbar-left">
+            <button type="button" class="back-btn no-print" @click="$emit('back-home')">
+              ← 返回首页
+            </button>
+            <div>
+              <h1 class="page-title">AI 模拟面试官 · 网页版</h1>
+              <p class="page-subtitle">纯浏览器直连 DeepSeek / OpenAI 兼容接口 · 语音提问 + 实时转写 + 多维评分报告</p>
+            </div>
+          </div>
+
+          <div class="topbar-right no-print">
+            <span class="privacy-badge" title="所有数据仅存放在当前网页内存，不写本地存储、不上传本站服务器">
+              <span class="privacy-dot" aria-hidden="true"></span>
+              零存储模式 · 仅存于当前内存
+            </span>
+            <button
+              type="button"
+              class="immersive-btn"
+              title="隐藏导航栏、3D 背景、页脚与非核心提示，专注面试"
+              @click="emit('set-immersive', true)"
+            >
+              ✦ 沉浸模式
+            </button>
+            <button type="button" class="clear-mem-btn" @click="clearAllMemory">
+              清空内存数据
+            </button>
+          </div>
+        </header>
+      </Transition>
 
       <!-- Strict Zero-Storage Privacy Banner -->
-      <div v-if="!props.immersive" class="glass-card privacy-banner no-print">
-        <div class="privacy-banner-icon" aria-hidden="true">🔒</div>
-        <div class="privacy-banner-text">
-          <strong>隐私安全承诺：</strong>
-          你的 <code>API Key</code>、简历正文（支持本地 <code>.pdf / .md / .txt</code> 纯浏览器解析）与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
-          <code>api.deepseek.com</code>），<strong>绝不经过或上传至 zhuangweiping.cn 服务器</strong>，也<strong>绝不写入本地缓存或 Cookie</strong>；刷新或关闭页面即刻彻底清空。
+      <Transition name="collapse-fade">
+        <div v-if="!props.immersive" class="glass-card privacy-banner no-print">
+          <div class="privacy-banner-icon" aria-hidden="true">🔒</div>
+          <div class="privacy-banner-text">
+            <strong>隐私安全承诺：</strong>
+            你的 <code>API Key</code>、简历正文（支持本地 <code>.pdf / .md / .txt</code> 纯浏览器解析）与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
+            <code>api.deepseek.com</code>），<strong>绝不经过或上传至 zhuangweiping.cn 服务器</strong>，也<strong>绝不写入本地缓存或 Cookie</strong>；刷新或关闭页面即刻彻底清空。
+          </div>
         </div>
-      </div>
+      </Transition>
 
       <!-- Mobile / In-app / Limited Browser Friendly Banner -->
-      <div
-        v-if="!props.immersive && isMobileOrLimitedEnv && !mobileBannerDismissed"
-        class="glass-card mobile-tip-banner no-print"
-        role="status"
-      >
-        <div class="mobile-tip-main">
-          <span class="mobile-tip-icon" aria-hidden="true">💻</span>
-          <p class="mobile-tip-text">
-            检测到移动端或当前浏览器不支持实时语音转写，可直接打字体验完整流程；如需「<strong>语音转写 + 实时声波</strong>」最佳体验，建议复制网址到电脑端 Chrome / Edge 打开。
-          </p>
+      <Transition name="collapse-fade">
+        <div
+          v-if="!props.immersive && isMobileOrLimitedEnv && !mobileBannerDismissed"
+          class="glass-card mobile-tip-banner no-print"
+          role="status"
+        >
+          <div class="mobile-tip-main">
+            <span class="mobile-tip-icon" aria-hidden="true">💻</span>
+            <p class="mobile-tip-text">
+              检测到移动端或当前浏览器不支持实时语音转写，可直接打字体验完整流程；如需「<strong>语音转写 + 实时声波</strong>」最佳体验，建议复制网址到电脑端 Chrome / Edge 打开。
+            </p>
+          </div>
+          <div class="mobile-tip-actions">
+            <button type="button" class="btn-glass small-btn" @click="copyInterviewUrl">
+              {{ copiedUrl ? '已复制 ✓' : '复制网址' }}
+            </button>
+            <button
+              type="button"
+              class="mobile-tip-close"
+              aria-label="关闭提示"
+              @click="mobileBannerDismissed = true"
+            >
+              ×
+            </button>
+          </div>
         </div>
-        <div class="mobile-tip-actions">
-          <button type="button" class="btn-glass small-btn" @click="copyInterviewUrl">
-            {{ copiedUrl ? '已复制 ✓' : '复制网址' }}
-          </button>
-          <button
-            type="button"
-            class="mobile-tip-close"
-            aria-label="关闭提示"
-            @click="mobileBannerDismissed = true"
-          >
-            ×
-          </button>
-        </div>
-      </div>
+      </Transition>
 
       <!-- Global Error Banner -->
       <div v-if="errorMessage" class="error-banner no-print" role="alert">
@@ -102,8 +117,9 @@
         <button type="button" class="err-close" @click="errorMessage = ''">关闭</button>
       </div>
 
+      <Transition name="stage-morph" mode="out-in">
       <!-- STAGE 1: SETUP -->
-      <div v-if="stage === 'setup'" class="setup-shell">
+      <div v-if="stage === 'setup'" key="stage-setup" class="setup-shell">
         <div class="setup-grid">
           <!-- Left Column: API Settings & Resume -->
           <div class="setup-col">
@@ -342,14 +358,14 @@
       </div>
 
       <!-- STAGE 2: GENERATING -->
-      <div v-else-if="stage === 'generating'" class="glass-card center-stage">
+      <div v-else-if="stage === 'generating'" key="stage-generating" class="glass-card center-stage">
         <div class="spinner" aria-hidden="true"></div>
         <h2>{{ generatingStatus }}</h2>
         <p>正在分析你的简历项目亮点与技术栈边界，通常需要 8 ～ 20 秒...</p>
       </div>
 
       <!-- STAGE 3: INTERVIEWING -->
-      <div v-else-if="stage === 'interviewing' && currentRecord" class="interview-stage">
+      <div v-else-if="stage === 'interviewing' && currentRecord" key="stage-interviewing" class="interview-stage">
         <!-- Progress Bar Header -->
         <div class="glass-card session-bar">
           <div class="session-meta">
@@ -560,7 +576,7 @@
       </div>
 
       <!-- STAGE 4: REPORT -->
-      <div v-else-if="stage === 'report'" class="report-stage">
+      <div v-else-if="stage === 'report'" key="stage-report" class="report-stage">
         <div class="glass-card report-hero">
           <div class="report-hero-top">
             <div>
@@ -655,13 +671,15 @@
           </article>
         </div>
       </div>
+      </Transition>
 
       <!-- Subtle More Open-Source Works Discovery Section (Setup & Report only) -->
-      <section
-        v-if="!props.immersive && (stage === 'setup' || stage === 'report')"
-        class="glass-card more-works-section no-print"
-        aria-label="探索作者更多免费开源作品"
-      >
+      <Transition name="collapse-fade">
+        <section
+          v-if="!props.immersive && (stage === 'setup' || stage === 'report')"
+          class="glass-card more-works-section no-print"
+          aria-label="探索作者更多免费开源作品"
+        >
         <div class="more-works-head">
           <div>
             <span class="more-works-eyebrow">ZWP · 独立开发作品集</span>
@@ -722,6 +740,7 @@
           </button>
         </div>
       </section>
+      </Transition>
     </div>
   </section>
 </template>
@@ -1432,6 +1451,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 2;
   padding: 112px 0 84px;
+  transition: padding 0.48s var(--ease-out-expo);
 }
 
 .interview-page.is-immersive {
@@ -1441,6 +1461,7 @@ onBeforeUnmount(() => {
 
 .interview-container {
   max-width: 1140px;
+  transition: max-width 0.52s var(--ease-out-expo);
 }
 
 .interview-container.is-focus-narrow {
@@ -1456,6 +1477,91 @@ onBeforeUnmount(() => {
   padding-bottom: 16px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
+}
+
+.immersive-hud-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hud-home-btn {
+  color: var(--text-primary);
+}
+
+.immersive-badge {
+  animation: immersivePulse 0.9s var(--ease-out-expo) 1;
+}
+
+@keyframes immersivePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.35);
+    transform: scale(0.97);
+  }
+  65% {
+    box-shadow: 0 0 0 10px rgba(52, 211, 153, 0);
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+    transform: scale(1);
+  }
+}
+
+/* HUD <-> Topbar swap transition */
+.hud-swap-enter-active,
+.hud-swap-leave-active {
+  transition: opacity 0.28s var(--ease-out-expo), transform 0.28s var(--ease-out-expo);
+}
+
+.hud-swap-enter-from,
+.hud-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.99);
+}
+
+/* Collapsible banner & discovery section transition */
+.collapse-fade-enter-active,
+.collapse-fade-leave-active {
+  overflow: hidden;
+  max-height: 460px;
+  transition:
+    opacity 0.36s var(--ease-out-expo),
+    transform 0.38s var(--ease-out-expo),
+    max-height 0.42s var(--ease-out-expo),
+    margin-top 0.38s var(--ease-out-expo),
+    margin-bottom 0.38s var(--ease-out-expo),
+    padding-top 0.38s var(--ease-out-expo),
+    padding-bottom 0.38s var(--ease-out-expo);
+}
+
+.collapse-fade-enter-from,
+.collapse-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.988);
+  max-height: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-color: transparent !important;
+}
+
+/* Stage morph transition */
+.stage-morph-enter-active,
+.stage-morph-leave-active {
+  transition: opacity 0.32s var(--ease-out-expo), transform 0.34s var(--ease-out-expo);
+}
+
+.stage-morph-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.992);
+}
+
+.stage-morph-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.992);
 }
 
 .immersive-hud-actions {
@@ -2517,6 +2623,21 @@ onBeforeUnmount(() => {
   }
   .more-works-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interview-page,
+  .interview-container,
+  .immersive-badge,
+  .hud-swap-enter-active,
+  .hud-swap-leave-active,
+  .collapse-fade-enter-active,
+  .collapse-fade-leave-active,
+  .stage-morph-enter-active,
+  .stage-morph-leave-active {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

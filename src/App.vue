@@ -1,29 +1,40 @@
 <template>
   <div class="site-root" :class="{ 'is-clear-screen': clearScreen, 'is-interview-immersive': isImmersiveActive }">
-    <!-- 3D Chromatic Liquid-Prism Studio Canvas -->
-    <SpatialStudioCanvas
-      v-if="bg3dEnabled && !isImmersiveActive"
-      :theme="theme"
-      :material-mode="materialMode"
-      :clear-screen="clearScreen"
-    />
-    <div v-else-if="!isImmersiveActive" class="ambient-aura" aria-hidden="true"></div>
-    <div v-if="!bg3dEnabled && !isImmersiveActive" class="ambient-grid" aria-hidden="true"></div>
-    <div v-if="!isImmersiveActive" class="cinema-grain" aria-hidden="true"></div>
+    <!-- 3D Chromatic Liquid-Prism Studio Canvas & Ambient Layers -->
+    <Transition name="immersive-bg">
+      <div v-if="!isImmersiveActive" class="site-bg-layers" aria-hidden="true">
+        <SpatialStudioCanvas
+          v-if="bg3dEnabled"
+          :theme="theme"
+          :material-mode="materialMode"
+          :clear-screen="clearScreen"
+        />
+        <div v-else class="ambient-aura" aria-hidden="true"></div>
+        <div v-if="!bg3dEnabled" class="ambient-grid" aria-hidden="true"></div>
+        <div class="cinema-grain" aria-hidden="true"></div>
+      </div>
+    </Transition>
+
+    <!-- Static low-power focus spotlight veil for immersive interview mode -->
+    <Transition name="immersive-veil">
+      <div v-if="isImmersiveActive" class="immersive-focus-backdrop" aria-hidden="true"></div>
+    </Transition>
 
     <div class="site-ui-layer" :class="{ 'is-cleared': clearScreen }">
-      <Navbar
-        v-if="!isImmersiveActive"
-        :profile="siteContent.profile"
-        :theme="theme"
-        :active-section="activeSection"
-        :scrolled="isScrolled"
-        :bg3d-enabled="bg3dEnabled"
-        @toggle-theme="toggleTheme"
-        @toggle-bg3d="toggleBg3d"
-        @navigate="handleNavigateSection"
-        @open-interview="openInterview"
-      />
+      <Transition name="immersive-nav">
+        <Navbar
+          v-if="!isImmersiveActive"
+          :profile="siteContent.profile"
+          :theme="theme"
+          :active-section="activeSection"
+          :scrolled="isScrolled"
+          :bg3d-enabled="bg3dEnabled"
+          @toggle-theme="toggleTheme"
+          @toggle-bg3d="toggleBg3d"
+          @navigate="handleNavigateSection"
+          @open-interview="openInterview"
+        />
+      </Transition>
 
       <Transition name="page-fade" mode="out-in" @after-enter="handlePageAfterEnter">
         <main v-if="isInterviewRoute" key="interview">
@@ -94,7 +105,9 @@
         </main>
       </Transition>
 
-      <SiteFooter v-if="!isImmersiveActive" :footer="siteContent.footer" />
+      <Transition name="immersive-footer">
+        <SiteFooter v-if="!isImmersiveActive" :footer="siteContent.footer" />
+      </Transition>
 
       <Transition name="modal-pop">
         <button
@@ -178,7 +191,10 @@ function toggleClearScreen() {
   clearScreen.value = next
 }
 
-const interviewImmersive = ref(false)
+const activeArticleId = ref(parseBlogRoute())
+const activeWorkId = ref(parseWorkRoute())
+const isInterviewRoute = ref(parseInterviewRoute())
+const interviewImmersive = ref(isInterviewRoute.value)
 const isImmersiveActive = computed(() => isInterviewRoute.value && interviewImmersive.value)
 
 function toggleInterviewImmersive() {
@@ -188,6 +204,10 @@ function toggleInterviewImmersive() {
 function setInterviewImmersive(val) {
   interviewImmersive.value = Boolean(val)
 }
+
+watch(isInterviewRoute, (active) => {
+  interviewImmersive.value = active
+})
 
 function handleGlobalKeydown(e) {
   if (e.key === 'Escape' && clearScreen.value) {
@@ -208,16 +228,6 @@ function handleOpenCarousel3d() {
   worksViewMode.value = 'carousel3d'
   handleNavigateSection('works')
 }
-
-const activeArticleId = ref(parseBlogRoute())
-const activeWorkId = ref(parseWorkRoute())
-const isInterviewRoute = ref(parseInterviewRoute())
-
-watch(isInterviewRoute, (active) => {
-  if (!active) {
-    interviewImmersive.value = false
-  }
-})
 const activePlaygroundTab = ref('lastchamber')
 const activeSection = ref('top')
 const isScrolled = ref(false)
@@ -562,10 +572,94 @@ onBeforeUnmount(() => {
 .site-root {
   position: relative;
   min-height: 100vh;
+  transition: background-color 0.45s var(--ease-out-expo);
 }
 
 .site-root.is-interview-immersive {
   background: var(--bg);
+}
+
+.site-bg-layers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.immersive-focus-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 0%, rgba(56, 189, 248, 0.085), transparent 72%),
+    radial-gradient(ellipse 56% 42% at 50% 100%, rgba(99, 102, 241, 0.055), transparent 74%);
+}
+
+:global([data-theme='light']) .immersive-focus-backdrop {
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 0%, rgba(2, 132, 199, 0.075), transparent 72%),
+    radial-gradient(ellipse 56% 42% at 50% 100%, rgba(109, 40, 217, 0.045), transparent 74%);
+}
+
+/* Immersive background fade */
+.immersive-bg-enter-active,
+.immersive-bg-leave-active {
+  transition: opacity 0.5s var(--ease-out-expo);
+}
+
+.immersive-bg-enter-from,
+.immersive-bg-leave-to {
+  opacity: 0;
+}
+
+/* Immersive focus spotlight veil */
+.immersive-veil-enter-active,
+.immersive-veil-leave-active {
+  transition: opacity 0.55s var(--ease-out-expo);
+}
+
+.immersive-veil-enter-from,
+.immersive-veil-leave-to {
+  opacity: 0;
+}
+
+/* Navbar slide & fade */
+.immersive-nav-enter-active,
+.immersive-nav-leave-active {
+  transition: transform 0.42s var(--ease-out-expo), opacity 0.34s ease;
+}
+
+.immersive-nav-enter-from,
+.immersive-nav-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+/* Footer slide & fade */
+.immersive-footer-enter-active,
+.immersive-footer-leave-active {
+  transition: transform 0.36s var(--ease-out-expo), opacity 0.28s ease;
+}
+
+.immersive-footer-enter-from,
+.immersive-footer-leave-to {
+  transform: translateY(28px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-root,
+  .immersive-bg-enter-active,
+  .immersive-bg-leave-active,
+  .immersive-veil-enter-active,
+  .immersive-veil-leave-active,
+  .immersive-nav-enter-active,
+  .immersive-nav-leave-active,
+  .immersive-footer-enter-active,
+  .immersive-footer-leave-active {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .site-ui-layer {
