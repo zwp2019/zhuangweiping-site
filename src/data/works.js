@@ -11,34 +11,34 @@ export const worksList = [
     id: 'ai-mock-interviewer',
     featured: 'hero',
     categories: ['ai-web', 'desktop'],
-    platforms: ['Web', 'macOS'],
+    platforms: ['Web', 'macOS', 'Windows'],
     isOpenSource: false,
-    status: '网页版免费用 · macOS 原生版',
+    status: '网页版免费用 · macOS / Win 双端',
     license: '免费使用 · 零存储隐私',
     year: '2026',
-    version: 'Web + macOS 14+',
+    version: 'Web + macOS 14+ + Win 10/11',
     accentColor: '#38bdf8',
     accentGlow: 'rgba(56, 189, 248, 0.28)',
     title: 'AI 模拟面试官 MockInterviewer',
     tagline: '零存储直连 DeepSeek 的语音模拟面试与复盘工具',
     summary:
-      '支持浏览器免安装在线体验与 macOS 原生离线客户端下载。纯前端直连你自己的 DeepSeek API Key，支持本地 PDF / Markdown / TXT 简历纯浏览器解析，简历与密钥仅存于当前页面内存，绝不上传本站服务器；支持语音提问、实时转写、多维点评与复盘报告导出。',
+      '支持浏览器免安装在线体验、macOS 原生客户端与 Windows 安装版/便携版（.exe）下载。直连你自己的 DeepSeek API Key，支持本地 PDF / Markdown / TXT 简历解析、岗位 JD 交叉压测与缺口分析、沉浸模式、语音提问与实时转写、多维点评及复盘报告导出；桌面版额外支持本地持久化历史题库去重与录音回放。',
     motivation: [
       '备战技术面试时，纯文字刷题往往很难还原真实开口表达的节奏与临场追问；而市面上不少 AI 面试工具需要强制注册、上传简历到第三方服务器，既繁琐又有隐私顾虑。',
-      '因此我设计了这套双端方案：网页版坚持「零存储直连」原则，打开即可使用且刷新即清空；macOS 原生版进一步结合 AVAudioEngine 与本地持久化，满足高频离线练习与历史题库去重需求。'
+      '因此我设计了这套三端方案：网页版坚持「零存储直连」原则，打开即可使用且刷新即清空；macOS（SwiftUI）与 Windows（Tauri v2）桌面端进一步提供本地持久化、历史题库去重与录音回放，满足高频离线练习需求。'
     ],
     highlights: [
       '网页版零存储直连：API Key、简历正文与对话记录仅留在当前页面内存，绝不经过 zhuangweiping.cn 服务器；支持本地 PDF / Markdown / TXT 简历纯前端解析导入',
-      '3 档难度与 3 种出题侧重配比，支持针对真实简历经历逐层深挖追问',
-      '网页端基于 Web Speech + Web Audio 实时波形转写，macOS 原生版采用 AVAudioEngine 单流复用',
-      '面试结束自动生成多维评分点评，支持一键导出 Markdown 复盘与 A4 PDF 打印报告'
+      '支持目标岗位 JD 交叉压测与能力缺口（Gap）分析，3 档难度与 3 种出题侧重配比自由切换',
+      '全端支持默认沉浸模式与语音朗读/实时转写：macOS 端采用 AVAudioEngine，Windows 端采用 WinRT 中文语音识别 + 本地录音回放',
+      '面试结束自动生成多维评分点评与 JD 匹配度清单，支持一键导出 Markdown 复盘与 A4 PDF 打印报告'
     ],
     architecture: [
-      'Web 端采用 Vue 3 + 原生 Fetch SSE 流式解析直连 OpenAI / DeepSeek 兼容接口，完全不写入 LocalStorage / Cookie。',
-      'macOS 原生端基于 SwiftUI 打造，单条音频采集流同时驱动实时声波渲染与端侧语音识别，降低系统资源占用。',
-      '提示词工程针对技术面试官场景做结构化约束，确保提问衔接自然且最终评估报告具备可执行改进建议。'
+      'Web 端采用 Vue 3 + 原生 Fetch 直连 OpenAI / DeepSeek 兼容接口，完全不写入 LocalStorage / Cookie。',
+      'macOS 原生端基于 SwiftUI + AVAudioEngine 打造；Windows 桌面端基于 Tauri v2（Rust + Edge WebView2）打造，调用 WinRT 连续中文语音识别并在本地 AppData 持久化会话与录音。',
+      '提示词工程针对技术面试官场景做结构化约束，确保提问衔接自然、历史去重生效且最终评估报告具备可执行改进建议。'
     ],
-    stack: ['Vue 3', 'SwiftUI', 'Web Speech', 'AVAudioEngine', 'DeepSeek'],
+    stack: ['Vue 3', 'SwiftUI', 'Tauri v2', 'AVAudioEngine', 'WinRT Speech', 'DeepSeek'],
     previewImage: '/showcase/app-ai-interviewer.png',
     gallery: [
       {
@@ -62,6 +62,16 @@ export const worksList = [
         label: '下载 macOS 版 (.zip) ↓',
         href: '/files/MockInterviewer-macOS.zip',
         download: 'MockInterviewer-macOS.zip'
+      },
+      {
+        label: '下载 Windows 安装版 (.exe) ↓',
+        href: '/files/MockInterviewer-Windows-Setup.exe',
+        download: 'MockInterviewer-Windows-Setup.exe'
+      },
+      {
+        label: '下载 Windows 便携版 (.exe) ↓',
+        href: '/files/MockInterviewer-Windows-Portable.exe',
+        download: 'MockInterviewer-Windows-Portable.exe'
       },
       {
         label: '阅读实战笔记 →',

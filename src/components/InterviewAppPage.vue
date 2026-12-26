@@ -378,7 +378,7 @@
                   {{
                     hasJobDescription
                       ? `已开启「简历 × 岗位 JD」交叉深挖与缺口压测，定制 ${config.questionCount} 道面试题，报告附带 JD 匹配度与补齐清单。`
-                      : `基于简历定制 ${config.questionCount} 道深度面试题，支持语音转写与多维评分复盘；需要本地免配置历史归档可前往下载 macOS 原生版。`
+                      : `基于简历定制 ${config.questionCount} 道深度面试题，支持语音转写与多维评分复盘；需要本地录音回放与历史去重可前往下载 macOS / Windows 客户端。`
                   }}
                 </p>
               </div>
@@ -764,9 +764,9 @@
             class="more-work-card"
             @click="emit('open-work', 'ai-mock-interviewer')"
           >
-            <div class="more-work-tag">macOS 原生版</div>
+            <div class="more-work-tag">macOS / Windows</div>
             <h3>AI 模拟面试官 · 客户端</h3>
-            <p>支持离线录音回放与历史题库去重，SwiftUI 原生构建，免费下载体验。</p>
+            <p>支持本地录音回放、历史题库去重与 JD 对标压测，双端免费下载体验。</p>
             <span class="more-work-cta">查看详情与下载 →</span>
           </button>
 
