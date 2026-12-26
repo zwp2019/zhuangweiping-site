@@ -76,7 +76,7 @@
           <div class="privacy-banner-icon" aria-hidden="true">🔒</div>
           <div class="privacy-banner-text">
             <strong>隐私安全承诺：</strong>
-            你的 <code>API Key</code>、简历正文（支持本地 <code>.pdf / .md / .txt</code> 纯浏览器解析）与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
+            你的 <code>API Key</code>、简历正文（支持本地 <code>.pdf / .md / .txt</code> 纯浏览器解析）、岗位 JD 与问答记录<strong>仅保存在当前页面的运行内存中</strong>，请求直接由浏览器发往你配置的 AI 接口（如
             <code>api.deepseek.com</code>），<strong>绝不经过或上传至 zhuangweiping.cn 服务器</strong>，也<strong>绝不写入本地缓存或 Cookie</strong>；刷新或关闭页面即刻彻底清空。
           </div>
         </div>
@@ -270,6 +270,35 @@
               </div>
 
               <div class="field-group">
+                <div class="jd-head-row">
+                  <label for="jd-input">目标岗位 JD（选填 · 简历 × JD 交叉压测）</label>
+                  <div class="jd-inline-actions">
+                    <span class="meta-pill" :class="{ 'is-ready': hasJobDescription }">
+                      {{ hasJobDescription ? `${jdCharCount} 字 · 已开启对标` : '选填' }}
+                    </span>
+                    <button type="button" class="jd-text-btn" @click="fillSampleJd">
+                      填入示例 JD
+                    </button>
+                    <button
+                      v-if="jobDescription"
+                      type="button"
+                      class="jd-text-btn is-muted"
+                      @click="jobDescription = ''"
+                    >
+                      清空
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="jd-input"
+                  v-model="jobDescription"
+                  rows="4"
+                  class="jd-textarea"
+                  placeholder="可直接粘贴 Boss 直聘 / 官网的岗位职责与任职要求。AI 会自动做「简历 × JD」交叉深挖，并专门针对缺口（Gap）出压测题；留空则仅基于简历与岗位名出题。"
+                ></textarea>
+              </div>
+
+              <div class="field-group">
                 <div class="slider-label-row">
                   <label for="q-count-range">面试题数</label>
                   <span class="highlight-val">{{ config.questionCount }} 道题</span>
@@ -346,7 +375,11 @@
               <div>
                 <h3>准备好开始了吗？</h3>
                 <p>
-                  基于简历定制 {{ config.questionCount }} 道深度面试题，支持语音转写与多维评分复盘；需要本地免配置历史归档可前往下载 macOS 原生版。
+                  {{
+                    hasJobDescription
+                      ? `已开启「简历 × 岗位 JD」交叉深挖与缺口压测，定制 ${config.questionCount} 道面试题，报告附带 JD 匹配度与补齐清单。`
+                      : `基于简历定制 ${config.questionCount} 道深度面试题，支持语音转写与多维评分复盘；需要本地免配置历史归档可前往下载 macOS 原生版。`
+                  }}
                 </p>
               </div>
               <button type="button" class="btn-primary start-btn" @click="startInterview">
@@ -625,6 +658,37 @@
             </div>
           </div>
 
+          <div v-if="finalReport?.jdMatch" class="jd-match-box">
+            <div class="jd-match-head">
+              <div>
+                <span class="eval-eyebrow">Job Description Match</span>
+                <h3>岗位 JD 匹配度与缺口清单</h3>
+              </div>
+              <div class="score-badge jd-score-badge" :class="scoreClass(finalReport.jdMatch.matchScore)">
+                {{ finalReport.jdMatch.matchScore }}<span>%</span>
+              </div>
+            </div>
+
+            <p v-if="finalReport.jdMatch.summary" class="jd-match-summary">
+              {{ finalReport.jdMatch.summary }}
+            </p>
+
+            <div class="eval-columns jd-match-columns">
+              <div class="eval-col">
+                <h4>✓ 已命中 JD 核心要求</h4>
+                <ul>
+                  <li v-for="(m, i) in finalReport.jdMatch.matchedPoints" :key="i">{{ m }}</li>
+                </ul>
+              </div>
+              <div class="eval-col">
+                <h4>▲ JD 能力缺口 / 面试前必补</h4>
+                <ul>
+                  <li v-for="(g, i) in finalReport.jdMatch.gapPoints" :key="i">{{ g }}</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
           <div class="report-actions no-print">
             <button type="button" class="btn-primary" @click="exportMarkdownReport">
               导出 Markdown 复盘 (.md) ↓
@@ -789,6 +853,7 @@ const testingConn = ref(false)
 const connStatus = reactive({ ok: false, message: '' })
 
 const resumeText = ref('')
+const jobDescription = ref('')
 const fileInputRef = ref(null)
 const parsingResume = ref(false)
 const mobileBannerDismissed = ref(false)
@@ -889,6 +954,8 @@ const resumeCharCount = computed(() => resumeText.value.trim().length)
 const resumeLineCount = computed(() =>
   resumeText.value.split(/\r?\n/).filter((l) => l.trim().length > 0).length
 )
+const jdCharCount = computed(() => jobDescription.value.trim().length)
+const hasJobDescription = computed(() => jdCharCount.value > 0)
 
 const activeDifficultyDesc = computed(
   () => DIFFICULTY_OPTIONS.find((d) => d.value === config.difficulty)?.promptDescription || ''
@@ -911,8 +978,60 @@ function formatDimensions(dims) {
     { label: '技术准确度', value: dims?.accuracy ?? 0 },
     { label: '架构深度', value: dims?.depth ?? 0 },
     { label: '表达结构', value: dims?.structure ?? 0 },
-    { label: '简历贴合度', value: dims?.relevance ?? 0 }
+    { label: hasJobDescription.value ? '岗位/简历贴合度' : '简历贴合度', value: dims?.relevance ?? 0 }
   ]
+}
+
+const SAMPLE_JDS = {
+  Java后端工程师: `岗位职责：
+1. 负责高并发核心业务与物联网平台后端架构设计、接口开发与稳定性治理。
+2. 针对百万/千万级数据表开展慢 SQL 治理、索引优化及分库分表方案落地。
+3. 建设消息队列削峰、分布式锁幂等与全链路监控告警机制。
+任职要求：
+- 3年以上 Java 后端开发经验，精通 Spring Boot / MySQL / Redis / RabbitMQ 或 Kafka。
+- 熟悉 JVM 调优、并发编程及 Netty 等网络通信框架优先。
+- 加分项：有 Kubernetes 容器化、Prometheus 可观测性或国产信创数据库（openGauss / 达梦）迁移经验。`,
+  Web全栈工程师: `岗位职责：
+1. 独立负责 Web 前后端功能研发，覆盖 Vue 3 前端交互与后端 API/数据库设计。
+2. 优化首屏加载性能、构建体积与大模型流式 SSE 交互体验。
+任职要求：
+- 熟悉 Vue 3 / TypeScript / Vite 以及 Java 或 Node.js 后端开发。
+- 掌握 MySQL 索引与事务、Redis 缓存策略及 Nginx / Docker 部署运维。
+- 加分项：具备复杂可视化、Three.js 或 AI Agent 工具落地经验。`,
+  物联网后端架构: `岗位职责：
+1. 设计万台级设备长连接接入网关，保障弱网重连、粘包拆包与心跳保活稳定性。
+2. 规划告警洪峰异步削峰、时序数据存储与高可用容灾架构。
+任职要求：
+- 精通 Netty / TCP 自定义协议编解码、RabbitMQ / Kafka 与 Redis 集群。
+- 具备线上高并发压测、故障定位与容量规划经验。
+- 加分项：熟悉 MQTT 协议、边缘计算网关或信创服务器适配。`,
+  前端开发工程师: `岗位职责：
+1. 负责核心中后台与交互产品前端架构设计、组件封装及性能优化。
+2. 与后端和设计紧密协作，高质量交付响应式与暗色主题体验。
+任职要求：
+- 精通 HTML/CSS/JavaScript/TypeScript 及 Vue 3 或 React 生态。
+- 熟悉构建优化（Vite/Webpack）、浏览器渲染原理与 Core Web Vitals 调优。
+- 加分项：有 WebGL / Three.js、Web Audio / 语音交互或工程化规范落地经验。`,
+  产品经理: `岗位职责：
+1. 负责 AI / 效率工具产品规划、需求拆解、原型设计与全生命周期迭代。
+2. 建立核心数据指标体系（留存、转化、NPS），推动研发团队高效落地。
+任职要求：
+- 具备清晰的需求分析、竞品拆解与跨团队沟通推进能力。
+- 熟悉大模型应用边界、Prompt 策略与用户体验优化。
+- 加分项：有从 0 到 1 独立产品上线或开发者工具经验。`
+}
+
+function fillSampleJd() {
+  const role = config.targetRole.trim()
+  jobDescription.value =
+    SAMPLE_JDS[role] ||
+    `岗位职责：
+1. 负责【${role || '目标岗位'}】核心模块设计与研发，保障系统性能与线上稳定性。
+2. 参与需求评审、技术选型、性能优化及线上故障排查复盘。
+任职要求：
+- 扎实的专业基础与独立解决复杂工程问题的能力，重视代码质量与可维护性。
+- 具备良好的跨团队协作、问题拆解与技术方案表达能力。
+- 加分项：有高并发优化、自动化监控或 AI 工程化落地实践。`
 }
 
 function scoreClass(score) {
@@ -1222,11 +1341,14 @@ async function startInterview() {
   }
 
   stage.value = 'generating'
-  generatingStatus.value = `正在按「${config.focus}」为你定制 ${config.questionCount} 道面试题...`
+  generatingStatus.value = hasJobDescription.value
+    ? `正在结合简历与岗位 JD，按「${config.focus}」为你定制 ${config.questionCount} 道面试题...`
+    : `正在按「${config.focus}」为你定制 ${config.questionCount} 道面试题...`
 
   try {
     const questions = await generateQuestions({
       resume: resumeText.value.trim(),
+      jobDescription: jobDescription.value.trim(),
       config: { ...config },
       settings: { ...settings }
     })
@@ -1283,6 +1405,7 @@ async function submitCurrentAnswer() {
   try {
     const evalResult = await evaluateAnswer({
       resume: resumeText.value.trim(),
+      jobDescription: jobDescription.value.trim(),
       question: rec.question,
       transcript: rec.transcript,
       durationSeconds: rec.durationSeconds,
@@ -1321,6 +1444,7 @@ async function finishAndGenerateReport() {
       if (!rec.skipped && !rec.evaluation && rec.transcript.trim()) {
         rec.evaluation = await evaluateAnswer({
           resume: resumeText.value.trim(),
+          jobDescription: jobDescription.value.trim(),
           question: rec.question,
           transcript: rec.transcript,
           durationSeconds: rec.durationSeconds,
@@ -1331,6 +1455,7 @@ async function finishAndGenerateReport() {
 
     finalReport.value = await generateFinalReport({
       resume: resumeText.value.trim(),
+      jobDescription: jobDescription.value.trim(),
       config: { ...config },
       records: records.value,
       settings: { ...settings }
@@ -1350,6 +1475,7 @@ function exportMarkdownReport() {
     '',
     `- **考察难度**：${config.difficulty}`,
     `- **出题侧重**：${config.focus}`,
+    `- **岗位 JD 对标**：${hasJobDescription.value ? `已提供（${jdCharCount.value} 字）` : '未提供'}`,
     `- **累计用时**：${formatDuration(totalElapsedSeconds.value)}`
   ]
 
@@ -1361,6 +1487,20 @@ function exportMarkdownReport() {
     }
     if (finalReport.value.improvementPlan?.length) {
       lines.push('', '## 提升建议', ...finalReport.value.improvementPlan.map((p) => `- ${p}`))
+    }
+    if (finalReport.value.jdMatch) {
+      const jm = finalReport.value.jdMatch
+      lines.push(
+        '',
+        `## 岗位 JD 匹配度与缺口清单（${jm.matchScore}%）`,
+        jm.summary
+      )
+      if (jm.matchedPoints?.length) {
+        lines.push('', '### 已命中 JD 核心要求', ...jm.matchedPoints.map((m) => `- ${m}`))
+      }
+      if (jm.gapPoints?.length) {
+        lines.push('', '### JD 能力缺口 / 面试前必补', ...jm.gapPoints.map((g) => `- ${g}`))
+      }
     }
   }
 
@@ -1417,6 +1557,7 @@ function clearAllMemory() {
   settings.model = 'deepseek-chat'
   connStatus.message = ''
   resumeText.value = ''
+  jobDescription.value = ''
   records.value = []
   finalReport.value = null
   currentIndex.value = 0
@@ -1847,9 +1988,98 @@ onBeforeUnmount(() => {
 }
 
 .resume-textarea,
+.jd-textarea,
 .answer-textarea {
   resize: vertical;
   line-height: 1.6;
+}
+
+.jd-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.jd-textarea:focus {
+  border-color: var(--accent-ice);
+}
+
+.jd-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jd-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jd-text-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-ice);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jd-text-btn:hover {
+  text-decoration: underline;
+}
+
+.jd-text-btn.is-muted {
+  color: var(--text-muted);
+}
+
+.jd-match-box {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: var(--surface-subtle);
+}
+
+.jd-match-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.jd-match-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.jd-score-badge {
+  padding: 5px 14px;
+  font-size: 20px;
+}
+
+.jd-match-summary {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.jd-match-columns {
+  margin-bottom: 0;
 }
 
 .small-btn {

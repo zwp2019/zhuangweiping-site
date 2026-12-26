@@ -232,23 +232,45 @@ function buildFocusPlan(config) {
 提问风格：自然口语化，项目题紧扣落地细节与权衡，八股题直击底层原理与关键机制。`
 }
 
-export async function generateQuestions({ resume, config, settings }) {
+function sanitizeJd(raw, maxLen) {
+  return String(raw || '').trim().slice(0, maxLen)
+}
+
+export async function generateQuestions({ resume, jobDescription = '', config, settings }) {
   const difficultyMeta =
     DIFFICULTY_OPTIONS.find((d) => d.value === config.difficulty) || DIFFICULTY_OPTIONS[1]
+  const jd = sanitizeJd(jobDescription, 2500)
 
   const systemPrompt =
     '你是一位拥有10年以上经验的技术面试官与系统架构师，擅长结合候选人真实简历进行循序渐进、有深度的技术面试。\n你必须只返回合法 JSON 对象，不要附加任何解释或额外文本。'
 
-  const userPrompt = `请仔细阅读候选人最新简历，并为【${config.targetRole}】岗位设计一场包含正好 ${config.questionCount} 道题目的模拟技术面试。
+  const jdInstruction = jd
+    ? `\n【目标岗位 JD 交叉考察要求】
+候选人已提供目标岗位 JD，请务必进行「简历 × JD」交叉编排：
+- 约 70% 的题目围绕「JD 核心要求与候选人简历真实项目的交集」展开深挖，验证候选人能否直接胜任该岗位；
+- 约 20%~30% 的题目专门针对「JD 明确要求但简历体现薄弱或缺失的技术栈/业务场景（能力缺口 Gap）」设计压测题，提前暴露真实面试中容易失分的点。
+`
+    : ''
+
+  const jdSection = jd
+    ? `
+
+目标岗位 JD：
+---
+${jd}
+---`
+    : ''
+
+  const userPrompt = `请仔细阅读候选人最新简历${jd ? '与目标岗位 JD' : ''}，并为【${config.targetRole}】岗位设计一场包含正好 ${config.questionCount} 道题目的模拟技术面试。
 面试难度：${difficultyMeta.value}（${difficultyMeta.promptDescription}）。
 
-${buildFocusPlan(config)}
+${buildFocusPlan(config)}${jdInstruction}
 
 严格按以下 JSON Schema 输出：
 {
   "questions": [
     {
-      "category": "题目分类，例如：项目深挖 / 并发与底层 / 数据库调优 / 缓存与分布式 / 框架源码 / 线上排查",
+      "category": "题目分类，例如：项目深挖 / 并发与底层 / 数据库调优 / 缓存与分布式 / 框架源码 / 线上排查${jd ? ' / 岗位缺口压测' : ''}",
       "question": "面试官口吻的完整问题文本",
       "intent": "本题考察的核心意图（简短1-2句）",
       "keyPoints": ["评分要点1", "评分要点2", "评分要点3"]
@@ -259,7 +281,7 @@ ${buildFocusPlan(config)}
 候选人简历：
 ---
 ${resume}
----`
+---${jdSection}`
 
   const raw = await chatCompletion({
     systemPrompt,
@@ -282,7 +304,14 @@ ${resume}
   }))
 }
 
-export async function evaluateAnswer({ resume, question, transcript, durationSeconds, settings }) {
+export async function evaluateAnswer({
+  resume,
+  jobDescription = '',
+  question,
+  transcript,
+  durationSeconds,
+  settings
+}) {
   const systemPrompt =
     '你是一位专业、客观且注重工程实战的技术面试评分官。\n注意：候选人的回答可能通过浏览器中文语音识别（ASR）实时转写，可能存在少量同音错别字（例如“乃提”指 Netty、“瑞迪斯”指 Redis、“麦丝扣”指 MySQL、“埃斯埃斯伊”指 SSE），请结合上下文语义宽容识别这些口语同音字，不要因为语音转写错别字扣分；但对技术概念错误、原理不清、逻辑混乱、缺乏项目细节或答非所问要严格扣分。\n你必须只返回合法 JSON 对象，不要包含额外说明。'
 
@@ -290,6 +319,10 @@ export async function evaluateAnswer({ resume, question, transcript, durationSec
   const keyPointsText = (question.keyPoints || [])
     .map((p, idx) => `${idx + 1}. ${p}`)
     .join('\n')
+  const jd = sanitizeJd(jobDescription, 1200)
+  const jdBlock = jd
+    ? `\n\n【目标岗位 JD 参考（请同时核对回答深度、业务体量与岗位诉求的契合度，体现在 dimensions.relevance）】\n${jd}`
+    : ''
 
   const userPrompt = `请对候选人本题的面试回答进行评分与点评。
 
@@ -303,7 +336,7 @@ ${keyPointsText}
 ${cleanedTranscript || '（未作答 / 空白）'}
 
 【候选人简历参考（用于核对项目一致性与深挖是否到位）】
-${String(resume || '').slice(0, 2500)}
+${String(resume || '').slice(0, 2500)}${jdBlock}
 
 评分标准（0~100分）：
 - 85~100：原理扎实、结合真实项目指标与细节、边界与兜底方案清晰、表达有条理。
@@ -351,7 +384,7 @@ ${String(resume || '').slice(0, 2500)}
   }
 }
 
-export async function generateFinalReport({ resume, config, records, settings }) {
+export async function generateFinalReport({ resume, jobDescription = '', config, records, settings }) {
   const systemPrompt =
     '你是技术面试终审官。请根据整场模拟面试所有题目的回答与单题评分，生成客观、有针对性的综合评估报告与改进建议。\n必须只返回合法 JSON 对象，不要附加任何解释。'
 
@@ -371,6 +404,20 @@ export async function generateFinalReport({ resume, config, records, settings })
     })
     .join('\n\n')
 
+  const jd = sanitizeJd(jobDescription, 1200)
+  const jdSummaryBlock = jd
+    ? `\n\n目标岗位 JD 摘要：\n${jd}`
+    : ''
+  const jdSchemaBlock = jd
+    ? `,
+  "jdMatch": {
+    "matchScore": 80,
+    "summary": "对照目标岗位 JD 的核心匹配度总结（80~140字）",
+    "matchedPoints": ["已贴合 JD 的核心优势/经验1", "已贴合 JD 的核心优势/经验2"],
+    "gapPoints": ["JD 明确要求但当前表现薄弱或需面试前补齐的短板1", "短板2"]
+  }`
+    : ''
+
   const userPrompt = `目标岗位：${config.targetRole}
 面试难度：${config.difficulty}
 总题数：${records.length}
@@ -379,7 +426,7 @@ export async function generateFinalReport({ resume, config, records, settings })
 ${qaSummaries}
 
 候选人简历摘要：
-${String(resume || '').slice(0, 1500)}
+${String(resume || '').slice(0, 1500)}${jdSummaryBlock}
 
 请综合所有题目表现（跳过或未作答的题目按低分计入综合表现），严格输出以下 JSON：
 {
@@ -393,7 +440,7 @@ ${String(resume || '').slice(0, 1500)}
   },
   "overallComment": "整场面试的综合评语（120~220字，指出候选人竞争力、项目厚度与短板）",
   "topStrengths": ["核心优势1", "核心优势2", "核心优势3"],
-  "improvementPlan": ["具体可执行提升建议1（结合具体技术点或话术）", "具体可执行提升建议2", "具体可执行提升建议3"]
+  "improvementPlan": ["具体可执行提升建议1（结合具体技术点或话术）", "具体可执行提升建议2", "具体可执行提升建议3"]${jdSchemaBlock}
 }`
 
   const raw = await chatCompletion({
@@ -404,6 +451,19 @@ ${String(resume || '').slice(0, 1500)}
   })
 
   const decoded = decodeJson(raw)
+  const rawJdMatch = decoded?.jdMatch
+  const jdMatch =
+    jd && rawJdMatch && typeof rawJdMatch === 'object'
+      ? {
+          matchScore: Math.max(0, Math.min(100, Number(rawJdMatch.matchScore) || 0)),
+          summary: String(rawJdMatch.summary || ''),
+          matchedPoints: Array.isArray(rawJdMatch.matchedPoints)
+            ? rawJdMatch.matchedPoints.map(String)
+            : [],
+          gapPoints: Array.isArray(rawJdMatch.gapPoints) ? rawJdMatch.gapPoints.map(String) : []
+        }
+      : null
+
   return {
     overallScore: Number(decoded.overallScore) || 0,
     hiringDecision: String(decoded.hiringDecision || '待定'),
@@ -417,6 +477,7 @@ ${String(resume || '').slice(0, 1500)}
     topStrengths: Array.isArray(decoded.topStrengths) ? decoded.topStrengths.map(String) : [],
     improvementPlan: Array.isArray(decoded.improvementPlan)
       ? decoded.improvementPlan.map(String)
-      : []
+      : [],
+    jdMatch
   }
 }
