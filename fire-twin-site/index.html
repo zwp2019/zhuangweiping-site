@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>太湖服务区 · 智慧消防数字孪生管控平台</title>
+</head>
+<body>
+  <div id="app">
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+    <section id="compare" hidden aria-label="同机位对比">
+      <img id="compare-image" alt="Blender 静态渲染">
+      <div class="split-line"></div>
+      <div class="compare-bar">
+        <span>Cycles 渲染图</span>
+        <input type="range" id="split" min="0" max="100" value="50" aria-label="左右拖动比较渲染图与实时模型">
+        <span>实时 3D</span>
+        <button class="dock-btn" id="end-compare">结束对比</button>
+      </div>
+    </section>
+    <section id="pump-hud" hidden aria-label="消防泵房仿真">
+      <div class="pump-caption"><strong>消防泵房</strong><span id="pump-state"></span></div>
+      <div><small>消火栓 · MPa</small><b id="pump-hyd"></b></div>
+      <div><small>喷淋 · MPa</small><b id="pump-spr"></b></div>
+      <div><small>模拟流量 · L/s</small><b id="pump-flow"></b></div>
+      <button id="pump-switch" class="dock-btn"></button>
+    </section>
+    <section id="indoor-walk" hidden aria-label="室内巡检视角">
+      <strong id="walk-level">一层</strong>
+      <span>北</span><input id="walk-track" aria-label="沿回廊移动" type="range" min="0" max="1000" value="0"><span>南</span>
+      <button class="dock-btn" id="walk-direction">转身</button>
+      <button class="dock-btn" id="walk-floor">换层</button>
+    </section>
+    <!-- 3D Floating Label Layer -->
+    <div id="labels-layer"></div>
+    <!-- Scanline & Vignette Sci-Fi Overlay -->
+    <div class="hud-vignette"></div>
+    <div class="hud-scanline"></div>
+    <!-- Alarm Red Edge Pulse Overlay -->
+    <div id="alarm-screen-edge" class="alarm-screen-edge"></div>
+
+    <!-- Top Command Header -->
+    <header class="hud-header">
+      <div class="header-left">
+        <a class="back-site-link" href="/works/taihu-fire-twin/" title="返回 ZWP 个人作品集">← 返回主站</a>
+        <div class="uitd-live-badge" id="uitd-header-badge">
+          <span class="pulse-dot"></span>
+          <span class="badge-label">本地仿真 · 未接现场</span>
+          <span class="badge-ping" id="header-ping">21ms</span>
+        </div>
+        <div class="header-meta">
+          <span class="meta-chip" id="render-mode-chip">正在加载三维模型…</span>
+          <span class="meta-chip">G25 长深高速</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="title-wings left-wing"></div>
+        <div class="title-core">
+          <h1>太湖服务区智慧消防数字孪生</h1>
+          <div class="subtitle">TAIHU SERVICE AREA   /   FIRE SAFETY SIMULATION</div>
+        </div>
+        <div class="title-wings right-wing"></div>
+      </div>
+
+      <div class="header-right">
+        <div class="system-state-pill normal" id="system-state-pill">
+          <span class="state-led"></span>
+          <span id="system-state-text">仿真运行中</span>
+        </div>
+        <div class="clock-block">
+          <div class="clock-time" id="hud-clock">00:00:00</div>
+          <div class="clock-date" id="hud-date">2026-12-30</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left Telemetry Panel: Fire Water System -->
+    <aside class="hud-panel panel-left">
+      <div class="panel-card">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar cyan"></span>消防水系统 · 液位与储备</div>
+          <span class="card-tag" id="water-sys-tag">稳压运行</span>
+        </div>
+        <div class="tanks-grid">
+          <div class="tank-widget" data-focus="roof-tank">
+            <div class="tank-visual">
+              <div class="tank-water" id="roof-tank-fill" style="height: 86%">
+                <div class="water-wave"></div>
+              </div>
+              <div class="tank-scale">
+                <span>4.0m</span><span>2.0m</span><span>0m</span>
+              </div>
+              <div class="tank-pct" id="roof-tank-pct">86%</div>
+            </div>
+            <div class="tank-info">
+              <div class="tank-name">屋顶高位水箱</div>
+              <div class="tank-val"><span id="roof-tank-level">3.44</span> <small>m</small></div>
+              <div class="tank-sub">蓄水 <span id="roof-tank-vol">31.0</span> m³ / 36 m³</div>
+            </div>
+          </div>
+
+          <div class="tank-widget" data-focus="underground-pool">
+            <div class="tank-visual">
+              <div class="tank-water deep" id="pool-tank-fill" style="height: 92%">
+                <div class="water-wave"></div>
+              </div>
+              <div class="tank-scale">
+                <span>4.5m</span><span>2.2m</span><span>0m</span>
+              </div>
+              <div class="tank-pct" id="pool-tank-pct">92%</div>
+            </div>
+            <div class="tank-info">
+              <div class="tank-name">地下消防水池</div>
+              <div class="tank-val"><span id="pool-tank-level">4.14</span> <small>m</small></div>
+              <div class="tank-sub">蓄水 <span id="pool-tank-vol">460</span> m³ / 500 m³</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar blue"></span>管网水压模拟波形 (MPa)</div>
+          <div class="chart-legend">
+            <span><i class="dot cyan"></i>消火栓</span>
+            <span><i class="dot amber"></i>喷淋末端</span>
+          </div>
+        </div>
+        <div class="pressure-readouts">
+          <div class="p-metric">
+            <span class="p-label">消火栓环网压力</span>
+            <span class="p-value cyan" id="hydrant-pressure">0.46 <small>MPa</small></span>
+          </div>
+          <div class="p-metric">
+            <span class="p-label">喷淋最不利点</span>
+            <span class="p-value amber" id="sprinkler-pressure">0.32 <small>MPa</small></span>
+          </div>
+          <div class="p-metric">
+            <span class="p-label">瞬时供水流量</span>
+            <span class="p-value green" id="water-flow">0.0 <small>L/s</small></span>
+          </div>
+        </div>
+        <canvas id="pressure-chart" width="320" height="108"></canvas>
+      </div>
+
+      <div class="panel-card flex-grow">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar teal"></span>消防水泵房与阀组状态</div>
+          <span class="card-tag">自动联动</span>
+        </div>
+        <div class="pump-list" id="pump-list"></div>
+      </div>
+    </aside>
+
+    <!-- Right Telemetry Panel: UITD + Smoke/Heat Alarm System -->
+    <aside class="hud-panel panel-right">
+      <div class="panel-card uitd-card">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar gold"></span>用户信息传输装置 (UITD)</div>
+          <span class="card-tag online" id="uitd-status-tag">模拟在线</span>
+        </div>
+        <div class="uitd-body">
+          <div class="uitd-meta-row">
+            <div><span class="k">装置编码</span><span class="v mono">UITD-320282-TH01</span></div>
+            <div><span class="k">接入主机</span><span class="v">海湾 GST5000N</span></div>
+          </div>
+          <div class="uitd-meta-row">
+            <div><span class="k">上报中心</span><span class="v">本地演练平台</span></div>
+            <div><span class="k">通讯通道</span><span class="v cyan">5G + 光纤热备</span></div>
+          </div>
+          <div class="uitd-actions-row">
+            <button class="mini-btn" id="btn-inspect-check">模拟查岗应答</button>
+            <button class="mini-btn" id="btn-focus-uitd">聚焦消控室</button>
+            <div class="heartbeat-wrap">
+              <span class="hb-label">心跳</span>
+              <canvas id="heartbeat-canvas" width="90" height="22"></canvas>
+            </div>
+          </div>
+          <div class="protocol-terminal" id="protocol-terminal"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar red"></span>消防点位统计</div>
+          <span class="card-tag" id="alarm-count-tag">0 火警 / 0 故障</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-num cyan" id="kpi-smoke">–</div>
+            <div class="kpi-label">光电烟感</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num purple" id="kpi-heat">–</div>
+            <div class="kpi-label">温感</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num amber" id="kpi-water">–</div>
+            <div class="kpi-label">水系统</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num green" id="kpi-total">–</div>
+            <div class="kpi-label">点位总数</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card flex-grow">
+        <div class="card-header">
+          <div class="card-title"><span class="accent-bar cyan"></span>设备与点位</div>
+          <div class="filter-tabs" id="sensor-filter-tabs">
+            <button class="tab active" data-filter="all">全部</button>
+            <button class="tab" data-filter="smoke">烟感</button>
+            <button class="tab" data-filter="heat">温感</button>
+            <button class="tab" data-filter="water">水感</button>
+          </div>
+        </div>
+        <div class="sensor-list" id="sensor-list"></div>
+      </div>
+    </aside>
+
+    <!-- Emergency Linkage Floating Drawer (visible during alarm / simulation) -->
+    <section class="linkage-drawer" id="linkage-drawer">
+      <div class="linkage-header">
+        <div class="linkage-title">
+          <span class="alarm-beacon"></span>
+          <div>
+            <div class="l-main" id="linkage-title-text">一级火警联动处置流程</div>
+            <div class="l-sub" id="linkage-sub-text">用传装置已触发极速上报</div>
+          </div>
+        </div>
+        <button class="reset-btn" id="btn-reset-alarm">一键消音复位</button>
+      </div>
+      <div class="linkage-steps" id="linkage-steps"></div>
+    </section>
+
+    <!-- Indoor Room Mode Banner (shown when camera flies inside a room!) -->
+    <div class="indoor-room-banner" id="indoor-room-banner">
+      <span class="room-dot"></span>
+      <span>当前室内巡检：</span>
+      <strong id="indoor-room-name">1F 消防控制室 · 用传中枢</strong>
+      <button class="room-exit-btn" id="btn-exit-room">← 返回东区</button>
+    </div>
+
+    <!-- Selected 3D Device Floating Inspector -->
+    <section class="device-inspector" id="device-inspector">
+      <div class="inspector-head">
+        <div>
+          <div class="ins-type" id="ins-type">光电感烟探测器</div>
+          <div class="ins-name" id="ins-name">1F 美食广场烟感 #01</div>
+        </div>
+        <button class="ins-close" id="btn-close-inspector">×</button>
+      </div>
+      <div class="inspector-body" id="inspector-body"></div>
+      <div class="inspector-foot" id="inspector-foot"></div>
+    </section>
+
+    <!-- Cinema Auto Promo Tour Subtitle & Progress Bar -->
+    <section class="promo-caption-bar" id="promo-caption-bar">
+      <div class="promo-caption-top">
+        <span class="promo-chapter" id="promo-chapter">01 / 06 · 宣传巡航模式</span>
+        <span class="promo-title" id="promo-title">太湖服务区 · 智慧消防数字孪生全景</span>
+        <button class="promo-stop-btn" id="btn-stop-promo">退出巡航</button>
+      </div>
+      <div class="promo-desc" id="promo-desc">G25 长深高速江苏南大门 · 东区与西区 · 消防联动仿真</div>
+      <div class="promo-progress-track"><div class="promo-progress-fill" id="promo-progress-fill"></div></div>
+    </section>
+
+    <!-- Blender Cycles Lightbox Gallery -->
+    <section class="promo-gallery-modal" id="promo-gallery-modal">
+      <div class="gallery-shell">
+        <div class="gallery-head">
+          <div>
+            <div class="gallery-kicker">BLENDER  /  CYCLES     同一模型与相机 · 内装和消防布设为仿真</div>
+            <h2>太湖服务区智慧消防数字孪生 · 场景渲染图</h2>
+          </div>
+          <button class="ins-close" id="btn-close-gallery">×</button>
+        </div>
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- Full-Screen Interactive 3D Equipment Exploded-View Stage -->
+    <section class="exploded-stage" id="exploded-stage">
+      <canvas id="explode-canvas"></canvas>
+      <div id="explode-callouts" class="explode-callouts"></div>
+
+      <div class="explode-topbar">
+        <div class="explode-title-block">
+          <div class="ex-kicker" id="ex-kicker">3D CAD EXPLODED VIEW // REAL-TIME WEBGL2 PBR</div>
+          <h2 id="ex-title">XBD-L 离心消防水泵机组</h2>
+        </div>
+        <div class="explode-device-tabs" id="explode-device-tabs">
+          <button class="ex-tab active" data-equip="pump">消防水泵</button>
+          <button class="ex-tab" data-equip="uitd">用传装置 UITD</button>
+          <button class="ex-tab" data-equip="smoke">光电烟感</button>
+          <button class="ex-tab" data-equip="heat">温感</button>
+        </div>
+        <button class="ex-close-btn" id="btn-close-explode">← 返回 3D 服务区</button>
+      </div>
+
+      <aside class="explode-parts-panel">
+        <div class="ex-panel-head">
+          <span>装配体结构清单 (BOM)</span>
+          <span class="ex-count" id="ex-part-count">9 部件</span>
+        </div>
+        <div class="ex-parts-list" id="ex-parts-list"></div>
+      </aside>
+
+      <aside class="explode-spec-card" id="explode-spec-card">
+        <div class="ex-spec-kicker">选中部件工程参数</div>
+        <div class="ex-spec-name" id="ex-spec-name">点击左侧清单或 3D 标牌高亮查看部件</div>
+        <div class="ex-spec-detail" id="ex-spec-detail">支持鼠标左键 360° 旋转、滚轮缩放、拖动下方滑块自由控制爆炸展开比例。</div>
+      </aside>
+
+      <div class="explode-controls-bar">
+        <button class="ex-ctrl-btn primary" id="btn-do-explode">一键爆炸展开</button>
+        <button class="ex-ctrl-btn" id="btn-do-assemble">一键装配还原</button>
+        <div class="ex-slider-wrap">
+          <span class="ex-slider-lbl">爆炸展开度</span>
+          <input type="range" id="explode-slider" min="0" max="100" value="100" />
+          <span class="ex-slider-val" id="explode-slider-val">100%</span>
+        </div>
+        <button class="ex-ctrl-btn toggle active" id="btn-ex-rotate">自动旋转</button>
+        <button class="ex-ctrl-btn toggle" id="btn-ex-xray">壳体透视</button>
+      </div>
+    </section>
+
+    <!-- GLB Drag & Drop Fullscreen Overlay -->
+    <div class="glb-drop-overlay" id="glb-drop-overlay">
+      <div class="glb-drop-box">
+        <div class="glb-drop-title">松开即可加载高精贴图 3D 模型 (.glb)</div>
+        <div class="glb-drop-sub">完整支持腾讯混元 3D / Tripo3D / Meshy / Blender 导出的 UV + 法线 + 粗糙度 PBR 贴图</div>
+      </div>
+    </div>
+    <input type="file" id="glb-file-input" accept=".glb" style="display:none" />
+
+    <!-- Bottom Floating Sci-Fi Control Dock -->
+    <footer class="hud-dock">
+      <div class="dock-group">
+        <button class="dock-btn toggle" id="toggle-immersive">隐藏面板</button>
+        <button class="dock-btn" data-view="site">双区总览</button>
+        <button class="dock-btn active" data-view="overview">东区</button>
+        <button class="dock-btn" data-view="west">西区</button>
+        <button class="dock-btn" data-view="building">主入口</button>
+        <button class="dock-btn" data-view="hall">中庭</button>
+        <button class="dock-btn" data-view="water">泵房</button>
+        <button class="dock-btn" data-view="cut">剖视</button>
+        <select id="view-select" class="dock-btn" aria-label="选择场景视角"></select>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <span class="dock-label">图层</span>
+        <button class="dock-btn toggle" id="toggle-xray">透视</button>
+        <button class="dock-btn toggle" id="toggle-pipes">水网</button>
+        <button class="dock-btn toggle active" id="toggle-sensors" title="显示可点击的模拟设备编号">点位</button>
+        <button class="dock-btn toggle active" id="toggle-labels" title="控制点位编号及设备读数的显示">标签</button>
+        <select id="quality" class="dock-btn" aria-label="渲染画质"><option value="auto">自动画质</option><option value="native">原生高清</option><option value="eco">流畅</option></select>
+        <button class="dock-btn" id="btn-import-glb" title="导入 Blender/外部 GLB 模型">导入GLB</button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <select class="dock-btn" id="equipment" aria-label="选择拆解设备">
+          <option value="">设备拆解</option><option value="pump">消防水泵</option>
+          <option value="uitd">用传装置</option><option value="smoke">烟感</option><option value="heat">温感</option>
+        </select>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group sim-group">
+        <span class="dock-label">联动演练</span>
+        <button class="dock-btn sim-danger" data-sim="kitchen-heat">厨房火警</button>
+        <button class="dock-btn sim-danger" data-sim="hall-smoke">大厅烟警</button>
+        <button class="dock-btn sim-warn" data-sim="ev-thermal">充电预警</button>
+        <button class="dock-btn sim-info" data-sim="water-drop">管网失压</button>
+        <button class="dock-btn promo-play" id="btn-start-promo">▶ 巡航</button>
+        <button class="dock-btn" id="btn-open-gallery">渲染图</button>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

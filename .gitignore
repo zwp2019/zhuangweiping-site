@@ -13,4 +13,6 @@ clipboard-site/node_modules/
 clipboard-site/dist/
 clipboard-site/.cloudflare/
 clipboard-site/.wrangler/
+fire-twin-site/node_modules/
+fire-twin-site/dist/
 deploy/

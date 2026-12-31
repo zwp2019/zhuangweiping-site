@@ -378,6 +378,12 @@ function buildSitemapXml() {
       changefreq: 'weekly',
       priority: '0.9'
     },
+    {
+      loc: `${siteOrigin}/fire-twin/`,
+      lastmod: defaultLastMod,
+      changefreq: 'monthly',
+      priority: '0.9'
+    },
     ...worksList.map((work) => ({
       loc: `${siteOrigin}/works/${encodeURIComponent(work.id)}/`,
       lastmod: defaultLastMod,
@@ -436,12 +442,24 @@ async function main() {
     'utf8'
   )
 
+  const fireTwinDistDir = path.join(rootDir, 'fire-twin-site/dist')
+  const fireTwinOutDir = path.join(distDir, 'fire-twin')
+  let fireTwinCopied = false
+  try {
+    await fs.access(path.join(fireTwinDistDir, 'index.html'))
+    await fs.rm(fireTwinOutDir, { recursive: true, force: true })
+    await fs.cp(fireTwinDistDir, fireTwinOutDir, { recursive: true })
+    fireTwinCopied = true
+  } catch {
+    console.warn('[SEO] fire-twin-site/dist not found; skipped copying /fire-twin/ assets.')
+  }
+
   const sitemapXml = buildSitemapXml()
   await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8')
   await fs.writeFile(path.join(rootDir, 'public/sitemap.xml'), sitemapXml, 'utf8')
 
   console.log(
-    `[SEO] Generated ${worksList.length} static work pages + ${blogArticles.length} static article pages + /interview/ and updated sitemap.xml (${worksList.length + blogArticles.length + 2} URLs).`
+    `[SEO] Generated ${worksList.length} static work pages + ${blogArticles.length} static article pages + /interview/${fireTwinCopied ? ' + /fire-twin/' : ''} and updated sitemap.xml (${worksList.length + blogArticles.length + 3} URLs).`
   )
 }
 

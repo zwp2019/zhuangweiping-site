@@ -82,6 +82,79 @@ export const worksList = [
     relatedArticleId: 'ai-mock-interviewer'
   },
   {
+    id: 'taihu-fire-twin',
+    featured: 'secondary',
+    categories: ['ai-web'],
+    platforms: ['Web', 'WebGL2 3D'],
+    isOpenSource: false,
+    status: '在线 3D 交互体验 · WebGL2 PBR',
+    license: '纯前端 3D 数字孪生仿真',
+    year: '2026',
+    version: 'WebGL2 · glTF 2.0 · Cycles',
+    accentColor: '#06b6d4',
+    accentGlow: 'rgba(6, 182, 212, 0.30)',
+    title: '太湖服务区 · 智慧消防数字孪生',
+    tagline: '零框架依赖原生 WebGL2 PBR 渲染引擎打造的高速服务区 3D 消防管控与应急联动仿真平台',
+    summary:
+      '以 G25 长深高速宜兴太湖服务区（东区与西区）为原型打造的 Web 端智慧消防数字孪生平台。基于自研零框架依赖的原生 WebGL2 + GLSL ES 3.0 PBR 渲染引擎，集成 Blender 全景建模与 Cycles 同机位渲染对比、消防水系统/水泵房剖视仿真、用户信息传输装置（UITD）心跳协议模拟、四大核心消防设备 3D 爆炸拆解视图以及多场景火警应急联动演练。',
+    motivation: [
+      '在过往智慧消防物联网平台开发中，二维列表与平面图纸往往难以让值班人员直观判断告警点位所处楼层、管网走向以及周边灭火设施分布。',
+      '我希望摆脱重型 3D 引擎黑盒，直接基于原生 WebGL2 手写 glTF 2.0 解析器与 PBR 渲染管线，把高速服务区建筑空间、消防控制室、水泵房、用传装置与应急联动流程融合成一个打开浏览器即可沉浸式巡检的数字孪生指挥舱。'
+    ],
+    highlights: [
+      '东西双区全场景 3D 漫游：支持双区总览、东区、西区、主入口、中庭室内回廊巡检、水泵房剖视、X-Ray 建筑透视与消防水网图层一键切换，并支持拖拽导入任意外部 .glb 模型',
+      '消防水系统与 UITD 指挥舱 HUD：实时仿真屋顶高位水箱/地下消防水池液位、消火栓与喷淋末端水压波形、水泵联动启停以及用传装置心跳查岗与通讯报文终端',
+      '4 大核心设备 3D 爆炸拆解检视：支持离心消防水泵机组、用户信息传输装置（UITD）、光电感烟探测器与温感探测器的 360° 交互拆解、壳体透视与 BOM 部件高亮联动',
+      '应急联动演练与 Cycles 同机位对比：内置厨房火警、大厅烟警、充电预警、管网失压 4 套联动处置剧本，并提供一键宣传巡航导览及 14 机位 Blender Cycles 渲染图对比画廊'
+    ],
+    architecture: [
+      '前端零第三方 3D 运行时依赖，直接采用原生 WebGL2（GLSL ES 3.0）实现完整二进制 glTF 2.0（.glb）层级节点解析、实例化渲染、水面/地面实时镜面反射、粒子特效与自定义 HUD 3D 屏幕投影标注。',
+      '75.6 MB 场景 GLB 模型在构建期经高压缩比 Gzip 切分为双片 <14 MB 静态分块，客户端并发拉取并通过浏览器原生 DecompressionStream 流式解压，大幅缩短公网首屏加载耗时且零画质损失。',
+      '三维建筑与设备资产通过 Blender 编程式建模管线生成并同步渲染 Cycles 静帧，实现 3D 实时视图与静态离线渲染同机位像素级分屏对比。'
+    ],
+    stack: ['WebGL2', 'GLSL ES 3.0', 'glTF 2.0', 'Blender Cycles', 'PBR', 'Vite'],
+    previewImage: '/showcase/app-fire-twin-overview.jpg',
+    gallery: [
+      {
+        src: '/showcase/app-fire-twin-overview.jpg',
+        label: '东区主楼全景',
+        alt: '太湖服务区智慧消防数字孪生东区弧形主楼与太湖暮色全景渲染'
+      },
+      {
+        src: '/showcase/app-fire-twin-site.jpg',
+        label: '东西双区总览',
+        alt: 'G25 长深高速太湖服务区东西双区航拍总览渲染图'
+      },
+      {
+        src: '/showcase/app-fire-twin-hall.jpg',
+        label: '主楼中庭与消防点位',
+        alt: '太湖服务区主楼室内中庭及消防烟感灭火设施布设渲染'
+      },
+      {
+        src: '/showcase/app-fire-twin-water.jpg',
+        label: '玻璃消防泵房',
+        alt: '太湖服务区消防水泵房与消防管网仿真视图'
+      },
+      {
+        src: '/showcase/app-fire-twin-uitd.jpg',
+        label: '1F 消防控制室 · UITD',
+        alt: '1F 消防控制室大屏与用户信息传输装置 UITD 机柜渲染'
+      }
+    ],
+    links: [
+      {
+        label: '进入 3D 数字孪生平台 ↗',
+        href: '/fire-twin/'
+      },
+      {
+        label: '阅读消防物联网接入笔记 →',
+        href: '/blog/netty-10k/',
+        internal: true
+      }
+    ],
+    relatedArticleId: 'netty-10k'
+  },
+  {
     id: 'velovpn',
     categories: ['desktop', 'open-source'],
     platforms: ['macOS', 'Windows'],
