@@ -1,7 +1,7 @@
 import { caseAsset } from '../caseAsset.js';
 import { PumpFlow } from './PumpFlow.js';
 import site from '../data/site.json';
-// 太湖服务区智慧消防数字孪生 - 全功能 WebGL2 glTF 2.0 贴图 PBR 渲染引擎
+// 某高速服务区智慧消防数字孪生 - 全功能 WebGL2 glTF 2.0 贴图 PBR 渲染引擎
 // 完整支持混元3D / Tripo3D / Meshy / Blender 导出的带贴图 .glb（BaseColor / Normal / MetallicRoughness / Emissive + 层级矩阵 + 拖放导入）
 import { CAMERA_PRESETS, TOWER_BADGES } from '../data/simulation.js';
 

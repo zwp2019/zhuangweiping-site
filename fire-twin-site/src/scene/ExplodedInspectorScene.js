@@ -1,5 +1,5 @@
 import { caseAsset } from '../caseAsset.js';
-// 太湖服务区智慧消防数字孪生 - 精密设备 3D 爆炸拆解视图 (WebGL2 Standard PBR + CAD 爆炸导轨 + 零件高亮交互)
+// 某高速服务区智慧消防数字孪生 - 精密设备 3D 爆炸拆解视图 (WebGL2 Standard PBR + CAD 爆炸导轨 + 零件高亮交互)
 
 function mat4Identity() {
   const m = new Float32Array(16);
@@ -67,7 +67,7 @@ export const EQUIPMENT_CATALOG = {
   uitd: {
     key: 'uitd',
     url: './models/equip_uitd.glb',
-    title: '用户信息传输装置 (UITD-TH01)',
+    title: '用户信息传输装置 (UITD-SA01)',
     subtitle: 'GB26875-2011 IOT HUB // 8 大电子与通讯子总成',
     defaultCam: { theta: 0.65, phi: 1.18, radius: 18.5, target: [0, 2.5, 0] }
   },

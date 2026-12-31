@@ -97,7 +97,7 @@ const emit = defineEmits(['open-work'])
 
 const shortLabels = {
   'ai-mock-interviewer': 'AI 模拟面试官',
-  'taihu-fire-twin': '太湖消防数字孪生',
+  'fire-digital-twin': '智慧消防数字孪生',
   velovpn: 'VeloVPN 双端',
   'clipboard-manager-mac': 'Clipboard macOS',
   'clipboard-manager-win': 'Clipboard Windows',
@@ -109,7 +109,7 @@ const shortLabels = {
 const fanWorks = computed(() => {
   const preferredOrder = [
     'ai-mock-interviewer',
-    'taihu-fire-twin',
+    'fire-digital-twin',
     'velovpn',
     'clipboard-manager-mac',
     'clipboard-manager-win'

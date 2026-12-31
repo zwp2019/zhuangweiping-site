@@ -82,7 +82,7 @@ export const worksList = [
     relatedArticleId: 'ai-mock-interviewer'
   },
   {
-    id: 'taihu-fire-twin',
+    id: 'fire-digital-twin',
     featured: 'secondary',
     categories: ['ai-web'],
     platforms: ['Web', 'WebGL2 3D'],
@@ -93,10 +93,10 @@ export const worksList = [
     version: 'WebGL2 · glTF 2.0 · Cycles',
     accentColor: '#06b6d4',
     accentGlow: 'rgba(6, 182, 212, 0.30)',
-    title: '太湖服务区 · 智慧消防数字孪生',
+    title: '某高速服务区 · 智慧消防数字孪生',
     tagline: '零框架依赖原生 WebGL2 PBR 渲染引擎打造的高速服务区 3D 消防管控与应急联动仿真平台',
     summary:
-      '以 G25 长深高速宜兴太湖服务区（东区与西区）为原型打造的 Web 端智慧消防数字孪生平台。基于自研零框架依赖的原生 WebGL2 + GLSL ES 3.0 PBR 渲染引擎，集成 Blender 全景建模与 Cycles 同机位渲染对比、消防水系统/水泵房剖视仿真、用户信息传输装置（UITD）心跳协议模拟、四大核心消防设备 3D 爆炸拆解视图以及多场景火警应急联动演练。',
+      '以某高速公路大型综合服务区（东区与西区）为原型打造的 Web 端智慧消防数字孪生平台。基于自研零框架依赖的原生 WebGL2 + GLSL ES 3.0 PBR 渲染引擎，集成 Blender 全景建模与 Cycles 同机位渲染对比、消防水系统/水泵房剖视仿真、用户信息传输装置（UITD）心跳协议模拟、四大核心消防设备 3D 爆炸拆解视图以及多场景火警应急联动演练。',
     motivation: [
       '在过往智慧消防物联网平台开发中，二维列表与平面图纸往往难以让值班人员直观判断告警点位所处楼层、管网走向以及周边灭火设施分布。',
       '我希望摆脱重型 3D 引擎黑盒，直接基于原生 WebGL2 手写 glTF 2.0 解析器与 PBR 渲染管线，把高速服务区建筑空间、消防控制室、水泵房、用传装置与应急联动流程融合成一个打开浏览器即可沉浸式巡检的数字孪生指挥舱。'
@@ -118,22 +118,22 @@ export const worksList = [
       {
         src: '/showcase/app-fire-twin-overview.jpg',
         label: '东区主楼全景',
-        alt: '太湖服务区智慧消防数字孪生东区弧形主楼与太湖暮色全景渲染'
+        alt: '某高速服务区智慧消防数字孪生东区弧形主楼与暮色湖景全景渲染'
       },
       {
         src: '/showcase/app-fire-twin-site.jpg',
         label: '东西双区总览',
-        alt: 'G25 长深高速太湖服务区东西双区航拍总览渲染图'
+        alt: '某高速服务区东西双区航拍总览渲染图'
       },
       {
         src: '/showcase/app-fire-twin-hall.jpg',
         label: '主楼中庭与消防点位',
-        alt: '太湖服务区主楼室内中庭及消防烟感灭火设施布设渲染'
+        alt: '服务区主楼室内中庭及消防烟感灭火设施布设渲染'
       },
       {
         src: '/showcase/app-fire-twin-water.jpg',
         label: '玻璃消防泵房',
-        alt: '太湖服务区消防水泵房与消防管网仿真视图'
+        alt: '服务区消防水泵房与消防管网仿真视图'
       },
       {
         src: '/showcase/app-fire-twin-uitd.jpg',

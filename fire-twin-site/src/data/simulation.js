@@ -23,7 +23,7 @@ export function createInitialSensors() {
   return [
     {
       id: 'uitd-hub',
-      code: 'UITD-TH01',
+      code: 'UITD-SA01',
       name: '用户信息传输装置 (中枢)',
       typeLabel: 'GB26875 物联网用传装置',
       category: 'uitd',
@@ -215,7 +215,7 @@ export const SCENARIOS = {
     sprinklerActive: true,
     steps: [
       { delay: 200, label: '差定温感 L01-024 探测超温 (78.6°C)，触发火灾报警主机火警' },
-      { delay: 900, label: '用户信息传输装置 UITD-TH01 解析协议，向本地演练端模拟上报' },
+      { delay: 900, label: '用户信息传输装置 UITD-SA01 解析协议，向本地演练端模拟上报' },
       { delay: 1700, label: '联动切断后厨燃气电磁阀与非消防电源，启动排烟风机及声光警报' },
       { delay: 2500, label: '后厨闭式喷头爆裂喷水，湿式报警阀压力开关动作联动启泵' },
       { delay: 3300, label: '自动喷淋主泵 #1 全速启动 (2920 RPM)，管网高压持续供水灭火' }
@@ -232,7 +232,7 @@ export const SCENARIOS = {
     sprinklerActive: true,
     steps: [
       { delay: 200, label: '2F 观湖商业厅烟感 L02-018 与相邻烟感双点复核确认火警' },
-      { delay: 950, label: '用传装置 UITD-TH01 发送 GB26875 火警帧至模拟接警端' },
+      { delay: 950, label: '用传装置 UITD-SA01 发送 GB26875 火警帧至模拟接警端' },
       { delay: 1800, label: '中庭防火卷帘联动降落，应急广播播报服务区疏散指引' },
       { delay: 2600, label: '消火栓主泵 #1 与喷淋主泵联动增压，管网升压至 0.78 MPa' },
       { delay: 3400, label: '模拟接警回执已收到，进入微型消防站出动演练' }
@@ -249,7 +249,7 @@ export const SCENARIOS = {
     sprinklerActive: true,
     steps: [
       { delay: 200, label: '超充棚顶双波段感温 L03-005 捕捉电池包热失控温升 (94.5°C)' },
-      { delay: 850, label: '用传装置 UITD-TH01 上报新能源汽车火情并推送定位坐标' },
+      { delay: 850, label: '用传装置 UITD-SA01 上报新能源汽车火情并推送定位坐标' },
       { delay: 1650, label: '联动跳闸西区 600kW 液冷超充堆高压供电回路' },
       { delay: 2450, label: '室外消火栓环网主泵启动增压至 0.82 MPa，开启罩棚水幕降温' },
       { delay: 3250, label: '服务区微型消防站拉响声光预警，引导周边车辆紧急撤离' }
@@ -267,9 +267,9 @@ export const SCENARIOS = {
     steps: [
       { delay: 200, label: '室外消火栓压力传感器 W-PR-08 监测到管网失压 (0.12 MPa)' },
       { delay: 900, label: '屋顶高位消防水箱液位触发低液位告警 (2.35 m)' },
-      { delay: 1700, label: '用传装置 UITD-TH01 向本地演练平台上传【水系统故障】报文' },
+      { delay: 1700, label: '用传装置 UITD-SA01 向本地演练平台上传【水系统故障】报文' },
       { delay: 2500, label: '屋顶稳压泵与补水电磁阀自动高频启动，持续向环网补压' },
-      { delay: 3300, label: '自动派发运维检修工单至太湖服务区消防值班室移动端' }
+      { delay: 3300, label: '自动派发运维检修工单至服务区消防值班室移动端' }
     ]
   }
 };
@@ -300,7 +300,7 @@ export class DigitalTwinEngine {
     this.logs = [];
     this.listeners = new Set();
 
-    this.pushLog('SYS', '用传装置 UITD-320282-TH01 握手成功 · 本地演练平台', '40 40 01 00 02 01 1A 23 23');
+    this.pushLog('SYS', '用传装置 UITD-SA01-001 握手成功 · 本地演练平台', '40 40 01 00 02 01 1A 23 23');
     this.pushLog('HB', 'GB26875 心跳周期同步正常 (5G主链 + 光纤备链)', '40 40 02 00 06 00 00 23 23');
     this.pushLog('SYNC', `本地仿真已加载 ${this.sensors.length} 个消防点位`, '40 40 03 00 18 01 8E 23 23');
   }
@@ -370,7 +370,7 @@ export class DigitalTwinEngine {
       const t = setTimeout(() => {
         this.completedSteps.push(idx);
         if (sc.severity === 'alarm' && idx === 1) {
-          this.pushLog('ACK', '本地演练平台回执确认 [接警单号 YX20261230-01]', '40 40 03 01 01 00 5F 23 23');
+          this.pushLog('ACK', '本地演练平台回执确认 [接警单号 SA20261230-01]', '40 40 03 01 01 00 5F 23 23');
         }
         if (sc.severity === 'alarm' && idx >= 3) {
           this.activateFirePumps(sc.id);
