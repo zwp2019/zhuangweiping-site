@@ -1,0 +1,31 @@
+#model-boot {
+  position:fixed; inset:0; z-index:100000; display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 44%,#0a3452 0%,#051529 46%,#020815 85%);
+  color:#eefcff; font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+  transition:opacity .34s; overflow:hidden;
+}
+#model-boot[hidden]{display:none}
+#model-boot::before {
+  content:""; position:absolute; inset:0; opacity:.3;
+  background-image:linear-gradient(#4093c143 1px,transparent 1px),linear-gradient(90deg,#4093c143 1px,transparent 1px);
+  background-size:48px 48px; background-position:center;
+  mask-image:radial-gradient(ellipse,#000 15%,transparent 77%);
+}
+.boot-center {position:relative; width:min(660px,82vw,123vh); text-align:center}
+.boot-drawing {width:118%; margin:0 -9%; color:#6ee8ff;filter:drop-shadow(0 0 6px #00c8ff99);overflow:hidden}
+.boot-beam {animation:boot-sweep 2.3s linear infinite}
+@keyframes boot-sweep {from{transform:translateX(-124px)}to{transform:translateX(801px)}}
+.boot-center h1 {font-size:min(36px,5.55vw,7.3vh);letter-spacing:.1em;margin:3% 0 8%;font-weight:600;text-shadow:0 0 21px #45cfff55}
+.boot-row {display:flex;align-items:baseline;gap:12px;font-size:clamp(13px,1.2vw,17px);color:#c8ebff}
+#boot-size {margin-left:auto;color:#95bad1;font:clamp(11px,1vw,14px) monospace}
+#boot-percent {color:#6bfff9;font:600 clamp(21px,3vw,34px) monospace;text-shadow:0 0 14px #29eaff70}
+#boot-percent::before {content:"总进度";color:#a6cbe3;font:400 clamp(11px,1vw,14px) var(--font-ui);margin-right:8px;text-shadow:none}
+#boot-track {height:8px;margin-top:13px;background:#123956;box-shadow:0 0 14px #15ecff26;position:relative}
+#boot-track::after {content:"";position:absolute; inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(2% - 2px),#04172d calc(2% - 2px) 2%)}
+#boot-track div {height:100%;width:0;background:linear-gradient(90deg,#1687ff,#00e3ff 70%,#79ffe4);transition:width .14s ease-out;box-shadow:0 0 16px #00eaff7a}
+#boot-retry {margin-top:24px;background:#05334a;border:1px solid #42f6ff;color:white;padding:10px 24px;cursor:pointer;border-radius:5px}
+#model-boot.failed .boot-beam {display:none}
+#model-boot.failed #boot-stage {color:#ffc38f}
+#model-boot.done {opacity:0;pointer-events:none}
+@media (max-width:520px){.boot-row{flex-wrap:wrap;gap:6px}#boot-size{order:3;width:100%;text-align:left}#boot-percent{margin-left:auto}}
+@media (prefers-reduced-motion:reduce){.boot-beam{display:none}#model-boot,#boot-track div{transition:none}}

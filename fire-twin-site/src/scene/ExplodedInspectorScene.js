@@ -1,5 +1,5 @@
 import { caseAsset } from '../caseAsset.js';
-// 某高速服务区智慧消防数字孪生 - 精密设备 3D 爆炸拆解视图 (WebGL2 Standard PBR + CAD 爆炸导轨 + 零件高亮交互)
+// 某服务区智慧消防数字孪生 - 精密设备 3D 爆炸拆解视图 (WebGL2 Standard PBR + CAD 爆炸导轨 + 零件高亮交互)
 
 function mat4Identity() {
   const m = new Float32Array(16);

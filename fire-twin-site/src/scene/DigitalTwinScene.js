@@ -1,7 +1,8 @@
+import { paint, progress, readChunkedGzipModel, readModel } from '../modelBoot.js';
 import { caseAsset } from '../caseAsset.js';
 import { PumpFlow } from './PumpFlow.js';
 import site from '../data/site.json';
-// 某高速服务区智慧消防数字孪生 - 全功能 WebGL2 glTF 2.0 贴图 PBR 渲染引擎
+// 某服务区智慧消防数字孪生 - 全功能 WebGL2 glTF 2.0 贴图 PBR 渲染引擎
 // 完整支持混元3D / Tripo3D / Meshy / Blender 导出的带贴图 .glb（BaseColor / Normal / MetallicRoughness / Emissive + 层级矩阵 + 拖放导入）
 import { CAMERA_PRESETS, TOWER_BADGES } from '../data/simulation.js';
 
@@ -168,8 +169,11 @@ async function parseGLBFull(arrayBuffer) {
     } catch {
       decodedImages.push(null);
     }
+    progress(63+14*decodedImages.length/gltf.images.length,'正在解码材质贴图',decodedImages.length+' / '+gltf.images.length);
   }
 
+  progress(78,'正在解析建筑与设备');
+  await paint();
   // Compute flat normals when a GLB omits NORMAL attribute
   const computeFlatNormals = (positions, indices) => {
     const normals = new Float32Array(positions.length);
@@ -723,8 +727,11 @@ void main() {
   if (uFireIntensity > 0.01) {
     vec3 fVec = uFirePos - vWorldPos;
     float fDist = length(fVec);
-    float flick = 0.85 + 0.15 * sin(uTime * 22.0);
-    fireLight = albedo * vec3(2.8, 0.55, 0.14) * max(dot(N, fVec / max(fDist, 0.01)), 0.0) / (1.0 + 0.06 * fDist * fDist) * uFireIntensity * flick;
+    float flick=.96+.12*sin(uTime*11.)+.07*sin(uTime*18.7);
+    float sweep=fract(fDist*.52-uTime*.68);
+    float ring=smoothstep(.8,.96,sweep)*(1.-smoothstep(.96,1.,sweep));
+    fireLight = albedo * vec3(4.7,.89,.12) * max(dot(N, fVec / max(fDist, 0.01)), 0.0) / (1.0 + 0.06 * fDist * fDist) * uFireIntensity * flick;
+    fireLight+=vec3(1.,.09,.014)*uFireIntensity*(.11+.48*ring*abs(N.y))*exp(-fDist*.58);
   }
 
   // Environment fill, glass Fresnel and clear-coat highlights.
@@ -853,11 +860,31 @@ uniform mat4 uVP;
 out vec2 vUv;
 void main() { vUv = aUv; gl_Position = uVP * vec4(aPos, 1.0); }`;
 const SIGN_FS = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 vUv;
-uniform sampler2D uTex;
+uniform vec3 angles;
 out vec4 fragColor;
-void main() { vec4 c = texture(uTex, vUv); if (c.a < 0.05) discard; fragColor = c; }`;
+float stroke(vec2 p,float angle,float start,float end,float width,float aa){
+  vec2 d=vec2(sin(angle),cos(angle));
+  float dist=length(p-d*clamp(dot(p,d),start,end));
+  return 1.-smoothstep(width-aa,width+aa,dist);
+}
+void main(){
+  vec2 p=(vUv-.5)*vec2(2.,-2.);
+  float r=length(p), aa=max(.001,fwidth(r)*.55);
+  if(r>1.)discard;
+  vec3 ink=vec3(.065,.092,.135);
+  vec3 col=mix(vec3(.88,.86,.79),vec3(.55,.59,.62),.28+.22*p.y+.48*smoothstep(.85,1.,r));
+  float a=atan(p.x,p.y);
+  float tick=stroke(p,round(a*9.549297)/9.549297,.87,.925,.006,aa);
+  float hour=stroke(p,round(a*1.909859)/1.909859,.75,.92,.021,aa);
+  col=mix(col,ink,max(hour,tick*.83));
+  col=mix(col,ink,max(stroke(p,angles.x,-.09,.53,.043,aa),stroke(p,angles.y,-.12,.788,.028,aa)));
+  col=mix(col,vec3(.81,.135,.065),stroke(p,angles.z,-.18,.856,.012,aa));
+  if(r<.067)col=vec3(.83,.58,.25);
+  if(r<.032)col=ink;
+  fragColor=vec4(col,1.);
+}`;
 
 const PARTICLE_VS = `#version 300 es
 layout(location=0) in vec3 aPos;
@@ -870,17 +897,40 @@ void main() {
   vColor = aColor;
   vec4 clip = uVP * vec4(aPos, 1.0);
   gl_Position = clip;
-  gl_PointSize = clamp((aSize * 340.0 * uDpr) / max(clip.w, 1.0), 2.0, 96.0);
+  gl_PointSize=clamp(aSize*uDpr/max(clip.w,.5),2.,512.);
 }`;
 const PARTICLE_FS = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec4 vColor;
+uniform float clockTime;
 out vec4 fragColor;
-void main() {
-  vec2 c = gl_PointCoord * 2.0 - 1.0;
-  float r2 = dot(c, c);
-  if (r2 > 1.0) discard;
-  fragColor = vec4(vColor.rgb, vColor.a * pow(1.0 - r2, 1.7));
+float hash(vec2 p){return fract(sin(dot(p,vec2(91.17,47.73)))*27315.6);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+void main(){
+  vec2 c=gl_PointCoord*2.-1.;
+  float r2=dot(c,c);
+  if(r2>=1.)discard;
+  // Negative red selects a procedural smoke or flame sprite.
+  if(vColor.r<0.){
+    vec2 q=c*3.+vec2(vColor.g,clockTime*2.6);
+    float n=noise(q)*.62+noise(q*2.3)*.27+noise(q*5.)*.11;
+    if(vColor.r< -1.5){
+      float a=smoothstep(.04,.61,1.-r2+.52*(n-.5))*(1.-r2);
+      fragColor=vec4(mix(vec3(.045,.052,.074),vec3(.35,.28,.24),n*vColor.b),a*vColor.a);
+    }else{
+      float h=1.-gl_PointCoord.y;
+      float width=.47*(1.-h)+.11;
+      float x=c.x+.18*h*sin(q.y*.91+vColor.g)+.52*(n-.5);
+      float heat=clamp(1.-abs(x)/width-h*.68+(n-.38)*.91,0.,1.);
+      vec3 f=mix(vec3(.86,.074,.004),vec3(1.,.57,.015),smoothstep(.13,.67,heat));
+      f=mix(f,vec3(1.,.98,.65),smoothstep(.66,.97,heat));
+      fragColor=vec4(f,vColor.a*smoothstep(.02,.37,heat)*(1.-smoothstep(.62,1.,r2)));
+    }
+  }else fragColor=vec4(vColor.rgb,vColor.a*pow(1.-r2,1.6));
 }`;
 
 const uniformMaps=new WeakMap();
@@ -926,7 +976,7 @@ function getMatKind(matName) {
   if (matName === 'tile_charcoal') return 2;
   if (matName === 'stucco_white') return 3;
   if (matName === 'plaza_stone' || matName === 'curb_stone') return 4;
-  if (matName === 'taihu_water' || matName === 'water_blue') return 5;
+  if (matName === 'local_water' || matName === 'water_blue') return 5;
   if (matName === 'lawn_green') return 13;
   if (matName.startsWith('foliage_')) return 6;
   if (matName === 'window_warm') return 7;
@@ -988,7 +1038,7 @@ export class DigitalTwinScene {
     this.lastTime = performance.now();
     this.meshes = [];
     this.glTextures = [];
-    this.signBoards = [];
+
     this.projectedSensors = [];
     this.modelRootMat = mat4Identity();
 
@@ -999,15 +1049,24 @@ export class DigitalTwinScene {
     this.resize();
     this.bindEvents();
     this.initIndoorWalk();
-    this.loadChunkedGzipGLB(
-      ['./models/taihu_fire_twin.glb.gz.part0', './models/taihu_fire_twin.glb.gz.part1'],
-      caseAsset('./models/taihu_fire_twin.glb?case=1'),
-      false
-    ).then(result => {
-      const chip = document.getElementById('render-mode-chip');
-      if (chip) chip.textContent = result ? '影像推建 · 非测绘' : '模型未加载';
-    });
+  }
+
+  async start() {
+    progress(4,'正在准备模型文件');
+    await paint();
+    let buffer;
+    try {
+      buffer = await readChunkedGzipModel([
+        caseAsset('./models/service_fire_twin.glb.gz.part0?case=2'),
+        caseAsset('./models/service_fire_twin.glb.gz.part1?case=2')
+      ]);
+    } catch {
+      const url=caseAsset('./models/service_fire_twin.glb?case=2');
+      buffer=await readModel(await fetch(url));
+    }
+    await this.loadGLBArrayBuffer(buffer,false);
     this.loop();
+    document.getElementById('render-mode-chip').textContent='影像推建 · 非测绘';
   }
 
   syncSphericalFromPos() {
@@ -1050,12 +1109,12 @@ export class DigitalTwinScene {
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
     const modes=fmt=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,fmt,gl.SAMPLES));
     this.sampleCount=modes(gl.RGBA8).filter(x=>x<=4&&modes(gl.DEPTH_COMPONENT24).includes(x)).sort((a,b)=>b-a)[0]||1;
-    this.quality=localStorage.getItem('taihu-quality')||'auto';
+    this.quality=localStorage.getItem('service-quality')||'auto';
     const mode=document.getElementById('quality');
     mode.value=this.quality;
     mode.onchange=()=>{
       this.quality=mode.value;
-      localStorage.setItem('taihu-quality',mode.value);
+      localStorage.setItem('service-quality',mode.value);
       this.resize();
     };
 
@@ -1102,12 +1161,12 @@ export class DigitalTwinScene {
       this.skyTexture = this.uploadGLTexture(panorama);
       this.lastReflection = null;
     };
-    panorama.src = caseAsset('./models/taihu_dusk.jpg');
+    panorama.src = caseAsset('./models/service_dusk.jpg');
     this.mirrorFbo = gl.createFramebuffer();
     this.mirrorTexture = gl.createTexture();
     this.mirrorDepth = gl.createRenderbuffer();
 
-    this.maxParticles = 650;
+    this.maxParticles = 900;
     this.particleData = new Float32Array(this.maxParticles * 8);
     this.particleVao = gl.createVertexArray();
     gl.bindVertexArray(this.particleVao);
@@ -1242,10 +1301,15 @@ export class DigitalTwinScene {
   }
 
   async loadGLBArrayBuffer(arrayBuffer, normalizeAndCenter = true, label = 'custom.glb') {
+    progress(60,'正在解析模型文件');
+    await paint();
     const parsed = await parseGLBFull(arrayBuffer);
+    if(!parsed.meshes.length) throw Error('模型中没有可显示的网格');
+    progress(85,'正在构建三维场景');
+    await paint();
 
     // Upload embedded PBR textures
-    this.glTextures = parsed.textures.map((tDef) => {
+    const textures = parsed.textures.map((tDef) => {
       const bmp = tDef.source !== undefined ? parsed.images[tDef.source] : null;
       if (!bmp) return null;
       const samp = tDef.sampler !== undefined ? parsed.samplers[tDef.sampler] : {};
@@ -1283,7 +1347,21 @@ export class DigitalTwinScene {
       document.getElementById('compare').hidden=true;
       document.getElementById('btn-open-gallery').disabled=true;
     }
-    if(!normalizeAndCenter)this.bakeContactMap(parsed.meshes);
+    if(!normalizeAndCenter){
+      // Share the existing car meshes with three occupied east charging bays.
+      for(const mesh of parsed.meshes){
+        const fleet=/^Fleet([024])_/.exec(mesh.name);
+        if(!fleet || !mesh.instances)continue;
+        const car=mat4Identity();
+        car[12]=39+(Number(fleet[1])-2.5)*2.76;
+        car[13]=.046;car[14]=80.53;
+        mesh.instances.push(car);
+      }
+      this.bakeContactMap(parsed.meshes);
+    }
+    progress(93,'正在上传网格',parsed.meshes.length+' 个网格');
+    await paint();
+    this.glTextures = textures;
     this.meshes = parsed.meshes.map((m) => this.uploadMeshToGPU(m));
     this.movingParts=this.meshes.filter(m=>m.driver);
     for (const mesh of this.meshes) {
@@ -1297,136 +1375,29 @@ export class DigitalTwinScene {
       this.flyTo([-24, 16, 28], [0, 4.5, 0], 0.9);
     }
 
+    progress(98,'正在渲染首帧');
     const texCount = this.glTextures.filter(Boolean).length;
     return { meshCount: this.meshes.length, texCount, label };
   }
 
-  async loadGLBFromUrl(url, normalizeAndCenter = false) {
-    try {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      return await this.loadGLBArrayBuffer(await resp.arrayBuffer(), normalizeAndCenter, url);
-    } catch (err) {
-      console.error('Failed to load GLB model:', err);
-      return null;
-    }
-  }
-
-  async loadChunkedGzipGLB(partUrls, fallbackUrl, normalizeAndCenter = false) {
-    const chip = document.getElementById('render-mode-chip');
-    const setStatus = (text) => { if (chip) chip.textContent = text; };
-    try {
-      if (typeof DecompressionStream !== 'function') {
-        throw new Error('DecompressionStream unavailable');
-      }
-      const loaded = new Array(partUrls.length).fill(0);
-      const totals = new Array(partUrls.length).fill(0);
-      const updateProgress = () => {
-        const sumLoaded = loaded.reduce((a, b) => a + b, 0);
-        const sumTotal = totals.reduce((a, b) => a + b, 0);
-        if (sumTotal > 0) {
-          const pct = Math.min(99, Math.round((sumLoaded / sumTotal) * 100));
-          setStatus(`正在加载三维模型 ${pct}%…`);
-        } else {
-          setStatus(`正在加载三维模型 ${(sumLoaded / 1048576).toFixed(1)} MB…`);
-        }
-      };
-
-      const partBuffers = await Promise.all(
-        partUrls.map(async (url, idx) => {
-          const resp = await fetch(caseAsset(url));
-          if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
-          const cl = Number(resp.headers.get('content-length') || 0);
-          if (cl > 0) totals[idx] = cl;
-          if (!resp.body || !resp.body.getReader) {
-            const ab = await resp.arrayBuffer();
-            loaded[idx] = ab.byteLength;
-            totals[idx] = totals[idx] || ab.byteLength;
-            updateProgress();
-            return new Uint8Array(ab);
-          }
-          const reader = resp.body.getReader();
-          const chunks = [];
-          let bytes = 0;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            bytes += value.byteLength;
-            loaded[idx] = bytes;
-            updateProgress();
-          }
-          const merged = new Uint8Array(bytes);
-          let off = 0;
-          for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
-          return merged;
-        })
-      );
-
-      setStatus('正在解压三维模型…');
-      const gzBlob = new Blob(partBuffers);
-      const ds = new DecompressionStream('gzip');
-      const decompressedResp = new Response(gzBlob.stream().pipeThrough(ds));
-      const arrayBuffer = await decompressedResp.arrayBuffer();
-      setStatus('正在构建三维场景…');
-      return await this.loadGLBArrayBuffer(arrayBuffer, normalizeAndCenter, 'taihu_fire_twin.glb');
-    } catch (err) {
-      console.warn('Chunked gzip GLB load failed, falling back to direct GLB:', err);
-      return await this.loadGLBFromUrl(fallbackUrl, normalizeAndCenter);
-    }
-  }
-
-  createSignTexture(text, subtext, bg, fg, borderCol, w = 512, h = 160, vertical = false) {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    if (borderCol) { ctx.strokeStyle = borderCol; ctx.lineWidth = 6; ctx.strokeRect(6, 6, w - 12, h - 12); }
-    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (vertical) {
-      ctx.font = `bold ${Math.round(w * 0.56)}px "PingFang SC", "Noto Sans SC", serif`;
-      const chars = [...text]; const step = (h - 40) / chars.length;
-      chars.forEach((ch, i) => ctx.fillText(ch, w * 0.5, 24 + step * (i + 0.5)));
-    } else if (subtext) {
-      ctx.font = `bold ${Math.round(h * 0.36)}px "PingFang SC", "Noto Sans SC", sans-serif`;
-      ctx.fillText(text, w * 0.5, h * 0.38);
-      ctx.font = `500 ${Math.round(h * 0.21)}px "PingFang SC", "Noto Sans SC", sans-serif`;
-      ctx.globalAlpha = 0.88; ctx.fillText(subtext, w * 0.5, h * 0.74);
-    } else {
-      ctx.font = `bold ${Math.round(h * 0.52)}px "PingFang SC", "Noto Sans SC", serif`;
-      ctx.fillText(text, w * 0.5, h * 0.52);
-    }
-    const gl = this.gl;
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    return tex;
-  }
-
-  addSignQuad(cx, cy, cz, w, h, tex, facing = '+z') {
-    const gl = this.gl;
-    const hw = w * 0.5, hh = h * 0.5;
-    const verts = facing === '+z'
-      ? new Float32Array([cx-hw,cy+hh,cz,0,0, cx+hw,cy+hh,cz,1,0, cx+hw,cy-hh,cz,1,1, cx-hw,cy+hh,cz,0,0, cx+hw,cy-hh,cz,1,1, cx-hw,cy-hh,cz,0,1])
-      : new Float32Array([cx,cy+hh,cz-hw,0,0, cx,cy+hh,cz+hw,1,0, cx,cy-hh,cz+hw,1,1, cx,cy+hh,cz-hw,0,0, cx,cy-hh,cz+hw,1,1, cx,cy-hh,cz-hw,0,1]);
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    gl.bindVertexArray(null);
-    this.signBoards.push({ vao, tex });
-  }
-
   initRealSignageBoards() {
-    // Signs are geometry in the exported GLB.
-    this.signBoards = [];
+    // Place the two dials just in front of the baked hands in the food street GLB.
+    const gl=this.gl;
+    const vertices=[];
+    for(const [x,y,z,yaw,depth,r] of [[-70,17.68,69,1.17,2.94,1.46],[-78,10.32,31,1.36,10.91,.98]]){
+      const c=Math.cos(yaw),s=Math.sin(yaw);
+      for(const [u,v] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
+        const dx=(2*u-1)*r*.91;
+        vertices.push(x+s*(depth+.25)+c*dx,y+(1-2*v)*r*.91,z+c*(depth+.25)-s*dx,u,v);
+      }
+    }
+    this.clockVao=gl.createVertexArray();
+    gl.bindVertexArray(this.clockVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+    gl.bindVertexArray(null);
   }
 
   createUnitBoxMesh() {
@@ -1483,7 +1454,9 @@ export class DigitalTwinScene {
     this.lotCars=[east,east,east,east,west,west].map((route,i)=>({
       route,distance:route.length*(i<4 ? .07+i*.25 : .12+(i-4)*.5),matrix:mat4Identity()
     }));
-    this.fireParticles = Array.from({ length: 75 }, () => ({ x: (Math.random()-0.5)*1.5, y: Math.random()*2.8, z: (Math.random()-0.5)*1.5, vy: 1.9+Math.random()*2.2, size: 0.78+Math.random()*0.75 }));
+    this.fireParticles=Array.from({length:118},(_,i)=>({
+      seed:i*2.39996, speed:.55+.19*Math.sin(i*31), phase:(i*.618034)%1
+    }));
     this.sprayParticles = Array.from({ length: 180 }, () => ({ x: (Math.random()-0.5)*2.6, y: Math.random()*4.4, z: (Math.random()-0.5)*2.6, vy: 4.2+Math.random()*2.0 }));
   }
 
@@ -1650,7 +1623,8 @@ export class DigitalTwinScene {
     this.cutaway=key==='cut';
     this.lastReflection=null;
     this.shadowDirty=true;
-    this.flyTo(p.pos,p.target,1);
+    const aim=key==='evEast' && this.engine.activeScenario?.id==='ev-east' ? [37.62,2.1,78.78] : p.target;
+    this.flyTo(p.pos,aim,1);
     Object.assign(this.camTransition,{startLens:this.lens,endLens:p.lens});
     document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===key));
     const select=document.querySelector('#view-select');
@@ -1786,9 +1760,9 @@ export class DigitalTwinScene {
     } else if (mesh.name === 'ft_lightR') {
       const p = 0.55 + 0.95 * (0.5 - 0.5 * Math.sin(this.elapsed * 11.0));
       emissive = [2.4 * p, 0.14 * p, 0.18 * p];
-    } else if (mesh.name === 'ev_thermal_ring') {
+    } else if (mesh.name.endsWith('ev_thermal_ring')) {
       const pulse = 0.75 + 0.45 * Math.sin(this.elapsed * 6.0);
-      const isEvAlarm = this.engine.activeScenario && this.engine.activeScenario.id === 'ev-thermal';
+      const isEvAlarm = this.engine.activeScenario?.id === (mesh.name.startsWith('EastEV_')?'ev-east':'ev-thermal');
       emissive = isEvAlarm ? [2.8 * pulse, 0.35 * pulse, 0.12 * pulse] : [1.2 * pulse, 0.52 * pulse, 0.12 * pulse];
     }
     if (mesh.name.startsWith('towers__red_led') && isAlarm) {
@@ -1840,36 +1814,52 @@ export class DigitalTwinScene {
     };
     if (sc && sc.firePos && !this.isCustomModel) {
       const [fx, fy, fz] = this.isCustomModel ? [0, 2.5, 0] : sc.firePos;
-      if (sc.id === 'ev-thermal' && !this.isCustomModel) {
+      const ev=sc.id.startsWith('ev-');
+      const spray=sc.sprinklerActive && this.engine.completedSteps.length>=4;
+      const t=this.elapsed, size=ev?1.28:1, height=size*(spray ? .83 : 1);
+      // Draw the plume back to front. Rising smoke expands and drifts along the ceiling.
+      for(let i=0;i<60;i++){
+        const h=(i+1)/60, a=3.1*h-t*.74;
+        const y=Math.min(2.46,h*3.4);
+        const x=fx+(.21+.64*h)*Math.sin(a)+Math.max(0,h-.69)*3.;
+        pushP(x,fy+.32+y,fz+.37*Math.cos(a*2.),-2.,h*2.+t*.06,1.-h*.8,
+          .23*Math.sin(h*Math.PI),size*(.87+h*1.95));
+      }
+      pushP(fx,fy+.53,fz,1.,.24,.016,.6,3.3*size);
+      for(let i=0;i<13;i++){
+        const a=i*2.4, r=Math.sqrt(i/13)*.65*size;
+        const h=height*(1.92-.67*r+.31*Math.sin(6*t+a));
+        pushP(fx+r*Math.cos(a),fy+.43*h,fz+r*Math.sin(a),-1.,a,0.,.96,h);
+      }
+      for(const f of this.fireParticles){
+        const h=(f.phase+t*f.speed)%1, r=(.16+f.phase*.57+h*.36)*size;
+        pushP(fx+r*Math.sin(f.seed+h)+.18*h,fy+h*2.7,fz+r*Math.cos(f.seed+h),1.,.36+.53*(1.-h),.048,1.-h*h,.026+.046*(1.-h));
+      }
+      if(ev){
         // Glowing Crimson Concentric Thermal Radar Rings under Solar EV Canopy Ceiling!
         for (let ring = 0; ring < 3; ring++) {
           const rad = (ring === 0 ? 0.78 : ring === 1 ? 1.42 : 2.08) + 0.14 * Math.sin(this.elapsed * 5.0 - ring * 1.4);
           for (let k = 0; k < 32; k++) {
             const ang = (k / 32) * Math.PI * 2 + this.elapsed * (ring % 2 === 0 ? 0.65 : -0.45);
-            pushP(fx + Math.cos(ang) * rad, 4.05 - ring * 0.12, fz + Math.sin(ang) * rad, 1.0, 0.24, 0.08, 0.96, 0.54);
+            pushP(fx + Math.cos(ang) * rad, 0.095 + ring * .018, fz + Math.sin(ang) * rad, 1.0, 0.24, 0.08, 0.91, 0.129);
           }
         }
         // 4-Nozzle Conical Mist Sprinkler Curtain along Solar EV Canopy!
-        const nozzles=[-4.2,-1.4,1.4,4.2].map(dx=>[fx+dx,4.22,fz]);
-        this.sprayParticles.forEach((wp, i) => {
+        const [cx,,cz]=site.devices[sc.targetSensorId].position;
+        const nozzles=[-4.2,-1.4,1.4,4.2].map(dx=>[cx+dx,4.22,cz+1.91]);
+        if(spray)this.sprayParticles.forEach((wp, i) => {
           wp.y -= wp.vy * dt * 0.82;
           if (wp.y < 0.1) { wp.y = 3.55; wp.x = (Math.random() - 0.5) * 1.8; wp.z = (Math.random() - 0.5) * 1.8; }
           const nz = nozzles[i % nozzles.length];
           const spread = (3.55 - wp.y) / 3.55;
-          pushP(nz[0] + wp.x * spread * 1.15, 0.65 + wp.y, nz[2] + wp.z * spread * 1.15, 0.72, 0.94, 1.0, 0.82 * (0.45 + 0.55 * (1 - spread)), .12+spread*.11);
+          pushP(nz[0] + wp.x * spread * 1.15, 0.65 + wp.y, nz[2] + wp.z * spread * 1.15, 0.72, 0.94, 1.0, 0.82 * (0.45 + 0.55 * (1 - spread)), .065+spread*.067);
         });
       } else {
-        this.fireParticles.forEach((fp) => {
-          fp.y += fp.vy * dt;
-          if (fp.y > 2.8) { fp.y = 0.05; fp.x = (Math.random()-0.5)*1.5; fp.z = (Math.random()-0.5)*1.5; }
-          const life = 1 - fp.y / 2.8;
-          pushP(fx + fp.x, fy + fp.y, fz + fp.z, 1., .19+life*.48, .042, .71*life, fp.size*(.24+.78*life));
-        });
-        if (sc.sprinklerActive && this.engine.completedSteps.length >= 4) {
+        if (spray) {
           this.sprayParticles.forEach((wp) => {
             wp.y -= wp.vy * dt;
             if (wp.y < 0) { wp.y = 2.9; wp.x = (Math.random()-0.5)*2.5; wp.z = (Math.random()-0.5)*2.5; }
-            pushP(fx + wp.x, fy + wp.y, fz + wp.z, 0.45, 0.86, 1., .59, .112);
+            pushP(fx + wp.x, fy + wp.y, fz + wp.z, 0.45, 0.86, 1., .65, .072);
           });
         }
       }
@@ -1986,7 +1976,7 @@ export class DigitalTwinScene {
     const sc = this.engine.activeScenario;
     const isAlarm = !!(sc && sc.severity === 'alarm');
     const firePos = sc && sc.firePos ? (this.isCustomModel ? [0, 2.5, 0] : sc.firePos) : [0, -100, 0];
-    const fireInt = sc && sc.firePos && !this.isCustomModel ? .58 : 0.;
+    const fireInt = sc?.firePos && !this.isCustomModel ? (this.engine.completedSteps.length>=4 ? 1.07 : 1.54) : 0.;
 
     const view = mat4LookAt(this.camPos, this.target);
     const aspect = this.width / Math.max(1, this.height);
@@ -2144,10 +2134,14 @@ export class DigitalTwinScene {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(this.signProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(this.signProg, 'uVP'), false, vp);
-      gl.activeTexture(gl.TEXTURE0); gl.uniform1i(gl.getUniformLocation(this.signProg, 'uTex'), 0);
-      for (const sb of this.signBoards) {
-        gl.bindTexture(gl.TEXTURE_2D, sb.tex); gl.bindVertexArray(sb.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
-      }
+      const time=new Date();
+      const seconds=time.getSeconds()+time.getMilliseconds()/1000;
+      const minutes=time.getMinutes()+seconds/60;
+      const hours=time.getHours()%12+minutes/60;
+      const turn=2*Math.PI;
+      gl.uniform3f(uniform(gl,this.signProg,'angles'),hours*turn/12,minutes*turn/60,seconds*turn/60);
+      gl.bindVertexArray(this.clockVao);
+      gl.drawArrays(gl.TRIANGLES,0,12);
     }
 
     // PASS 4: Transparent Meshes
@@ -2168,7 +2162,8 @@ export class DigitalTwinScene {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(this.particleProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(this.particleProg, 'uVP'), false, vp);
-      gl.uniform1f(gl.getUniformLocation(this.particleProg, 'uDpr'), rw/this.width);
+      gl.uniform1f(gl.getUniformLocation(this.particleProg, 'uDpr'), rh*proj[5]*.5);
+      gl.uniform1f(gl.getUniformLocation(this.particleProg,'clockTime'),this.elapsed);
       gl.bindVertexArray(this.particleVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.particleBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.particleData.subarray(0, pCount * 8));

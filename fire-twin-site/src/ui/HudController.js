@@ -288,7 +288,7 @@ export class HudController {
       const key=e.target.closest('[data-compare]')?.dataset.compare;
       if(!key)return;
       const img=document.getElementById('compare-image');
-      img.src=caseAsset('./promo/'+key+'.jpg?case=1');
+      img.src=caseAsset('./promo/'+key+'.jpg?case=2');
       img.alt=CAMERA_PRESETS[key].name+' · 静态渲染';
       if(this.promoActive)this.stopPromoTour();
       if(this.engine.activeScenario)this.engine.resetSystem();
@@ -326,8 +326,8 @@ export class HudController {
 
   renderPromoGallery() {
     if (!this.elGalleryGrid) return;
-    const items=['overview','building','hall','upper','lake','food','site','approach','fleet','west','uitd','kitchen','water','ev'].map(key=>({
-      key,src:caseAsset('./promo/'+key+'.jpg?case=1'),title:CAMERA_PRESETS[key].name,sub:'同机位 Cycles 渲染'
+    const items=['overview','building','hall','upper','lake','food','site','approach','fleet','west','uitd','kitchen','water','ev','evEast'].map(key=>({
+      key,src:caseAsset('./promo/'+key+'.jpg?case=2'),title:CAMERA_PRESETS[key].name,sub:'同机位 Cycles 渲染'
     }));
     this.elGalleryGrid.innerHTML = items
       .map(
@@ -359,7 +359,7 @@ export class HudController {
     this.elPromoBar.classList.add('visible');
 
     const appEl = document.getElementById('app');
-    const tour=['site','overview','building','food','hall','upper','lake','west','ev','uitd','water'];
+    const tour=['site','overview','building','food','hall','upper','lake','evEast','west','ev','uitd','water'];
     const scenes=tour.map((key,i)=>({
       t:i*4600,pct:(i+1)*100/tour.length,ch:(i+1)+' / '+tour.length+' · 场景巡航',
       title:CAMERA_PRESETS[key].name,
@@ -460,7 +460,9 @@ export class HudController {
     this.elLinkageDrawer.classList.add('visible');
 
     this.sceneApp.setCameraPreset(sc.view);
-    this.openInspector(sc.targetSensorId);
+    // Keep the ignition point unobstructed. Equipment details remain accessible via the list.
+    if(sc.firePos)this.elInspector.classList.remove('visible');
+    else this.openInspector(sc.targetSensorId);
     this.renderLinkageSteps();
     this.renderAll();
   }

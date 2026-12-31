@@ -4,10 +4,59 @@
   <meta charset="UTF-8" />
   <link rel="icon" href="data:," />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>某高速服务区 · 智慧消防数字孪生管控平台</title>
+  <title>某服务区 · 智慧消防数字孪生管控平台</title>
+  <link rel="stylesheet" href="/src/boot.css" />
 </head>
 <body>
-  <div id="app">
+  <section id="model-boot" aria-label="三维场景加载">
+    <div class="boot-center">
+      <svg class="boot-drawing" viewBox="0 0 800 224" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+        <defs>
+          <g id="bay">
+            <path d="M0 0V-68a14 14 0 0 1 28 0V0M3 0v-68a11 11 0 0 1 22 0V0M0-30h28m-28-4h28M0-63h28M14-82V0"/>
+            <path opacity=".44" d="M7-60v23m14-23v23M7-27v25m14-25v25M0-68l14 5 13-6"/>
+          </g>
+          <g id="gable">
+            <path d="M0 0v-66l40-32 40 32V0M-5-63l45-41 45 41H-5Zm5 6h80M0-32h80M0-27h80M6-57v57m17 0v-57m17 0v57m17 0v-57m17 0v57"/>
+            <circle cx="40" cy="-78" r="9"/><path d="M35-81l5 3 3-6"/>
+          </g>
+          <g id="estate">
+            <path d="M22 178H778M75 183H722M96 188H684M58 178v-65l27-45h195l32 45v65M58 113h254M65 142h240M69 148h236"/>
+            <use href="#gable" x="75" y="178"/><use href="#gable" x="217" y="178"/>
+            <path fill="#07203b" d="M160 178V59h52v119M154 59l32-38 32 38zM186 21V7M166 59l20-38 20 38M155 64h62m-62 49h62m-62 5h62M166 122v56m9 0v-56m11 0v56m11 0v-56m9 0v56"/>
+            <circle cx="186" cy="88" r="18"/><circle cx="186" cy="88" r="15"/><path stroke-width="2" d="M177 83l9 5 6-11"/>
+            <path d="M326 178v-84Q522 6 736 94v84M326 94Q510 49 736 94M326 99Q510 54 736 99M321 94Q522-4 741 94M329 147Q520 136 735 147"/>
+            <path opacity=".56" d="M365 86l19-14m32 6 20-19m30 15 13-21m37 20V51m53 23-9-21m61 25-18-20m69 25-22-15"/>
+            <use href="#bay" transform="translate(335 178) scale(1 0.970)"/>
+            <use href="#bay" transform="translate(368 178) scale(1 1.033)"/>
+            <use href="#bay" transform="translate(401 178) scale(1 1.083)"/>
+            <use href="#bay" transform="translate(434 178) scale(1 1.121)"/>
+            <use href="#bay" transform="translate(467 178) scale(1 1.146)"/>
+            <use href="#bay" transform="translate(500 178) scale(1 1.158)"/>
+            <use href="#bay" transform="translate(533 178) scale(1 1.158)"/>
+            <use href="#bay" transform="translate(566 178) scale(1 1.146)"/>
+            <use href="#bay" transform="translate(599 178) scale(1 1.121)"/>
+            <use href="#bay" transform="translate(632 178) scale(1 1.083)"/>
+            <use href="#bay" transform="translate(665 178) scale(1 1.033)"/>
+            <use href="#bay" transform="translate(698 178) scale(1 0.970)"/>
+          </g>
+          <linearGradient id="beam"><stop stop-color="#18dfff" stop-opacity="0"/><stop offset="1" stop-color="#83ffff" stop-opacity=".34"/></linearGradient>
+        </defs>
+        <g opacity=".35" stroke-dasharray="5 6"><path d="M14 50h772M14 115h772M186 0v212M326 27v185M736 27v185"/></g>
+        <use href="#estate" transform="translate(0 264) scale(1 -.48)" opacity=".16"/>
+        <use href="#estate" stroke-width="1.45"/>
+        <g class="boot-beam"><rect width="122" height="197" fill="url(#beam)" stroke="none"/><path d="M122 6V197" stroke="#e2ffff" stroke-width="2"/></g>
+      </svg>
+      <h1>某服务区智慧消防数字孪生</h1>
+      <div class="boot-row">
+        <span id="boot-stage" role="status">正在初始化三维引擎</span>
+        <span id="boot-size"></span><strong id="boot-percent">0%</strong>
+      </div>
+      <div id="boot-track" role="progressbar" aria-label="场景加载进度" aria-valuenow="0"><div></div></div>
+      <button type="button" id="boot-retry" hidden>重新加载</button>
+    </div>
+  </section>
+  <div id="app" inert>
     <!-- 3D WebGL Canvas Container -->
     <div id="canvas-container"></div>
     <section id="compare" hidden aria-label="同机位对比">
@@ -52,15 +101,15 @@
         </div>
         <div class="header-meta">
           <span class="meta-chip" id="render-mode-chip">正在加载三维模型…</span>
-          <span class="meta-chip">某高速服务区</span>
+          <span class="meta-chip">高速公路服务区</span>
         </div>
       </div>
 
       <div class="header-center">
         <div class="title-wings left-wing"></div>
         <div class="title-core">
-          <h1>某高速服务区智慧消防数字孪生</h1>
-          <div class="subtitle">HIGHWAY SERVICE AREA   /   FIRE SAFETY SIMULATION</div>
+          <h1>某服务区智慧消防数字孪生</h1>
+          <div class="subtitle">SERVICE AREA   /   FIRE SAFETY SIMULATION</div>
         </div>
         <div class="title-wings right-wing"></div>
       </div>
@@ -262,10 +311,10 @@
     <section class="promo-caption-bar" id="promo-caption-bar">
       <div class="promo-caption-top">
         <span class="promo-chapter" id="promo-chapter">01 / 06 · 宣传巡航模式</span>
-        <span class="promo-title" id="promo-title">某高速服务区 · 智慧消防数字孪生全景</span>
+        <span class="promo-title" id="promo-title">某服务区 · 智慧消防数字孪生全景</span>
         <button class="promo-stop-btn" id="btn-stop-promo">退出巡航</button>
       </div>
-      <div class="promo-desc" id="promo-desc">高速服务区东西双区 · 消防联动仿真</div>
+      <div class="promo-desc" id="promo-desc">高速公路服务区 · 东区与西区 · 消防联动仿真</div>
       <div class="promo-progress-track"><div class="promo-progress-fill" id="promo-progress-fill"></div></div>
     </section>
 
@@ -275,7 +324,7 @@
         <div class="gallery-head">
           <div>
             <div class="gallery-kicker">BLENDER  /  CYCLES     同一模型与相机 · 内装和消防布设为仿真</div>
-            <h2>某高速服务区智慧消防数字孪生 · 场景渲染图</h2>
+            <h2>某服务区智慧消防数字孪生 · 场景渲染图</h2>
           </div>
           <button class="ins-close" id="btn-close-gallery">×</button>
         </div>
@@ -379,7 +428,8 @@
         <span class="dock-label">联动演练</span>
         <button class="dock-btn sim-danger" data-sim="kitchen-heat">厨房火警</button>
         <button class="dock-btn sim-danger" data-sim="hall-smoke">大厅烟警</button>
-        <button class="dock-btn sim-warn" data-sim="ev-thermal">充电预警</button>
+        <button class="dock-btn sim-warn" data-sim="ev-east">东区充电</button>
+        <button class="dock-btn sim-warn" data-sim="ev-thermal">西区充电</button>
         <button class="dock-btn sim-info" data-sim="water-drop">管网失压</button>
         <button class="dock-btn promo-play" id="btn-start-promo">▶ 巡航</button>
         <button class="dock-btn" id="btn-open-gallery">渲染图</button>

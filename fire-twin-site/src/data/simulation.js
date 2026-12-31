@@ -1,6 +1,9 @@
 import site from './site.json' with { type: 'json' };
 
-export const CAMERA_PRESETS = site.views;
+export const CAMERA_PRESETS = {
+  ...site.views,
+  clock: { name:'餐饮街时钟', pos:[-59.8,10.8,36.6], target:[-67.09,10.32,33.34], lens:42 }
+};
 // Preferred screen-space leader directions for the north-up site plan.
 // The end of each line is projected from the device's 3D coordinate.
 export const TOWER_BADGES = [
@@ -9,12 +12,13 @@ export const TOWER_BADGES = [
   ['smk-2f-hall','回廊烟感', 115, 14],
   ['underground-pool','消防水池', 130,-44],
   ['smk-fuel-station','加油站', -78,-44],
-  ['heat-ev-canopy','充电岛', 82, 41],
+  ['heat-ev-canopy','西充电岛', 82, 41],
   ['west-entry','西区门厅', -80,-36],
   ['hydrant-pressure-node','消火栓',-83, 42],
   ['roof-tank','高位水箱', 142,-85],
   ['sprinkler-end-node','喷淋末端', -117, 17],
-  ['smk-1f-dining','餐饮烟感', -97,-47]
+  ['smk-1f-dining','餐饮烟感', -97,-47],
+  ['heat-ev-east','东充电岛',91,58]
 ].map(([sensorId,label,dx,dy],i)=>({
   sensorId,label,dx,dy,num:String(i+1).padStart(2,'0'),pos:site.devices[sensorId].position
 }));
@@ -92,6 +96,22 @@ export function createInitialSensors() {
       typeLabel: '双波段感温/热成像探头',
       category: 'heat',
       zone: '西区充电岛',
+      status: 'normal',
+      baseValue: 26.8,
+      value: 26.8,
+      unit: '°C',
+      threshold: '58.0 °C',
+      protocol: 'RS485 / 用传联动',
+      battery: 'DC24V 防爆回路',
+      lastCheck: '模拟点位 · 待现场复核'
+    },
+    {
+      id: 'heat-ev-east',
+      code: 'L03-006',
+      name: '超充站棚顶感温 #02',
+      typeLabel: '双波段感温/热成像探头',
+      category: 'heat',
+      zone: '东区充电岛',
       status: 'normal',
       baseValue: 26.8,
       value: 26.8,
@@ -211,7 +231,7 @@ export const SCENARIOS = {
     subtitle: '点位 L01-024 温度骤升至 78.6°C · 自动喷淋系统联动启动',
     targetSensorId: 'heat-1f-kitchen',
     view: 'kitchen',
-    firePos: site.devices['heat-1f-kitchen'].position.map((v,i)=>i===1 ? 1.29 : v),
+    firePos: [-80.88,1.97,31.26],
     sprinklerActive: true,
     steps: [
       { delay: 200, label: '差定温感 L01-024 探测超温 (78.6°C)，触发火灾报警主机火警' },
@@ -245,12 +265,29 @@ export const SCENARIOS = {
     subtitle: '点位 L03-005 探测异常高温 94.5°C · 直流充电机紧急断电',
     targetSensorId: 'heat-ev-canopy',
     view: 'ev',
-    firePos: site.devices['heat-ev-canopy'].position.map((v,i)=>i===1 ? 1.3 : v),
+    firePos: [-90.6,1.13,313.65],
     sprinklerActive: true,
     steps: [
       { delay: 200, label: '超充棚顶双波段感温 L03-005 捕捉电池包热失控温升 (94.5°C)' },
       { delay: 850, label: '用传装置 UITD-SA01 上报新能源汽车火情并推送定位坐标' },
       { delay: 1650, label: '联动跳闸西区 600kW 液冷超充堆高压供电回路' },
+      { delay: 2450, label: '室外消火栓环网主泵启动增压至 0.82 MPa，开启罩棚水幕降温' },
+      { delay: 3250, label: '服务区微型消防站拉响声光预警，引导周边车辆紧急撤离' }
+    ]
+  },
+  'ev-east': {
+    id: 'ev-east',
+    severity: 'alarm',
+    title: '特级预警 · 东区新能源超充站电池热失控',
+    subtitle: '点位 L03-006 探测异常高温 94.5°C · 直流充电机紧急断电',
+    targetSensorId: 'heat-ev-east',
+    view: 'evEast',
+    firePos: [37.62,1.18,78.78],
+    sprinklerActive: true,
+    steps: [
+      { delay: 200, label: '超充棚顶双波段感温 L03-006 捕捉电池包热失控温升 (94.5°C)' },
+      { delay: 850, label: '用传装置 UITD-SA01 上报新能源汽车火情并推送定位坐标' },
+      { delay: 1650, label: '联动跳闸东区 模拟充电设备高压供电回路' },
       { delay: 2450, label: '室外消火栓环网主泵启动增压至 0.82 MPa，开启罩棚水幕降温' },
       { delay: 3250, label: '服务区微型消防站拉响声光预警，引导周边车辆紧急撤离' }
     ]
@@ -269,7 +306,7 @@ export const SCENARIOS = {
       { delay: 900, label: '屋顶高位消防水箱液位触发低液位告警 (2.35 m)' },
       { delay: 1700, label: '用传装置 UITD-SA01 向本地演练平台上传【水系统故障】报文' },
       { delay: 2500, label: '屋顶稳压泵与补水电磁阀自动高频启动，持续向环网补压' },
-      { delay: 3300, label: '自动派发运维检修工单至服务区消防值班室移动端' }
+      { delay: 3300, label: '自动派发运维检修工单至某服务区消防值班室移动端' }
     ]
   }
 };
@@ -348,7 +385,7 @@ export class DigitalTwinEngine {
       target.status = sc.severity;
       if (sc.id === 'kitchen-heat') target.value = 78.6;
       if (sc.id === 'hall-smoke') target.value = 11.8;
-      if (sc.id === 'ev-thermal') target.value = 94.5;
+      if (sc.id.startsWith('ev-')) target.value = 94.5;
       if (sc.id === 'water-drop') {
         target.value = 0.12;
         const roof = this.sensors.find((s) => s.id === 'roof-tank');
@@ -409,7 +446,7 @@ export class DigitalTwinEngine {
         wetValve.pressure = 0.72;
       }
     }
-    if (scenarioId === 'hall-smoke' || scenarioId === 'ev-thermal') {
+    if (scenarioId === 'hall-smoke' || scenarioId.startsWith('ev-')) {
       if (hydrantPump) {
         hydrantPump.status = 'boost';
         hydrantPump.statusText = '高压供水';
@@ -491,7 +528,7 @@ export class DigitalTwinEngine {
 
     const sc = this.activeScenario;
     if (sc && sc.severity === 'alarm') {
-      const targetHydrant = sc.id === 'ev-thermal' ? 0.82 : 0.76;
+      const targetHydrant = sc.id.startsWith('ev-') ? 0.82 : 0.76;
       const targetSprinkler = 0.68;
       this.waterState.hydrantPressure += (targetHydrant - this.waterState.hydrantPressure) * 0.22 + (Math.random() - 0.5) * 0.02;
       this.waterState.sprinklerPressure += (targetSprinkler - this.waterState.sprinklerPressure) * 0.22 + (Math.random() - 0.5) * 0.02;

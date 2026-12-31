@@ -173,7 +173,7 @@ function network(paths){
   const room=data.length/10;
   paths.forEach((p,i)=>{
     if(i===11)return;
-    tube(i===0?[[-59,.28,-.6],...p.slice(2)]:p,.21,4,i===9||i===12?2:1);
+    tube(i===0?[[-59,.28,-.6],...p.slice(2)]:p,.21,4,i===9||i===12||i===13?2:1);
   });
   return {vertices:new Float32Array(data),room};
 }
