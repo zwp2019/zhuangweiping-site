@@ -85,7 +85,11 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
   })
   // Pool the existing lights between nearby street lamps and recessed entry lights.
   for (const [x, y, z] of [
-    [267, 3.54, -294.1],
+    [242.3, 3.11, -371.2],
+    [247, 3.1, -349],
+    [247, 3.1, -315],
+    [86.94, 3.67, -178.3],
+    [80.07, 7.82, -115.35],
     [320.46, 3.73, -45],
     [-35.4, 4, 273.42],
     [110.5, 4.64, 142.91],

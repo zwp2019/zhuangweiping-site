@@ -1,3 +1,5 @@
+import { gardens } from './lectureGarden.js'
+import { inGallery, kEntry } from './dormLinks.js'
 import { photoStop, portraitPhoto } from './lakeside.js'
 import { dorms, residenceAt } from './residences.js'
 import { arrival } from './gate.js'
@@ -16,12 +18,14 @@ import {
   diningEast,
   approachGate,
   diningWest,
+  eightStair,
+  eightDoors,
 } from './stairs.js'
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
 import { bicycle } from './bike.js'
 import { dorm, dormClear, onBalcony } from './k1.js'
-import { classRoom, canStudyAt, refectory, canDineAt, roomLight } from './rooms.js'
+import { studyRoom, classRoom, canStudyAt, refectory, canDineAt, roomLight } from './rooms.js'
 
 const $ = (id) => document.getElementById(id)
 const { sin, cos, abs, hypot } = Math,
@@ -49,30 +53,37 @@ let world = null
 const westLanding = approachGate(diningWest, 3.24)
 const upperDining = approachGate(diningEast, 3.24)
 const doors = [
-  [267, -292, 'K1 四人寝', dorm],
+  [247, -314, 'K1 四人寝', dorm],
   [-34.57, 272.61, '数理楼四楼', classRoom],
   [-34.57, 272.61, '数理楼楼梯间', stairwell],
   [319.4, -45, '第六食堂', refectory],
   [355, -21.74, '第六食堂', refectory],
   [upperDining[0], upperDining[1], '第六食堂 · 二楼', () => refectory(true)],
   [westLanding[0], westLanding[1], '第六食堂 · 二楼'],
+  [...approachGate(eightStair, 3.24).slice(0, 2), '第八食堂 · 二楼', () => refectory(true, '第八食堂')],
+  ...eightDoors.map((g) => [
+    ...approachGate(g, 2.84).slice(0, 2),
+    '第八食堂 · 一楼',
+    () => refectory(false, '第八食堂'),
+  ]),
 ]
 const inDorm = () => indoor === doors[0]
-const dining = () =>
-  indoor === doors[3] || indoor === doors[4] || indoor === doors[5] || indoor === doors[6]
+const dining = () => doors.indexOf(indoor) >= 3
 const inStairs = () => indoor === doors[2]
 const groundHeight = (x, z) => Math.max(walkway(x, z), elevation(x, z))
 let viewY = 0,
   stairStop = 0
 const destinations = [
   arrival,
-  ['K1', 267, -286.42, 0, -0.095],
+  ['K1', ...kEntry],
   ['G1', ...dorms.find((d) => d.id === 'G1').approach],
   ['西篮球场', 271, -12, 0.06, 0.07],
   ['六食堂', 311.6, -45, -pi / 2, -0.082],
   ['慧中路', 104, 4, pi / 2, 0],
   ['六食堂西梯', ...approachGate(diningWest, 17)],
   ['六食堂东梯', ...approachGate(diningEast, 21)],
+  ['八食堂北门', ...approachGate(eightDoors[0], 14).slice(0, 3), 0.045],
+  ['八食堂外梯', ...approachGate(eightStair, 13.74).slice(0, 3), -0.31],
   ['图书馆北门', northGate.x + 0.32, northGate.z - 37, pi, -0.15],
   ['振华图书馆', 48, 245, -0.446, -0.108],
   ['图书馆南门', ...libraryFoot],
@@ -80,6 +91,7 @@ const destinations = [
   ['湖桥', 4, 104, -2.35, 0.02],
   ['西田径场', -349, 126, 1.21, 0.03],
   ['数理楼', -37 + Math.sin(2.35) * 10, 275 + Math.cos(2.35) * 10, 2.35, -0.086],
+  ['阶梯教室花坛', 418, 393, -0.38, 0.16],
   ['东区阶梯教室', 432, 326, -0.5, -0.094],
 ]
 let scene = campus,
@@ -215,8 +227,9 @@ function doorway() {
   if (indoor || flying || riding) return
   return doors.find(([x, z], i) => {
     if (i === 2) return false
+    if (i === 0) return inGallery(pos.x, pos.z) && hypot(pos.x - x, pos.z - z) < 3.5
     if (i >= 5) return pos.y >= elevation(x, z) - 0.05 && hypot(pos.x - x, pos.z - z) < 3.64
-    return hypot(pos.x - x, pos.z - z) < (i === 0 ? 4.1 : 4.5)
+    return hypot(pos.x - x, pos.z - z) < 4.5
   })
 }
 function leave() {
@@ -252,7 +265,8 @@ function enter(alternate = false) {
   speed = 0
   lastMap = -1
   indoor = d
-  const room = d === doors[4] ? doors[3] : d === doors[6] ? doors[5] : d
+  // Doors sharing a floor use one interior. Keep d for the return position and HUD.
+  const room = doors.find((entry) => entry[2] === d[2])
   scene = room[4] ??= room[3]()
   if (dining() && !scene.userData.diners) {
     scene.userData.diners = scene.userData.seats.map(([x, z, i]) => {
@@ -267,19 +281,20 @@ function enter(alternate = false) {
   if (d === doors[1] && !scene.userData.readers) {
     scene.userData.readers = []
     for (const [x, z, i] of scene.userData.readingSeats) {
-      const reader = actor(scene, i % 3, false, (i * 5 + 1) % 9)
+      const reader = actor(scene, [2, 3, 0, 1, 2, 5][i % 6], false, (i * 5 + 1) % 9)
       reader.root.position.set(x, 0, z)
-      reader.root.scale.setScalar(1.35)
+      reader.root.scale.setScalar(0.95)
       reader.root.rotation.y = pi
-      reader.study(0.833)
+      reader.study(0.595)
       scene.userData.readers.push(reader)
     }
   }
   scene.add(hero)
-  hero.scale.setScalar(d === doors[1] ? 1.42 : 1)
+  hero.scale.setScalar(1)
   if (inDorm()) pos.set(0.255, 0, 2.58)
   else if (inStairs()) pos.set(fromRoom ? 1.38 : -1.38, fromRoom ? stairwellTop : 0, 2.82)
-  else pos.set(0, 0, dining() ? 6.68 : 3.87)
+  else if (dining()) pos.set(0, 0, 6.68)
+  else pos.set(...studyRoom.spawn)
   viewY = pos.y
   yaw = 0
   pitch = 0.06
@@ -339,7 +354,7 @@ function show(id) {
   if (id === 'planner') {
     const p = indoor ? exitPos.pos : pos
     chart($('plan').getContext('2d'), p.x, p.z, yaw, false)
-    $('note').textContent = '点击校内空地或上方地名传送'
+    $('note').textContent = '点击校内空地或地名传送'
   }
   if (id === 'clock') displayTime()
 }
@@ -597,7 +612,6 @@ function move(dt) {
 }
 const aim = new T.Vector3()
 function locate() {
-  const height = indoor === doors[1] ? 1.42 : 1
   hero.visible = !first && !flying
   let fov = portrait ? 68 : 54
   if (flying) {
@@ -606,7 +620,7 @@ function locate() {
     fov = 67
   } else if (first) {
     camera.position.copy(pos)
-    camera.position.y = viewY + (riding ? 1.51 : 1.598) * height
+    camera.position.y = viewY + (riding ? 1.51 : 1.598)
     if (riding) {
       camera.position.x += 0.09 * sin(hero.rotation.y)
       camera.position.z += 0.09 * cos(hero.rotation.y)
@@ -668,15 +682,19 @@ function locate() {
     camera.lookAt(pos.x - sin(yaw) * 2, viewY + (near ? 1.57 : 1.08) - 2 * sin(pitch), pos.z - cos(yaw) * 2)
     fov = portrait ? 84 : 71
   } else if (indoor) {
-    const r = 4.5
-    camera.position.set(
-      clamp(pos.x + sin(yaw) * r, -5.1, 5.1),
-      clamp(3.15 + 3 * sin(pitch), 1.87, 4.72),
-      clamp(pos.z + cos(yaw) * r, -5.02, 9),
-    )
-    camera.lookAt(pos.x - sin(yaw) * 1.61, 1.71 - 1.61 * sin(pitch), pos.z - cos(yaw) * 1.61)
-    hero.visible = hypot(pos.x - camera.position.x, pos.z - camera.position.z) > 1.3
-    fov = portrait ? 77 : 59
+    const { width, depth } = studyRoom
+    // Keep a clear sight line above the rows. The rear wall is one-sided.
+    const a = sin(yaw),
+      b = cos(yaw)
+    let r = 3.46
+    if (abs(a) > 0.001) r = Math.min(r, (width / 2 - 0.39 - Math.sign(a) * pos.x) / abs(a))
+    if (b < -0.001) r = Math.min(r, (pos.z + depth / 2 - 0.36) / -b)
+    r = Math.max(0.03, r)
+    hero.visible = r > 1.04
+    if (!hero.visible) r = 0
+    camera.position.set(pos.x + a * r, clamp(1.598 + r * (0.298 + sin(pitch)), 1.54, 3.21), pos.z + b * r)
+    camera.lookAt(pos.x - a * 1.61, (hero.visible ? 1.21 : 1.598) - 1.61 * sin(pitch), pos.z - b * 1.61)
+    fov = portrait ? 81 : 66
   } else {
     const a = cos(pitch) * sin(yaw),
       b = cos(pitch) * cos(yaw)
@@ -690,6 +708,8 @@ function locate() {
     const lift = Math.max(0, 2.54 - r) * 0.21
     aim.set(pos.x, viewY + 1.16 + lift, pos.z)
     camera.position.set(pos.x + a * r, Math.max(0.35, aim.y + r * sin(pitch) + 0.09), pos.z + b * r)
+    if (!flying && (inGallery(pos.x, pos.z) || inGallery(camera.position.x, camera.position.z)))
+      camera.position.y = clamp(camera.position.y, 0.5, 2.87)
     if (!flying && librarySurface(pos.x, pos.z)) {
       const floor = librarySurface(camera.position.x, camera.position.z)?.height ?? pos.y
       camera.position.y = clamp(camera.position.y, floor + 0.48, Math.min(pos.y, floor) + 2.94)
@@ -731,24 +751,28 @@ function hud() {
       ? '出楼 E'
       : near === doors[1]
         ? '走楼梯 E'
-        : near === doors[3] || near === doors[4]
+        : near?.[2].includes('食堂')
           ? '进食堂 E'
           : '进楼 E'
-  if (near === doors[5] || near === doors[6]) $('door').textContent = '进二楼 E'
+  if (near?.[2].endsWith('二楼')) $('door').textContent = '进二楼 E'
 
+  if (near === doors[0]) $('door').textContent = '进寝室 E'
   $('shortcut').hidden = atTop || !(near === doors[1] || indoor === doors[1] || stairs)
   $('shortcut').textContent = indoor === doors[1] ? '走楼梯 R' : '直达四楼 R'
   const libraryHint =
     !indoor && !flying && librarySurface(pos.x, pos.z)?.label === '图书馆南门' && pos.z > 137
   const turn = stairs && abs(pos.z) > 1.9 && pos.y > 0 && !atTop
-  $('notice').hidden = !libraryHint && !turn && !(stairStop > clock && !indoor && !flying)
-  $('notice').textContent = libraryHint
-    ? '沿平台绕到题名石两侧上下台阶'
-    : turn
-      ? '沿平台绕过扶手，换到另一侧楼梯'
-      : riding
-        ? '前方有台阶，按 B 下车步行'
-        : '走下台阶后可以骑车'
+  const atK = !indoor && !flying && pos.x > 224 && pos.x < 243 && abs(pos.z - kEntry[1]) < 4
+  $('notice').hidden = !atK && !libraryHint && !turn && !(stairStop > clock && !indoor && !flying)
+  $('notice').textContent = atK
+    ? 'K 区西门 · 进门右转，沿连廊往南到 K1'
+    : libraryHint
+      ? '沿平台绕到题名石两侧上下台阶'
+      : turn
+        ? '沿平台绕过扶手，换到另一侧楼梯'
+        : riding
+          ? '前方有台阶，按 B 下车步行'
+          : '走下台阶后可以骑车'
   if (inDorm()) {
     $('where').textContent = onBalcony(pos.z) ? 'K1 · 阳台' : 'K1 四人寝'
     return
@@ -780,6 +804,19 @@ function hud() {
     }
   }
   name = residenceAt(pos.x, pos.z) ?? name
+  if (!flying && pos.x > 56 && pos.x < 101 && pos.z > -119 && pos.z < -101)
+    name = abs(pos.x - eightStair.x) < 5 ? '八食堂外梯' : '八食堂南门'
+  if (atK) name = 'K 区西门'
+  if (hypot(pos.x - gardens[0].x, pos.z - gardens[0].z) < 25) name = '阶梯教室花坛'
+  if (!flying && inGallery(pos.x, pos.z))
+    name =
+      pos.z < -374
+        ? 'K3 门厅'
+        : pos.z > -318
+          ? 'K1 门厅'
+          : pos.z > -360 && pos.z < -342
+            ? 'K2 门厅'
+            : 'K 区连廊'
   if (pos.x > 392 && pos.x < 416 && Math.abs(pos.z - diningEast.z) < 9) name = '六食堂东梯'
   if (!flying) name = librarySurface(pos.x, pos.z)?.label ?? name
   if (pos.x < 323 && pos.x > 304 && abs(pos.z - diningWest.z) < 5) name = '六食堂西梯'
@@ -813,7 +850,7 @@ function frame(now) {
       riding,
       phase,
       steer,
-      weather.rain && !indoor && !flying && !librarySurface(pos.x, pos.z),
+      weather.rain && !indoor && !flying && !inGallery(pos.x, pos.z) && !librarySurface(pos.x, pos.z),
     )
     if (
       !riding &&
@@ -830,6 +867,7 @@ function frame(now) {
     bike.animate(riding ? dist : 0, phase, steer, riding ? weather.night : 0)
   }
   if (indoor) {
+    scene.userData.setClock?.(time)
     roomLight(weather.day, weather.dusk, weather.rain)
     scene.userData.updateDorm?.(clock, weather)
     const seated = scene.userData.diners ?? scene.userData.readers

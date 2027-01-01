@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mesh, group, box, ball, sign, rod, cyl, pi, batch, paint, rand } from './art.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { lighting } from './campus.js'
 function laminate(wood) {
   const map = paint(512, 512, (ctx, w, h) => {
@@ -68,86 +69,80 @@ export function roomLight(day, dusk, rain) {
     .lerp(evening, dusk * 0.67)
     .lerp(cloud, rain * day * 0.82)
 }
-function shell(night) {
-  const s = new T.Scene()
-  s.background = new T.Color(night ? 0x242953 : 0x8dd9eb)
-  const o = group(s)
-  lighting(s, false)
-  const light = new T.PointLight(0xfff6e4, 18, 10)
-  light.position.set(2.42, 4.82, -2.43)
-  s.add(new T.AmbientLight(0xf0f6ff, 0.68), light)
-  box(o, laminate(false), 0, -0.095, 0, 11.32, 0.18, 11.25)
-  for (const side of [-1, 1]) {
-    box(o, 0xf9fbff, side * 5.6, 6.9, 0, 0.25, 3.3, 14)
-    box(o, 0xf9fbff, side * 5.6, 2.65, 6.24, 0.25, 5.3, 1.53)
-    box(o, 0x474645, side * 5.38, 0.12, 0, 0.14, 0.25, 11)
-    box(o, 0x999787, side * 5.37, 4.56, 0, 0.13, 0.092, 11)
-  }
-  box(o, 0xf9fbff, 0, 6.9, -5.55, 11.5, 3.3, 0.23)
-  for (let i of [-1, 1]) {
-    box(o, 0xf9fbff, i * 5.6, 2.65, 0, 0.25, 5.3, 11)
-  }
-  box(o, 0xf9fbff, 0, 2.65, -5.55, 11.5, 5.3, 0.23)
-  // The back wall is one-sided to allow the exterior follow camera to see inside.
-  const back = paint(1024, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#e4e7e8'
-    ctx.fillRect(0, 0, w, h)
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = '#39494e'
-      ctx.fillRect(97 + 139 * i, 49, 139, 248)
-      ctx.fillStyle = night ? '#28384b' : '#a9c9d5'
-      ctx.fillRect(103 + 139 * i, 56, 128, 232)
-      ctx.fillStyle = '#596564'
-      ctx.fillRect(103 + 139 * i, 127, 128, 6)
-    }
-  })
-  mesh(
-    o,
-    new T.PlaneGeometry(11.2, 5.31),
-    new T.MeshBasicMaterial({ map: back }),
-    0,
-    2.65,
-    5.49,
-  ).rotation.y = pi
-  mesh(o, new T.PlaneGeometry(11.2, 11.1), 0xf9fbff, 0, 5.29, 0).rotation.x = pi / 2
-  return { s, o }
+// One plan, in metres, drives furniture, the camera, foot traffic and seated students.
+const seatPitch = 0.645,
+  rowPitch = 1.21,
+  aisle = 1.02
+const seatsPerDesk = 4,
+  columns = 4,
+  rowsDeep = 9
+const deskWidth = seatPitch * seatsPerDesk
+const banks = Array.from({ length: columns }, (_, i) => (i - (columns - 1) / 2) * (deskWidth + aisle))
+const halfWidth = banks.at(-1) + deskWidth / 2 + 1.37
+const halfDepth = ((rowsDeep - 1) * rowPitch + 3.32 + 2.58) / 2
+const studyRows = Array.from({ length: rowsDeep }, (_, i) => -halfDepth + 3.32 + i * rowPitch)
+const seatZ = 0.548
+const seatOffsets = Array.from({ length: seatsPerDesk }, (_, i) => (i - (seatsPerDesk - 1) / 2) * seatPitch)
+const podiumX = -1.06
+export const studyRoom = {
+  width: halfWidth * 2,
+  depth: halfDepth * 2,
+  spawn: [columns % 2 ? (deskWidth + aisle) / 2 : 0, 0, halfDepth - 1.08],
 }
-const studyRows = [-2.02, -0.09, 1.84, 3.77]
-const bank = 2.65,
-  deskWidth = 3.38,
-  seatOffset = 0.82
 export function canStudyAt(x, z) {
-  const u = Math.abs(x)
-  if (u > 5.02 || z < -4.78 || z > 5.04) return false
-  if (z > studyRows[0] - 0.75 && Math.abs(u - bank) < deskWidth / 2 + 0.31) return false
-  return !(x > -3.6 && x < 0.66 && z < -3.04)
+  if (Math.abs(x) > halfWidth - 0.4 || Math.abs(z) > halfDepth - 0.36) return false
+  if (Math.abs(x - podiumX) < 1.52 && z < -halfDepth + 1.69) return false
+  if (z < studyRows[0] - 0.51 || z > studyRows.at(-1) + seatZ + 0.56) return true
+  return banks.every((center) => Math.abs(x - center) > deskWidth / 2 + 0.235)
 }
-function desk(o, x, z, row) {
+
+function desk(o, x, z, row, col, wooden, readers) {
   const a = group(o, x, 0, z)
-  box(a, wood, 0, 1.035, 0, deskWidth, 0.084, 0.885, 0.036)
-  box(a, 0xb89469, 0, 0.797, -0.329, deskWidth - 0.193, 0.376, 0.051)
-  box(a, iron, 0, 0.776, -0.073, deskWidth - 0.284, 0.049, 0.53)
-  for (const d of [-1, 1]) {
-    box(a, iron, d * 1.478, 0.539, -0.125, 0.089, 0.994, 0.192)
-    box(a, iron, d * 1.478, 0.052, 0.288, 0.138, 0.092, 1.364)
-    const seat = group(a, d * seatOffset, 0, 0.867)
-    for (const k of [-1, 1]) {
-      box(seat, iron, k * 0.401, 0.353, -0.009, 0.058, 0.593, 0.095)
-      box(seat, iron, k * 0.401, 0.081, -0.29, 0.065, 0.076, 0.786)
-      box(seat, iron, k * 0.401, 0.892, 0.314, 0.048, 0.433, 0.049).rotation.x = 0.14
+  wooden(a, 0, 0.735, 0, deskWidth, 0.042, 0.486)
+  box(a, 0x987651, 0, 0.694, 0, deskWidth - 0.03, 0.041, 0.45)
+  box(a, 0xb89469, 0, 0.554, -0.205, deskWidth - 0.09, 0.26, 0.028)
+  box(a, iron, 0, 0.574, -0.021, deskWidth - 0.083, 0.025, 0.34)
+  for (const pivot of [-1, 0, 1]) {
+    const u = pivot * (deskWidth / 2 - 0.09)
+    box(a, iron, u, 0.369, -0.07, 0.057, 0.71, 0.113)
+    box(a, iron, u, 0.032, 0.253, 0.077, 0.062, 0.919)
+    box(a, iron, u, 0.231, 0.416, 0.048, 0.42, 0.088)
+    box(a, iron, u, 0.446, 0.715, 0.041, 0.824, 0.04).rotation.x = 0.1
+  }
+  box(a, iron, 0, 0.409, seatZ, deskWidth - 0.096, 0.05, 0.194)
+  box(a, iron, 0, 0.551, 0.728, deskWidth - 0.096, 0.036, 0.033)
+  for (const [i, u] of seatOffsets.entries()) {
+    const seat = group(a, u, 0, seatZ)
+    for (const d of [-1, 1]) {
+      box(seat, iron, d * 0.183, 0.431, 0, 0.032, 0.046, 0.333)
+      box(seat, iron, d * 0.183, 0.61, 0.214, 0.027, 0.296, 0.024).rotation.x = 0.1
     }
-    box(seat, wood, 0, 0.671, 0, 1.034, 0.078, 0.648, 0.034)
-    box(seat, wood, 0, 1.088, 0.337, 1.056, 0.488, 0.085, 0.042).rotation.x = 0.11
-    if ((row === 1 && d === 1) || (x > 0 && row === 3)) continue
-    const pad = group(a, d * seatOffset, 1.081, 0.119)
-    pad.rotation.y = (rand() - 0.5) * 0.23
-    box(pad, 0x445470, 0, 0.007, 0, 0.538, 0.014, 0.381)
-    for (const k of [-1, 1]) {
-      box(pad, 0xf6f3e8, 0.13 * k, 0.021, 0, 0.258, 0.022, 0.372).rotation.z = -k * 0.044
-      for (let n = 0; n < 7; n++)
-        box(pad, 0xbfc1be, 0.131 * k, 0.039, n * 0.04 - 0.133, 0.192, 0.002, 0.003)
+    wooden(seat, 0, 0.469, 0, 0.508, 0.039, 0.373)
+    wooden(seat, 0, 0.767, 0.187, 0.52, 0.233, 0.045).rotation.x = 0.108
+    const key = (row * columns + col) * seatsPerDesk + i
+    const occupied = readers.has(key)
+    if (!occupied && key % 7 !== 1 && key % 13 !== 3) continue
+    const pad = group(a, u, 0.757, 0.035)
+    pad.rotation.y = Math.sin(key * 3.372) * 0.166
+    if (occupied || key % 2) {
+      box(pad, 0x364863, 0, 0.006, 0, 0.366, 0.012, 0.243)
+      for (const k of [-1, 1]) {
+        box(pad, 0xf6f3e8, 0.09 * k, 0.017, 0, 0.177, 0.012, 0.238).rotation.z = -k * 0.044
+        for (let n = 0; n < 8; n++)
+          box(pad, 0xbfc1be, 0.09 * k, 0.024, n * 0.024 - 0.074, 0.121, 0.001, 0.002)
+      }
+      box(pad, 0x313c57, 0.127, 0.032, 0.002, 0.009, 0.011, 0.164).rotation.y = -0.31
+    } else {
+      box(pad, 0x764d3d, 0, 0.014, 0, 0.202, 0.028, 0.265)
+      box(pad, 0xe6ded0, 0, 0.016, 0.003, 0.2, 0.018, 0.267)
+      box(pad, 0x476270, 0.04, 0.04, -0.015, 0.183, 0.024, 0.251).rotation.y = 0.14
     }
-    box(pad, 0x313c57, 0.19, 0.055, 0.015, 0.018, 0.021, 0.287).rotation.y = -0.31
+    if (key % 3 === 1) {
+      const bottle = group(pad, -0.239, 0, -0.086)
+      cyl(bottle, key % 2 ? 0x598282 : 0xf7eee1, 0, 0.104, 0, 0.038, 0.208)
+      cyl(bottle, 0xb9bcb2, 0, 0.206, 0, 0.038, 0.017)
+      cyl(bottle, iron, 0, 0.227, 0, 0.036, 0.027)
+    }
   }
 }
 function classroomEntry(o) {
@@ -217,11 +212,141 @@ function classroomEntry(o) {
   })
   mesh(o, new T.PlaneGeometry(0.788, 1.816), new T.MeshBasicMaterial({ map: chart }), 2.24, 2.165, -5.402)
 }
+function studyShell(s, o) {
+  const { width, depth } = studyRoom
+  const wall = 0xe9e8e2
+  const { sun } = lighting(s, false)
+  sun.position.set(-5, 15, -4)
+  sun.intensity = 1.08
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -13
+  sun.shadow.camera.right = sun.shadow.camera.top = 13
+  sun.shadow.camera.updateProjectionMatrix()
+  s.add(new T.AmbientLight(0xfff6e9, 0.51))
+  const light = new T.PointLight(0xfff8e5, 13, 8)
+  light.position.set(0, 3.41, -halfDepth + 1.47)
+  s.add(light)
+  const tile = laminate(false)
+  tile.map.wrapS = tile.map.wrapT = T.RepeatWrapping
+  tile.map.repeat.set(width / 5.6, (depth + 3.6) / 5.6)
+  box(o, tile, 0, -0.053, 1.8, width, 0.1, depth + 3.6)
+  box(o, wall, 0, 1.94, -halfDepth - 0.08, width, 3.88, 0.16)
+  box(o, teal, 0, 0.065, -halfDepth + 0.02, width, 0.13, 0.04)
+  // A one-sided rear wall lets the follow camera pull back over the rear aisle.
+  const rear = paint(1536, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#e2e3df'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#4a534f'
+    ctx.fillRect(0, h - 14, w, 14)
+    for (let i = 0; i < 3; i++) {
+      const x = w / 2 + (i - 1) * 246
+      ctx.fillStyle = '#998569'
+      ctx.fillRect(x - 110, 119, 220, 121)
+      ctx.fillStyle = '#30534c'
+      ctx.fillRect(x - 106, 123, 212, 113)
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = j === 1 ? '#f6e3b2' : '#e7e3d9'
+        ctx.fillRect(x - 93 + j * 50, 147, 39, 59)
+        for (let k = 0; k < 9; k++) {
+          ctx.fillStyle = k === 0 ? '#984336' : '#868b86'
+          ctx.fillRect(x - 89 + j * 50, 155 + k * 5, 30 - ((j + k) % 3) * 3, 1)
+        }
+      }
+    }
+  })
+  mesh(
+    o,
+    new T.PlaneGeometry(width, 3.88),
+    new T.MeshLambertMaterial({ map: rear }),
+    0,
+    1.94,
+    halfDepth,
+  ).rotation.y = pi
+  const ceiling = mesh(o, new T.PlaneGeometry(width, depth), wall, 0, 3.88, 0)
+  ceiling.rotation.x = pi / 2
+  ceiling.castShadow = false
+  const windows = Math.max(3, Math.round(depth / 2.76))
+  const spacing = (depth - 1.8) / windows
+  for (const side of [-1, 1]) {
+    const x = side * halfWidth
+    box(o, wall, x + side * 0.08, 1.94, 0, 0.16, 3.88, depth)
+    box(o, teal, x - side * 0.02, 0.075, 0, 0.044, 0.15, depth)
+    box(o, 0xb5b4ac, x - side * 0.07, 3.45, 0, 0.147, 0.065, depth)
+    for (let i = 0; i < windows; i++) {
+      const z = (i - (windows - 1) / 2) * spacing,
+        w = spacing - 0.38
+      box(o, teal, x - side * 0.025, 2.115, z, 0.075, 2.19, w)
+      box(o, windowGlass, x - side * 0.068, 2.115, z, 0.012, 2.08, w - 0.113)
+      box(o, ivory, x - side * 0.089, 2.115, z, 0.062, 2.16, 0.065)
+      box(o, ivory, x - side * 0.09, 2.63, z, 0.065, 0.054, w)
+      box(o, 0xb9b8ad, x - side * 0.113, 1.006, z, 0.237, 0.076, w + 0.097)
+      for (const d of [-1, 1]) {
+        const n = 3 + ((i * 3 + d + side + 5) % 4)
+        for (let j = 0; j < n; j++) {
+          const fold = box(
+            o,
+            j % 2 ? 0x84979b : 0xa7b6b7,
+            x - side * (0.155 + (j % 2) * 0.042),
+            2.112,
+            z + d * (w / 2 + 0.044 - j * 0.047),
+            0.072,
+            2.541,
+            0.063,
+          )
+          fold.rotation.y = d * (j % 2 ? -0.34 : 0.34)
+        }
+      }
+    }
+  }
+  const lamps = new T.MeshBasicMaterial({ color: 0xfffef2 })
+  const strips = Math.round(depth / 3.16)
+  for (let i = 0; i < strips; i++) {
+    const z = ((i - (strips - 1) / 2) * depth) / strips
+    for (const x of banks) {
+      for (const d of [-1, 1]) box(o, 0x84837b, x + d * 0.68, 3.71, z, 0.018, 0.33, 0.018)
+      box(o, 0x94958e, x, 3.52, z, 1.84, 0.095, 0.253)
+      for (const d of [-1, 1]) box(o, lamps, x, 3.46, z + 0.064 * d, 1.79, 0.041, 0.063)
+    }
+    if (i < strips - 1) box(o, 0xd5d4ce, 0, 3.76, z + depth / (2 * strips), width, 0.23, 0.28)
+  }
+}
+
 export function classRoom() {
-  const { s, o } = shell(true)
-  classroomEntry(o)
-  const front = group(o, -1.49, 0, 0)
-  front.scale.x = 0.8
+  const s = new T.Scene(),
+    o = group(s)
+  s.background = new T.Color(0xe3e4de)
+  studyShell(s, o)
+  // Keep the dark double doors and blue eye chart together on the right of the board.
+  const entry = group(o, halfWidth - 3.91, 0, -halfDepth + 3.81)
+  entry.scale.setScalar(0.704)
+  classroomEntry(entry)
+  const front = group(o, podiumX, 0, -halfDepth + 5.27)
+  front.scale.y = 0.68
+  const marker = group(o, podiumX, 0, -halfDepth)
+  // Clock hands must remain outside the static instance batch.
+  const lectureClock = group(s, podiumX, 3.46, -halfDepth + 0.124)
+  cyl(lectureClock, 0x434747, 0, 0, 0, 0.226, 0.064, 0.226, 48).rotation.x = pi / 2
+  cyl(lectureClock, 0xf1eee1, 0, 0, 0.033, 0.209, 0.012, 0.209, 48).rotation.x = pi / 2
+  for (let i = 0; i < 12; i++) {
+    const a = (i * pi) / 6
+    box(
+      lectureClock,
+      0x213132,
+      Math.sin(a) * 0.177,
+      Math.cos(a) * 0.177,
+      0.042,
+      0.009,
+      0.032,
+      0.004,
+    ).rotation.z = -a
+  }
+  const hour = group(lectureClock),
+    minute = group(lectureClock)
+  box(hour, iron, 0, 0.048, 0.048, 0.013, 0.121, 0.006)
+  box(minute, iron, 0, 0.073, 0.055, 0.008, 0.165, 0.006)
+  s.userData.setClock = (t) => {
+    hour.rotation.z = (-pi * t) / 360
+    minute.rotation.z = (-pi * t) / 30
+  }
   box(front, wood, 0, 3.05, -5.136, 8, 3.03, 0.2)
   const board = paint(1536, 552, (ctx, w, h) => {
     ctx.fillStyle = '#243e38'
@@ -245,35 +370,62 @@ export function classRoom() {
   for (let k = 0; k < 4; k++)
     box(front, ivory, -2.06 + k * 0.14, 1.687, -4.84, 0.106, 0.028, 0.03).rotation.y = 0.18 * k
   box(front, 0x724232, 2.71, 1.74, -4.88, 0.37, 0.13, 0.184)
-  softShadows(s, 11.2, 0, (shade) => {
-    for (const d of [-1, 1])
-      for (const z of studyRows) {
-        shade(d * bank, z + 0.35, 2.54, 1.52, 0.54)
-        for (const k of [-1, 1]) shade(d * bank + k * seatOffset, z + 0.867, 0.88, 0.88, 0.3)
-      }
-    shade(-1.49, -4.12, 3.31, 1.37, 0.5)
-  })
-  box(o, wood, -1.49, 0.81, -3.96, 3.54, 1.59, 1.16)
-  box(o, 0x986d4b, -1.49, 1.6, -3.96, 3.65, 0.12, 1.23)
-  for (const k of [-1, 1]) {
-    studyRows.forEach((z, i) => desk(o, k * bank, z, i))
-    for (const i of [-2.93, 0.1, 3.14]) {
-      box(o, teal, k * 5.41, 3.19, i, 0.125, 2.65, 2.53)
-      box(o, windowGlass, k * 5.31, 3.19, i, 0.1, 2.48, 2.35)
-      box(o, ivory, k * 5.22, 3.19, i, 0.09, 2.56, 0.07)
-      box(o, ivory, k * 5.22, 3.89, i, 0.09, 0.065, 2.41)
-      box(o, ivory, k * 5.22, 1.88, i, 0.39, 0.08, 2.66)
-    }
-    for (const z of [-3.54, 0, 3.54]) {
-      box(o, 0xa8a9a8, k * 2.54, 5.19, z, 2.73, 0.133, 0.37)
-      box(o, new T.MeshBasicMaterial({ color: 0xfffef8 }), k * 2.54, 5.107, z, 2.67, 0.054, 0.325)
+  for (const side of [-1, 1]) {
+    box(marker, 0x484a47, side * 4.48, 2.93, 0.175, 0.344, 0.498, 0.313)
+    for (let i = 0; i < 11; i++)
+      box(marker, 0x262c30, side * 4.48, 2.79 + i * 0.029, 0.338, 0.289, 0.011, 0.015)
+    box(marker, 0x95998e, side * 2.1, 3.23, 0.21, 3.89, 0.086, 0.186)
+    box(marker, new T.MeshBasicMaterial({ color: 0xfffcdf }), side * 2.1, 3.18, 0.21, 3.73, 0.02, 0.108)
+  }
+  box(marker, wood, 0, 0.53, 1.02, 2.31, 1.055, 0.756)
+  box(marker, 0x75513d, 0, 1.061, 1.02, 2.42, 0.069, 0.809)
+  box(marker, 0x5d4635, 0, 0.512, 1.408, 2.21, 0.79, 0.031)
+  box(marker, wood, 0, 0.512, 1.433, 2.153, 0.736, 0.021)
+  box(marker, iron, -0.47, 1.23, 0.966, 0.548, 0.325, 0.065).rotation.x = 0.27
+  box(marker, iron, -0.47, 1.112, 0.976, 0.352, 0.034, 0.244)
+  box(marker, 0xe6e1ca, 0.537, 1.122, 0.916, 0.34, 0.053, 0.24).rotation.y = 0.12
+
+  // Use shared geometry for every seat, backrest and top, including their wood grain.
+  const pieces = []
+  const wooden = (parent, x, y, z, w, h, d) => {
+    const p = group(parent, x, y, z)
+    p.scale.set(w, h, d)
+    pieces.push(p)
+    return p
+  }
+  const readingSeats = []
+  const readers = new Set()
+  for (let row = 0; row < rowsDeep; row++) {
+    for (let col = 0; col < columns; col++) {
+      if ((row * 7 + col * 5) % 11 >= 4) continue
+      const seat = (row + col * 3 + 1) % seatsPerDesk
+      readers.add((row * columns + col) * seatsPerDesk + seat)
+      readingSeats.push([
+        banks[col] + seatOffsets[seat],
+        studyRows[row] + seatZ - 0.067,
+        readingSeats.length,
+      ])
     }
   }
-  s.userData.readingSeats = [
-    [-bank + seatOffset, studyRows[0] + 0.867, 1],
-    [bank + seatOffset, studyRows[0] + 0.867, 0],
-    [-bank - seatOffset, studyRows[2] + 0.867, 3],
-  ]
+  for (const [col, x] of banks.entries())
+    studyRows.forEach((z, i) => desk(o, x, z, i, col, wooden, readers))
+  o.updateMatrixWorld(true)
+  const furniture = new T.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, 0.054), wood, pieces.length)
+  furniture.castShadow = furniture.receiveShadow = true
+  pieces.forEach((piece, i) => {
+    furniture.setMatrixAt(i, piece.matrixWorld)
+    piece.removeFromParent()
+  })
+  o.add(furniture)
+  softShadows(s, Math.max(studyRoom.width, studyRoom.depth), 0, (shade) => {
+    for (const x of banks)
+      for (const z of studyRows) {
+        shade(x, z + 0.26, deskWidth * 0.76, 0.948, 0.47)
+        for (const u of seatOffsets) shade(x + u, z + seatZ, 0.431, 0.527, 0.32)
+      }
+    shade(podiumX, -halfDepth + 1.02, 1.94, 0.93, 0.5)
+  })
+  s.userData.readingSeats = readingSeats
   batch(o)
   return s
 }
@@ -286,7 +438,7 @@ export function canDineAt(x, z) {
   if (tables.some((u) => Math.abs(u - x) < 1.47) && rows.some((v) => Math.abs(v - z) < 1.26)) return false
   return !(Math.abs(Math.abs(x) - 5.22) < 0.48 && Math.abs(z - 2.54) < 0.48)
 }
-export function refectory(upper = false) {
+export function refectory(upper = false, hall = '第六食堂') {
   const scene = new T.Scene(),
     o = group(scene)
   scene.background = new T.Color(0xbbd9de)
@@ -347,7 +499,7 @@ export function refectory(upper = false) {
     : ['早餐面点', '淮南牛肉汤', '家常小炒', '自选快餐', '特色拌饭', '汤面米线', '鲜果饮品']
   sign(
     o,
-    upper ? '第六食堂 · 二楼' : '第六食堂 · 一楼',
+    hall + (upper ? ' · 二楼' : ' · 一楼'),
     0,
     3.785,
     -6.24,
@@ -419,7 +571,15 @@ export function refectory(upper = false) {
           cyl(t, steel, 0.74 * d, 0.218, 0.72 * a, 0.044, 0.392, 0.044, 8)
           cyl(
             t,
-            upper ? 0x995035 : z > 1 ? 0x437b75 : 0xae683a,
+            hall === '第八食堂'
+              ? upper
+                ? 0x525f72
+                : 0x648762
+              : upper
+                ? 0x995035
+                : z > 1
+                  ? 0x437b75
+                  : 0xae683a,
             0.74 * d,
             0.441,
             0.72 * a,

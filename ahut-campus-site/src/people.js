@@ -447,6 +447,14 @@ export function campusLife(scene) {
   )
   for (const d of [-1, 1])
     route([gateway(12 * d, 49), gateway(11 * d, 11), gateway(11 * d, -33), gateway(13 * d, -83)], 27, 0.68)
+  route(
+    [
+      [227, -371.2],
+      [247, -371.2],
+      [247, -315],
+    ],
+    25,
+  )
   const track = []
   for (let k = 0; k <= 96; k++) {
     const angle = (k * pi) / 48,

@@ -387,7 +387,7 @@ h2 {
   border-radius: 50%;
 }
 #panel.map {
-  width: min(97vw, max(540px, calc((94dvh - 198px) * 1.44)));
+  width: min(97vw, max(540px, calc((94dvh - 210px) * 1.44)));
   padding: 16px;
 }
 #plan {
@@ -610,5 +610,37 @@ h2 {
   }
   #shortcut {
     grid-column: 1/-1;
+  }
+}
+
+/* In landscape keep the extra campus stops beside the map. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #notice { top: 15%; padding: 6px 10px; }
+  #panel.map {
+    width: min(96vw, 950px);
+    padding: 12px 15px;
+  }
+  #panel.map .heading {
+    margin-bottom: 8px;
+  }
+  #planner:not([hidden]) {
+    display: grid;
+    grid-template-columns: min(52%, calc((94dvh - 91px) * 1.444)) 1fr;
+    gap: 7px 14px;
+  }
+  #destinations {
+    margin: 0;
+    align-content: start;
+    max-height: calc(94dvh - 91px);
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  #destinations button {
+    padding: 0 9px;
+    font-size: 13px;
+    height: 34px;
+  }
+  #note {
+    grid-column: 1 / -1;
   }
 }

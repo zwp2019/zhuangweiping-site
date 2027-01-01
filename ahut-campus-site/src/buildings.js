@@ -1,4 +1,13 @@
-import { outdoorSteps, libraryYaw, northGate, diningWest, diningEast } from './stairs.js'
+import { dormLinks, splitK2, overPassage } from './dormLinks.js'
+import {
+  eightDoors,
+  eightStair,
+  outdoorSteps,
+  libraryYaw,
+  northGate,
+  diningWest,
+  diningEast,
+} from './stairs.js'
 import { dormDetail } from './residences.js'
 import * as T from 'three'
 import { pi, mesh, rand, box, group, cyl, rod, paint, batch, ball, sign } from './art.js'
@@ -69,7 +78,7 @@ const lobbyWall = paint(1024, 512, (ctx, w, h) => {
 })
 // Shallow parallax lobby behind the glass. Intersect each view ray with the
 // back wall, floor or ceiling in local metres, keeping all doors aligned.
-function vestibule(o, w, food) {
+function vestibule(o, w, food, interior = false) {
   const mat = new T.ShaderMaterial({
     uniforms: { wall: { value: lobbyWall }, widthM: { value: w }, night: vestibuleLight },
     vertexShader: `varying vec2 st; varying vec3 ray;
@@ -138,6 +147,7 @@ function vestibule(o, w, food) {
       )
     for (let y of [0.27, 2.21]) box(o, 0x91938c, d * (w / 6 - 0.06), y, 1.038, 0.093, 0.155, 0.042)
   }
+  if (interior) return
   for (let i = -3; i <= 3; i++) box(o, 0x787466, (i * w) / 6, 3.233, 1.55, 0.025, 0.029, 2.64)
   if (!food) {
     sign(o, '入 口', -0.44, 1.53, 1.038, 0.286, 0.167, '#2b5557', '#eef1eb')
@@ -294,7 +304,7 @@ export function litWindows(on) {
   vestibuleLight.value = on
   for (const facade of Object.values(palette)) facade.emissiveIntensity = on * 0.54
 }
-function volume(scene, p, holes, style, levels) {
+function volume(scene, p, holes, style, levels, k2 = false) {
   const [, , , dy, bay] = styles[style],
     height = levels * dy
   const ring = (a) => a.map(([x, z]) => new T.Vector2(x, -z))
@@ -306,6 +316,11 @@ function volume(scene, p, holes, style, levels) {
     const a = position.getX(i),
       b = position.getY(i)
     // Leave the upper storeys above the two portals and the shared wing seam.
+    if (k2) {
+      const xs = Array.from({ length: 6 }, (_, j) => position.getX(i + j))
+      if (overPassage(Math.min(...xs), Math.max(...xs)))
+        for (let k = i; k < i + 6; k++) if (position.getZ(k) < 1) position.setZ(k, dy)
+    }
     if (style === 'library') {
       const xs = Array.from({ length: 6 }, (_, j) => position.getX(i + j))
       if (Math.min(...xs) < 100 && Math.max(...xs) > 109)
@@ -342,7 +357,9 @@ function ridge(o, w, h, d) {
   box(o, 0x32373b, 0, h + 2, 0, w + 0.83, 0.2, 0.25)
 }
 export function architecture(scene, houses) {
-  for (const [name, n, p, holes] of houses) {
+  for (const [name, n, outline, holes] of houses) {
+    const k2 = name.includes('K2'),
+      p = k2 ? splitK2(outline) : outline
     if (name === '东南门') continue
     const modern = /公寓[MN]/.test(name)
     const style = modern
@@ -356,8 +373,8 @@ export function architecture(scene, houses) {
             : /机械|工创|材料|冶金/.test(name)
               ? 'lab'
               : 'class'
-    const sixth = name === '第六、第七学生食堂'
-    const levels = sixth
+    const diningHall = name === '第六、第七学生食堂' || name === '第八学生食堂'
+    const levels = diningHall
       ? 2
       : modern
         ? 5
@@ -368,7 +385,7 @@ export function architecture(scene, houses) {
       lectureHall(scene, p)
       continue
     }
-    const height = volume(scene, p, holes, style, levels),
+    const height = volume(scene, p, holes, style, levels, k2),
       o = group(scene),
       dy = styles[style][3]
     const minX = Math.min(...p.map((v) => v[0])),
@@ -384,6 +401,10 @@ export function architecture(scene, houses) {
       const f = edge(o, a, b),
         count = Math.max(1, Math.round(w / styles[style][4]))
       box(f, limestone, 0, height + 0.24, 0, w + 0.18, 0.56, 0.35)
+      if (k2 && overPassage(a[0], b[0])) {
+        for (let j = 1; j <= levels; j++) box(f, 0xb7b6b0, 0, j * dy - 0.07, 0, w, 0.2, 0.55)
+        continue
+      }
       box(f, 0x717170, 0, 0.36, 0, w, 0.72, 0.23)
       if (name === '电气楼' && p.length > 40 && i <= 20) {
         // The curved connector has narrow recessed bays, with a continuous projecting cornice.
@@ -397,7 +418,7 @@ export function architecture(scene, houses) {
       if (style === 'library' && Math.min(a[0], b[0]) < 100 && Math.max(a[0], b[0]) > 109) continue
       if (w < 9) continue
       const side = -sense
-      if (sixth) {
+      if (diningHall) {
         // The projecting eastern bay has its own stair portal and glazing.
         if (Math.min(a[0], b[0]) < diningEast.x - 0.1) hallBays(f, w, side, Math.min(a[0], b[0]) > 386)
         continue
@@ -559,10 +580,17 @@ export function architecture(scene, houses) {
   }
   library(scene)
   northLibrary(scene)
+  dormLinks(scene, vestibule)
   diningEntrance(scene)
   gym(scene)
   for (let [x, z, a, label, w] of [
-    [267, -296.35, 0, 'K1 学生公寓', 6],
+    ...eightDoors.map(({ x, z, yaw }) => [
+      x,
+      z,
+      yaw,
+      Math.cos(yaw) < 0 ? '第八食堂 · 北门' : '第八食堂 · 南门',
+      7,
+    ]),
     [355, -24.9, 0, '第六 · 第七食堂', 11],
     [322.5, -45, -pi / 2, '第六食堂', 8],
     [-37, 275, 2.35, '数理楼', 6],
@@ -634,19 +662,6 @@ export function architecture(scene, houses) {
     box(raised, 0x222a2d, -w * 0.3, 1.67, 2.35, 0.26, 0.33, 0.138, 0.03)
     box(raised, 0x718a8a, -w * 0.3, 1.684, 2.424, 0.212, 0.215, 0.011)
     box(raised, 0x74c4a3, -w * 0.3, 1.544, 2.426, 0.087, 0.012, 0.012)
-    if (label.startsWith('K1')) {
-      const post = group(raised, w * 0.41, 0, 1.95)
-      for (const d of [-1, 1]) box(post, 0x4d5757, d * 0.39, 0.88, 0, 0.049, 1.76, 0.05)
-      box(post, 0x505c5d, 0, 1.45, 0, 0.94, 0.85, 0.065)
-      box(post, 0xb7b7a3, 0, 1.39, 0.045, 0.866, 0.695, 0.023)
-      sign(post, '宿 舍 公 告 栏', 0, 1.77, 0.059, 0.891, 0.156, '#1e555a', '#f6f2dc')
-      for (let k = 0; k < 3; k++) {
-        const x = 0.275 * (k - 1)
-        box(post, k === 1 ? 0xffe1b5 : 0xe5e5dc, x, 1.42, 0.065, 0.23, 0.354, 0.012)
-        for (let j = 0; j < 7; j++)
-          box(post, 0x717578, x, 1.548 - j * 0.033, 0.072, j % 2 ? 0.158 : 0.19, 0.007, 0.004)
-      }
-    }
     for (let d of [-1, 1]) box(raised, limestone, (w / 2 + 0.27) * d, 1.66, 2.6, 0.29, 3.31, 0.3)
     for (let d of [-1, 1]) {
       const planter = group(o, d * (w / 2 + 1.28), 0, 1.4)
@@ -672,23 +687,28 @@ export function architecture(scene, houses) {
 }
 // The east end of the dining hall projects beyond the long classroom-facing wall.
 function diningEntrance(scene) {
-  const west = group(scene, diningWest.x, 0, diningWest.z)
-  west.rotation.y = diningWest.yaw
-  const level = outdoorSteps(west, {
-    width: 7.6,
-    count: 30,
-    front: 13.42,
-    tread: 0.34,
-    rise: 0.175,
-    parapet: true,
-  })
-  const porch = group(west, 0, level, 0)
-  box(porch, 0x533d34, 0, 1.58, 0.47, 8, 3.16, 0.84)
-  vestibule(porch, 6.9, true)
-  for (const d of [-1, 1]) box(porch, 0x984d39, d * 3.65, 1.59, 1.1, 0.58, 3.2, 1.58)
-  box(porch, 0xd2c6ae, 0, 3.39, 1.8, 8.6, 0.52, 3.7)
-  sign(porch, '第六食堂   ·   二楼', 0, 3.39, 3.67, 4.8, 0.47, '#644337')
-  batch(west)
+  for (const [gate, title] of [
+    [diningWest, '第六食堂'],
+    [eightStair, '第八食堂'],
+  ]) {
+    const west = group(scene, gate.x, 0, gate.z)
+    west.rotation.y = gate.yaw
+    const level = outdoorSteps(west, {
+      width: 7.6,
+      count: gate === eightStair ? 27 : 30,
+      front: gate === eightStair ? 12.4 : 13.42,
+      tread: 0.34,
+      rise: gate === eightStair ? 4.65 / 27 : 0.175,
+      parapet: true,
+    })
+    const porch = group(west, 0, level, 0)
+    box(porch, 0x533d34, 0, 1.58, 0.47, 8, 3.16, 0.84)
+    vestibule(porch, 6.9, true)
+    for (const d of [-1, 1]) box(porch, 0x984d39, d * 3.65, 1.59, 1.1, 0.58, 3.2, 1.58)
+    box(porch, 0xd2c6ae, 0, 3.39, 1.8, 8.6, 0.52, 3.7)
+    sign(porch, title + '   ·   二楼', 0, 3.39, 3.67, 4.8, 0.47, '#644337')
+    batch(west)
+  }
   const east = group(scene, diningEast.x, 0, diningEast.z)
   east.rotation.y = diningEast.yaw
   const top = outdoorSteps(east, {
@@ -1080,8 +1100,6 @@ function lectureHall(scene, p) {
   for (let k = -2; k < 3; k++) box(link, 0xdbd2bb, 11 * k, 5.1, 0, 1, 10.2, 1)
   box(link, 0xd9d1bc, 28, 10.35, 0, 6.8, 20.7, 7)
   box(link, 0x43565c, 28, 18.38, 3.54, 4, 2.06, 0.13)
-  cyl(link, 0x877d6c, 1, 0.28, -42, 6, 0.56)
-  cyl(link, 0x4c6936, 1, 0.64, -42, 5.84, 0.24)
   for (let i = -4; i <= 4; i++)
     for (let k = 0; k < 7; k++) {
       box(link, 0x8e867c, i * 6, 0.026, 6 * k + 4, 5.95, 0.046, 5.95)

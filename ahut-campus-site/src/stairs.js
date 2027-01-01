@@ -3,6 +3,16 @@ import * as T from 'three'
 import { box, group, rod, batch, sign, pi } from './art.js'
 
 import { librarySurface } from './library.js'
+// AHUT's 2026 fair layout shows two doors on each long side of the dining room.
+// Register its schematic proportions to the east dining wing. The exterior stair
+// between the two southern doors is inferred, not surveyed.
+export const eightDoors = [
+  { x: 87, z: -176.35, yaw: pi + 0.027 },
+  { x: 62, z: -175.68, yaw: pi + 0.027 },
+  { x: 68, z: -117.5, yaw: 0.0298 },
+  { x: 94, z: -118.28, yaw: 0.0298 },
+]
+export const eightStair = { x: 80, z: -117.86, yaw: 0.0298 }
 export const diningWest = { x: 322.53, z: -57, yaw: -pi / 2 }
 export const libraryYaw = -Math.atan2(40.09, 126.88)
 export const libraryFoot = [
@@ -30,6 +40,8 @@ export function behindPortal(x, z) {
 const portals = [
   [northGate, 2.79, 11],
   [diningEast, 1.52, 5],
+  [eightStair, 1.52, 5],
+  ...eightDoors.map((g) => [g, 1.52, 4]),
   [diningWest, 1.52, 5],
   [{ x: 104.51, z: 136.02, yaw: libraryYaw }, 2.88, 11],
 ].map(([g, depth, half]) => ({ ...g, depth, half, c: Math.cos(g.yaw), s: Math.sin(g.yaw) }))

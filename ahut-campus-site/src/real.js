@@ -1,5 +1,17 @@
+import { isK, galleryPass, linkPaving, linkClearance } from './dormLinks.js'
+import { gardens, lectureGardens, gardenMap } from './lectureGarden.js'
 import { librarySurface } from './library.js'
-import { diningWest, stairSurface, behindPortal, libraryYaw, diningEast, northGate } from './stairs.js'
+import {
+  eightDoors,
+  eightStair,
+  approachGate,
+  diningWest,
+  stairSurface,
+  behindPortal,
+  libraryYaw,
+  diningEast,
+  northGate,
+} from './stairs.js'
 import { landmark, markWaterfront, clearing, signLocation, photoStop } from './lakeside.js'
 import { dorms } from './residences.js'
 import { entrance, entranceSurface, nearGate, gateAngle } from './gate.js'
@@ -11,6 +23,23 @@ import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
 import geo from './geo.json'
 const { boundary, houses, areas, roads } = geo
+// Keep the path and the students following it clear of the new steps.
+const hallPath = roads.find(
+  ([, type, p]) => type === 'footway' && p.at(-1)?.[0] === 125.11 && p.at(-1)?.[1] === -115.84,
+)
+if (hallPath)
+  hallPath[2].splice(
+    -1,
+    0,
+    [49, -115],
+    [57, -110],
+    [69, -109],
+    [74, -103.1],
+    [86, -103.1],
+    [91, -109],
+    [100, -110],
+    [108, -115],
+  )
 areas.push([-1, 'water', lake])
 roads.push(['湖桥', 'primary', crossings[0], false], ['图书馆广场', 'footway', crossings[1], false])
 const W = 1664,
@@ -168,8 +197,9 @@ for (let c of [ground, map, walk]) {
   // Link mapped frontages with short paved paths, keeping their exact entrances approximate.
   if (c !== walk)
     for (const d of dorms) {
+      if (isK(d.id)) continue
       const { x, z, length } = d.facade
-      if (d.id !== 'K1') draw(c, [d.project(-length * 0.5, 7), d.project(length * 0.5, 7)], '#efdfc3', 3.28)
+      draw(c, [d.project(-length * 0.5, 7), d.project(length * 0.5, 7)], '#efdfc3', 3.28)
       draw(c, [[x, z], d.project(0, 8)], '#efdfc3', 5.2)
     }
   if (c !== walk) {
@@ -179,6 +209,8 @@ for (let c of [ground, map, walk]) {
       [355, -24.9, 0, 25, 13.8],
       [diningEast.x, diningEast.z, diningEast.yaw, 22, 16],
       [diningWest.x, diningWest.z, diningWest.yaw, 18, 11],
+      ...eightDoors.map((g) => [g.x, g.z, g.yaw, Math.cos(g.yaw) < 0 ? 17 : 14, 12]),
+      [eightStair.x, eightStair.z, eightStair.yaw, 16, 13],
       [northGate.x, northGate.z, northGate.yaw, 21, 29],
       [278, -248, -pi / 2, 9, 9.5],
     ]) {
@@ -238,6 +270,13 @@ function obstacle(x, z, angle, rects) {
   for (const r of rects) walk.fillRect(...r)
   walk.restore()
 }
+for (const g of eightDoors)
+  obstacle(
+    g.x,
+    g.z,
+    -g.yaw,
+    [-1, 1].map((d) => [d * 4.78 - 0.72, 0.69, 1.44, 1.42]),
+  )
 obstacle(northGate.x, northGate.z, -northGate.yaw, [
   [-63, 0, 54, 5.53],
   [9, 0, 54, 5.53],
@@ -261,7 +300,6 @@ obstacle(104.51, 136.02, Math.atan2(40.09, 126.88), [
   ]),
 ])
 for (const x of [249, 269, 282]) obstacle(x, -289.88, 0, [[-0.5, -1, 6.8, 2]])
-obstacle(267, -296.35, 0, [[-3, 0, 6, 1.3]])
 draw(walk, lake, 'black')
 for (const [i, bridge] of crossings.entries()) {
   walk.save()
@@ -269,24 +307,24 @@ for (const [i, bridge] of crossings.entries()) {
   draw(walk, bridge, 'white', i ? 26 : 7)
   walk.restore()
 }
-for (const [x, z] of [
-  [262.72, -294.95],
-  [271.3, -294.95],
-])
-  obstacle(x, z, 0, [[-0.8, -0.84, 1.6, 1.68]])
 draw(map, lake, '#4d9daf')
 for (const [i, bridge] of crossings.entries()) draw(map, bridge, '#faf0cd', i ? 26 : 7)
 for (const {
   id,
   facade: { x, z, yaw },
 } of dorms) {
-  if (id !== 'K1') obstacle(x, z, -yaw, [[-2.55, -0.52, 5.1, 2.1]])
+  if (!isK(id)) obstacle(x, z, -yaw, [[-2.55, -0.52, 5.1, 2.1]])
 }
 for (const c of [ground, map, walk]) markWaterfront(c, c === walk)
+for (const c of [ground, map, walk]) gardenMap(c, c === walk)
+linkPaving(map, true)
+linkPaving(ground, false)
 const grid = walk.getImageData(0, 0, W, H).data
 const index = (x, z) => Math.floor(z + Z) * W + Math.floor(x + X)
 const pass = (i) => grid[i * 4] > 85
 export function open(x, z) {
+  const corridor = galleryPass(x, z)
+  if (corridor !== undefined) return corridor
   const room = librarySurface(x, z)
   return room ? !room.blocked : Math.abs(x) < X - 1 && z > -Z + 1 && z < H - Z - 1 && pass(index(x, z))
 }
@@ -295,12 +333,10 @@ const solid = make(1)
 for (const [, , p, holes] of houses) draw(solid, p, 'white', 0, holes)
 const solidPixels = solid.getImageData(0, 0, W, H).data
 export function cameraClear(x, z) {
+  const corridor = galleryPass(x, z)
+  if (corridor !== undefined) return corridor
   const room = librarySurface(x, z)
-  return room
-    ? !room.blocked
-    : !behindPortal(x, z) &&
-        !solidPixels[4 * index(x, z)] &&
-        !(x > 264 && x < 270 && z < -295 && z > -296.6)
+  return room ? !room.blocked : !behindPortal(x, z) && !solidPixels[4 * index(x, z)]
 }
 export function closest(x, z) {
   for (let r = 0; r < 85; r++)
@@ -455,7 +491,8 @@ export function chart(c, x, z, heading, small) {
 export function mapPoint(u, v) {
   if (Math.hypot(u * W - X - signLocation[0], v * H - Z - signLocation[1]) < 19) return photoStop.slice(1)
   const dorm = dorms.find(({ center: [x, z] }) => Math.hypot(x - (u * W - X), z - (v * H - Z)) < 19)
-  if (dorm?.id === 'K1') return [267, -286.42, 0, -0.095]
+  if (Math.hypot(u * W - X - 70, v * H - Z + 144) < 19)
+    return [...approachGate(eightDoors[0], 14).slice(0, 3), 0.045]
   return dorm?.approach ?? closest(u * W - X, v * H - Z)
 }
 export function create(s, skyBuffer) {
@@ -477,6 +514,7 @@ export function create(s, skyBuffer) {
   mesh(s, new T.PlaneGeometry(W, H), terrain(tex, shadeMap), 0, 0, H / 2 - Z).rotation.x = -pi / 2
   const showGrass = meadow(s, tex, shadeMap)
   architecture(s, houses)
+  lectureGardens(s)
   streetDetails(s, roads, width)
   sportsSurface(s, courts)
   for (let [x, z] of courts) for (let d of [-1, 1]) hoop(s, z + 13 * d, d > 0 ? pi : 0).position.x = x
@@ -494,7 +532,11 @@ export function create(s, skyBuffer) {
   batch(stand)
   const plants = grove(s)
   const plaza = (a, b) =>
+    linkClearance(a, b) ||
+    (a > 60 && a < 102 && b > -119 && b < -99) ||
+    (a > 54 && a < 95 && b > -196 && b < -175) ||
     clearing(a, b) ||
+    gardens.some((g) => Math.hypot(a - g.x, b - g.z) < g.r + 2) ||
     !!librarySurface(a, b) ||
     (a > 302 && a < 324 && Math.abs(b - diningWest.z) < 7.2) ||
     dorms.some((d) => {
@@ -578,13 +620,13 @@ export function create(s, skyBuffer) {
     if (!plaza(x, z) && open(x, z) && grid[4 * index(x, z)] < 180) plants.tree(x, z, 1.18 + rand() * 0.36)
   }
   for (let j = 0; j < 10; j++) plants.tree(36 + j * 5, 143 + j * 1.6, 0.8 + rand() * 0.26)
-  for (let x = 228; x < 334; x += 6) if (Math.abs(x - 267) > 5) plants.hedge(x, -287.58, 6, -0.01, 0.73)
+  for (let x = 228; x < 334; x += 6) plants.hedge(x, -287.58, 6, -0.01, 0.73)
   for (const {
     id,
     facade: { length, yaw },
     project,
   } of dorms) {
-    if (id === 'K1') continue
+    if (isK(id)) continue
     for (let d of [-1, 1])
       for (let i = 7; i < length * 0.5 - 1; i += 7.2) {
         const [u, v] = project(i * d, 5.44)
@@ -597,6 +639,22 @@ export function create(s, skyBuffer) {
         plants.tree(u, v, 0.88 + rand() * 0.28)
         plants.hedge(...project(i * d, 4.23), 6.84, yaw, 0.63)
       }
+  }
+  // Planting strips in the two K courts; keep the west approach open.
+  for (const [z, n] of [
+    [-371, 4],
+    [-327, 6],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const x = 256 + i * 7
+      if (open(x, z) && plants.trunks.every(([a, b]) => Math.hypot(a - x, b - z) > 4))
+        plants.tree(x, z, 1.07 + rand() * 0.29)
+      plants.hedge(x, z + 3.6, 6.7, 0, 0.67)
+    }
+  }
+  for (const z of [-378, -364, -337, -329, -321]) {
+    plants.hedge(237, z, 8, 0, 0.76)
+    plants.tree(235, z - 1.6, 1.05)
   }
   // Scatter vegetation only inside mapped green spaces, leaving courts and crossings clear.
   const green = make(1)
@@ -619,6 +677,41 @@ export function create(s, skyBuffer) {
       continue
     if (fieldMask[i + 1]) plants.hedge(x, z, 2.7, 0.29, 0.8)
     else plants.tree(x, z, 0.83 + rand() * 0.9)
+  }
+  // Follow the planted strip inside the northern boundary, leaving the K/L path free.
+  for (let i = 1; i < boundary.length; i++) {
+    const [x, z] = boundary[i - 1],
+      [u, v] = boundary[i]
+    if (Math.min(x, u) < 100 || Math.max(x, u) > 409 || Math.max(z, v) > -378) continue
+    const n = Math.ceil(Math.hypot(u - x, v - z) / 7)
+    for (let j = 0; j < n; j++) {
+      const a = x + ((u - x) * (j + 0.5)) / n,
+        b = z + ((v - z) * (j + 0.5)) / n + 7
+      if (
+        open(a, b) &&
+        Math.abs(a - 227) > 5 &&
+        Math.abs(a - 125) > 6 &&
+        Math.abs(a - 381) > 6 &&
+        plants.trunks.every(([tx, tz]) => Math.hypot(tx - a, tz - b) > 4)
+      )
+        plants.tree(a, b, 1.08 + rand() * 0.42)
+    }
+  }
+  for (const [x, z, count] of [
+    [162, -379, 6],
+    [160, -299, 5],
+    [160, -259, 5],
+    [148, -62, 5],
+    [148, -151, 5],
+    [52, -257, 3],
+    [59, -295, 3],
+    [66, -335, 3],
+  ]) {
+    for (let j = 0; j < count; j++) {
+      const a = x + j * 7.4
+      if (!plaza(a, z) && open(a, z) && plants.trunks.every(([tx, tz]) => Math.hypot(tx - a, tz - z) > 4.2))
+        plants.tree(a, z, 0.88 + rand() * 0.28)
+    }
   }
   const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)

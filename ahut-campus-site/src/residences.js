@@ -1,3 +1,4 @@
+import { isK, kEntry } from './dormLinks.js'
 import { outdoorSteps } from './stairs.js'
 import geo from './geo.json'
 import * as T from 'three'
@@ -39,7 +40,7 @@ for (const [name, , p] of geo.houses) {
     x + along * Math.cos(yaw) + out * Math.sin(yaw),
     z - along * Math.sin(yaw) + out * Math.cos(yaw),
   ]
-  const approach = [...project(-1.3, 7), yaw - 0.18, -0.12]
+  const approach = isK(id) ? kEntry : [...project(-1.3, 7), yaw - 0.18, -0.12]
   const ends = [-1, 1]
     .map((d) => walls.filter((w) => d * Math.sin(w.yaw) > 0.85).sort((a, b) => d * (b.x - a.x))[0])
     .filter(Boolean)
@@ -85,7 +86,7 @@ export function dormDetail(o, name, height) {
   const trim = /^[GJ]/.test(id) ? 0x986851 : /^[HKL]/.test(id) ? 0x857e74 : 0x64666a
   // Projecting stair towers provide a break between the repeating balcony bays.
   if (f.length > 32) {
-    const tower = group(t, /^K1$/.test(id) ? 14 : -f.length * 0.28, 0, 0)
+    const tower = group(t, isK(id) ? f.length * 0.23 : -f.length * 0.28, 0, 0)
     box(tower, trim, 0, height * 0.5, 0.69, 3.78, height + 0.6, 1.46)
     box(tower, 0x504e49, 0, height + 0.48, 0.74, 4.13, 0.28, 1.89)
     const n = /^[MN]/.test(id) ? 5 : 6
@@ -100,7 +101,7 @@ export function dormDetail(o, name, height) {
   const side = f.length * 0.5 - 2.44
   box(t, trim, -side, height * 0.5, 0.51, 3.45, height, 1.06)
   plaque(t, id, 2.7, 1.8, -side, 6.31, 1.124)
-  if (id === 'K1') return
+  if (isK(id)) return
   const door = group(o, d.facade.x, 0, d.facade.z)
   door.rotation.y = d.facade.yaw
   const lift = outdoorSteps(door, { width: 5.32, count: 3, front: 3.85, rails: false })
