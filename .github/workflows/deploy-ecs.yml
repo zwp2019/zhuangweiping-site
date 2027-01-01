@@ -31,12 +31,20 @@ jobs:
           npm run build
           test -f dist/index.html
 
+      - name: Install & Build AHUT Campus Site
+        working-directory: ahut-campus-site
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+
       - name: Install & Build Main Site
         run: |
           npm install --no-audit --no-fund
           npm run build
           test -f .cloudflare/output/v1/workers/default/assets/index.html
           test -f .cloudflare/output/v1/workers/default/assets/fire-twin/index.html
+          test -f .cloudflare/output/v1/workers/default/assets/ahut-campus/index.html
 
       - name: Install & Build Demo Site
         working-directory: demo-site

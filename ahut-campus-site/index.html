@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>重返安工大 · 秀山漫游 — ZWP 个人产出集</title>
+    <meta
+      name="description"
+      content="重返安工大 · 秀山漫游：基于 Three.js 与 OpenStreetMap 数据构建的安徽工业大学秀山校区 WebGL 2 三维自由探索体验，支持步行、骑行、昼夜流转、宿舍传送、俯瞰与室内探索。"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="安徽工业大学秀山校区自由探索"></canvas>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="bikeIcon" viewBox="0 0 24 24">
+          <circle cx="5" cy="16" r="4" />
+          <circle cx="19" cy="16" r="4" />
+          <path d="M5 16l4-8h7l-5 8H5m6 0L8 6H6m13 10-4-12h3" />
+        </symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4.6" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4" />
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path d="M20 15a9 9 0 0 1-11-12 9.4 9.4 0 1 0 11 12Z" />
+        </symbol>
+        <symbol id="mapIcon" viewBox="0 0 24 24">
+          <path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zm6-2v15m8-12v15" />
+        </symbol>
+        <symbol id="eye" viewBox="0 0 24 24">
+          <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
+          <circle cx="12" cy="12" r="3.4" />
+        </symbol>
+        <symbol id="air" viewBox="0 0 24 24">
+          <path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 18l10 5 10-5" />
+        </symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></symbol>
+        <symbol id="pin" viewBox="0 0 24 24">
+          <path d="M19.5 10C19.5 15.2 12 22 12 22S4.5 15.2 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+          <circle cx="12" cy="10" r="2.45" />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="game" hidden>
+      <header>
+        <div id="place">
+          <small>安徽工业大学　/　秀山校区</small>
+          <h1 id="where">东南门</h1>
+        </div>
+        <div class="tools">
+          <a id="home-link" href="/works/back-to-ahut/" title="返回 ZWP 个人产出集">← 返回主站</a>
+          <button id="time" title="调整时间 T">
+            <svg><use id="weather" href="#sun" /></svg><strong id="hour"></strong
+            ><span id="period"></span></button
+          ><button id="pause" title="暂停与操作说明 Esc" aria-label="暂停">
+            <svg><path d="M8 5v14M16 5v14" stroke-width="3.5" /></svg>
+          </button>
+        </div>
+      </header>
+      <div id="north">
+        <i></i>
+        <div id="bearing"></div>
+      </div>
+      <button id="radar" title="校园地图 M">
+        <canvas width="340" height="340" id="map"></canvas><span id="needle">N</span>
+      </button>
+      <div id="stick"><i></i></div>
+      <div id="hints"><span id="walkingKeys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> <span id="run">跑步</span>　拖动转向</span>
+<span id="cyclingKeys" hidden><kbd>W</kbd> 蹬车　<kbd>S</kbd> 刹停后倒车　<kbd>空格</kbd> 刹车</span></div>
+      <div id="controls">
+        <div id="speed" hidden><span id="reverse" hidden>倒车</span><b></b> km/h</div>
+        <button id="door" hidden></button>
+        <button id="ride">
+          <svg><use href="#bikeIcon" /></svg><span>骑车</span><kbd>B</kbd>
+        </button>
+        <button id="view" title="切换第一或第三人称 V">
+          <svg><use href="#eye" /></svg><span>视角</span><kbd>V</kbd>
+        </button>
+        <button id="fly">
+          <svg><use href="#air" /></svg><span>俯瞰</span><kbd>F</kbd>
+        </button>
+        <button id="atlas">
+          <svg><use href="#mapIcon" /></svg><span>地图</span><kbd>M</kbd>
+        </button>
+      </div>
+      <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >© OpenStreetMap contributors · ODbL</a
+      >
+    </div>
+    <div id="overlay" hidden>
+      <section id="panel">
+        <div class="heading">
+          <h2 id="title"></h2>
+          <button id="close" aria-label="关闭">
+            <svg><use href="#x" /></svg>
+          </button>
+        </div>
+        <div id="planner" hidden>
+          <canvas id="plan" width="2496" height="1728"></canvas>
+          <div id="destinations"></div>
+          <small id="note">点击校内空地或下方地名传送</small>
+        </div>
+        <div id="clock" hidden>
+          <output id="preview"></output
+          ><input id="slider" type="range" min="0" max="1439" aria-label="校内时间" />
+          <div class="row" id="periods">
+            <button data-minute="370">清晨</button><button data-minute="735">正午</button
+            ><button data-minute="1078">日落</button><button data-minute="1290">夜晚</button>
+          </div>
+          <p>时间流速</p>
+          <div class="row" id="rates">
+            <button data-rate="0">固定</button><button data-rate=".5">慢速</button
+            ><button data-rate="1">正常</button><button data-rate="6">快速</button>
+          </div>
+          <button class="primary" id="resume">返回校园</button>
+        </div>
+        <div id="guide" hidden>
+          <p>WASD 或方向键移动，拖动画面环顾，按住 Shift 加速。触屏用左侧摇杆移动。</p>
+          <p>B 骑车或下车，W 蹬车，A / D 转向，按住 S 或向后拉摇杆可刹停后倒车，空格只刹车。</p>
+          <p>M 打开地图传送，F 俯瞰，V 切换视角，T 调整昼夜。步行靠近 K1 或数理楼入口可按 E 进出。</p>
+          <div class="row">
+            <button id="person">更换人物 C</button><button id="full">全屏</button
+            ><button id="reset">回校门</button>
+          </div>
+          <a class="guide-home" href="/works/back-to-ahut/">← 返回 ZWP 个人产出集</a>
+          <button class="primary" id="back">继续探索</button>
+        </div>
+      </section>
+    </div>
+    <div id="loading">
+      <small>安徽工业大学　/　秀山校区</small><strong>重返安工大</strong>
+      <div id="status">正在载入校园</div>
+      <div id="loadtrack"><div id="loadbar"></div></div>
+      <a id="loading-back" href="/works/back-to-ahut/">← 返回 ZWP 个人产出集</a>
+    </div>
+    <script src="game.js"></script>
+  </body>
+</html>

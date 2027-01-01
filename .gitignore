@@ -15,4 +15,6 @@ clipboard-site/.cloudflare/
 clipboard-site/.wrangler/
 fire-twin-site/node_modules/
 fire-twin-site/dist/
+ahut-campus-site/node_modules/
+ahut-campus-site/dist/
 deploy/

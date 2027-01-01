@@ -384,6 +384,12 @@ function buildSitemapXml() {
       changefreq: 'monthly',
       priority: '0.9'
     },
+    {
+      loc: `${siteOrigin}/ahut-campus/`,
+      lastmod: defaultLastMod,
+      changefreq: 'monthly',
+      priority: '0.9'
+    },
     ...worksList.map((work) => ({
       loc: `${siteOrigin}/works/${encodeURIComponent(work.id)}/`,
       lastmod: defaultLastMod,
@@ -454,12 +460,24 @@ async function main() {
     console.warn('[SEO] fire-twin-site/dist not found; skipped copying /fire-twin/ assets.')
   }
 
+  const ahutDistDir = path.join(rootDir, 'ahut-campus-site/dist')
+  const ahutOutDir = path.join(distDir, 'ahut-campus')
+  let ahutCopied = false
+  try {
+    await fs.access(path.join(ahutDistDir, 'index.html'))
+    await fs.rm(ahutOutDir, { recursive: true, force: true })
+    await fs.cp(ahutDistDir, ahutOutDir, { recursive: true })
+    ahutCopied = true
+  } catch {
+    console.warn('[SEO] ahut-campus-site/dist not found; skipped copying /ahut-campus/ assets.')
+  }
+
   const sitemapXml = buildSitemapXml()
   await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8')
   await fs.writeFile(path.join(rootDir, 'public/sitemap.xml'), sitemapXml, 'utf8')
 
   console.log(
-    `[SEO] Generated ${worksList.length} static work pages + ${blogArticles.length} static article pages + /interview/${fireTwinCopied ? ' + /fire-twin/' : ''} and updated sitemap.xml (${worksList.length + blogArticles.length + 3} URLs).`
+    `[SEO] Generated ${worksList.length} static work pages + ${blogArticles.length} static article pages + /interview/${fireTwinCopied ? ' + /fire-twin/' : ''}${ahutCopied ? ' + /ahut-campus/' : ''} and updated sitemap.xml (${worksList.length + blogArticles.length + 4} URLs).`
   )
 }
 

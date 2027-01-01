@@ -155,6 +155,83 @@ export const worksList = [
     relatedArticleId: 'netty-10k'
   },
   {
+    id: 'back-to-ahut',
+    featured: 'secondary',
+    categories: ['ai-web'],
+    platforms: ['Web', 'WebGL2 3D'],
+    isOpenSource: false,
+    status: '在线 3D 校园漫游 · WebGL 2',
+    license: '纯前端 3D 自由探索',
+    year: '2026',
+    version: 'Three.js · OSM · WebGL 2',
+    accentColor: '#f59e0b',
+    accentGlow: 'rgba(245, 158, 11, 0.30)',
+    title: '重返安工大 · 秀山漫游',
+    tagline: '基于 Three.js 与 OpenStreetMap 地理数据构建的安徽工业大学秀山校区 WebGL 2 三维自由探索世界',
+    summary:
+      '从午后 14:32 的秀山校区东南门题名石出发，在约 1,573 × 1,014 米的开放校园三维世界中自由步行、单车骑行、昼夜流转、航拍俯瞰与全图传送。保留公开地理数据中的 115 处建筑轮廓、111 条道路与 28 栋标注宿舍楼，涵盖振华图书馆湖畔、西田径场、慧中路、六食堂与东区阶梯教室，支持三主角切换、第一/第三人称视角，并可步入 K1 四人寝与数理楼四楼教室室内场景。',
+    motivation: [
+      '大学校园里的许多记忆都附着在具体的空间动线上：午后东南门题名石前的树荫、沿着慧中路骑车去西田径场的微风、傍晚振华图书馆湖桥上的落日，以及夜晚亮起车灯回宿舍楼下的小路。',
+      '我希望用纯 Web 前端把安徽工业大学秀山校区做成一座打开浏览器就能随时回去走一走的 3D 数字校园——没有任务顺序和时间限制，既能慢悠悠散步骑车，也能一键调成日落或夜景重温校园时光。'
+    ],
+    highlights: [
+      '真实尺度开放校园漫游：以东经 118.548°、北纬 31.676° 为原点按米级投影构建 1,573 × 1,014 米校区，还原 115 处建筑轮廓、28 栋标注宿舍楼（A–N 与 6/7/8 号楼）、校园湖面与行道树荫',
+      '步行、骑行与昼夜流转系统：支持 WASD / 摇杆步行与跑步、B 键随时上下单车（滑行/刹车/倒车、天黑自动开启车灯）、24 分钟动态昼夜循环与清晨/正午/日落/夜晚一键切换',
+      '全图传送、航拍俯瞰与室内探索：M 键打开校园全图点击空地或宿舍号瞬移，F 键自由升降俯瞰校园，C 键轮换三名主角、V 键切换第一/第三人称，靠近 K1 与数理楼入口按 E 可进出四人寝与四楼教室',
+      '鲜活的校园生态与 Web 轻量化加载：内置沿真实路网步行、骑车、操场跑步与教室自习的学生群体，网页版将 3D 场景与角色模型拆分为异步并行加载流，大幅降低首屏体积并保留实时进度反馈'
+    ],
+    architecture: [
+      '基于 OpenStreetMap 公开地理数据经 Python 管线提取建筑轮廓、道路网与绿地水系，结合 1 米精度栅格通行图与程序化建筑立面、楼梯、题名石、球场及绿化生成完整三维秀山校区。',
+      '采用 Three.js WebGL 2 渲染管线，结合 Poly Haven HDR 天空光照、自定义昼夜大气着色器、湖面实时镜像反射（Reflector）、动态路灯辉光与骨骼动画状态机驱动骑行和校园 NPC 群体。',
+      '为适配边缘静态托管与公网快速访问，将原 56 MB 单文件离线版拆分为 ~770 KB 核心脚本与独立分块 .glb / .hdr 资产，首屏并行按需加载（体积缩减约 60%），并在进入校园后后台静默预取备用主角高精度模型。'
+    ],
+    stack: ['Three.js', 'WebGL 2', 'GLSL', 'OpenStreetMap', 'glTF / GLB', 'esbuild'],
+    previewImage: '/showcase/app-ahut-gate.jpg',
+    gallery: [
+      {
+        src: '/showcase/app-ahut-gate.jpg',
+        label: '东南门与题名石',
+        alt: '重返安工大秀山校区东南门题名石与午后林荫道实机画面'
+      },
+      {
+        src: '/showcase/app-ahut-library-aerial.jpg',
+        label: '振华图书馆航拍',
+        alt: '重返安工大振华图书馆、湖面与连廊高空俯瞰画面'
+      },
+      {
+        src: '/showcase/app-ahut-library-dusk.jpg',
+        label: '图书馆湖畔日落',
+        alt: '重返安工大傍晚日落时分振华图书馆湖桥视角'
+      },
+      {
+        src: '/showcase/app-ahut-cycling.jpg',
+        label: 'K1 公寓单车骑行',
+        alt: '重返安工大 K1 学生公寓林荫道骑行实机画面'
+      },
+      {
+        src: '/showcase/app-ahut-night.jpg',
+        label: '东南门夜景车灯',
+        alt: '重返安工大夜晚东南门骑行自动开启车灯画面'
+      },
+      {
+        src: '/showcase/app-ahut-map.jpg',
+        label: '秀山校区交互地图',
+        alt: '重返安工大秀山校区全图与 28 栋宿舍楼传送界面'
+      }
+    ],
+    links: [
+      {
+        label: '进入 3D 秀山校区漫游 ↗',
+        href: '/ahut-campus/'
+      },
+      {
+        label: '交流与反馈 →',
+        href: '#about',
+        internal: true
+      }
+    ]
+  },
+  {
     id: 'velovpn',
     categories: ['desktop', 'open-source'],
     platforms: ['macOS', 'Windows'],

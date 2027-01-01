@@ -98,6 +98,7 @@ const emit = defineEmits(['open-work'])
 const shortLabels = {
   'ai-mock-interviewer': 'AI 模拟面试官',
   'fire-digital-twin': '智慧消防数字孪生',
+  'back-to-ahut': '重返安工大 3D',
   velovpn: 'VeloVPN 双端',
   'clipboard-manager-mac': 'Clipboard macOS',
   'clipboard-manager-win': 'Clipboard Windows',
@@ -110,9 +111,9 @@ const fanWorks = computed(() => {
   const preferredOrder = [
     'ai-mock-interviewer',
     'fire-digital-twin',
+    'back-to-ahut',
     'velovpn',
-    'clipboard-manager-mac',
-    'clipboard-manager-win'
+    'clipboard-manager-mac'
   ]
   const picked = preferredOrder
     .map((id) => props.works.find((w) => w.id === id))
