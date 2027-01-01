@@ -1,4 +1,5 @@
-import { stairSurface, libraryYaw } from './stairs.js'
+import { librarySurface } from './library.js'
+import { diningWest, stairSurface, behindPortal, libraryYaw, diningEast, northGate } from './stairs.js'
 import { landmark, markWaterfront, clearing, signLocation, photoStop } from './lakeside.js'
 import { dorms } from './residences.js'
 import { entrance, entranceSurface, nearGate, gateAngle } from './gate.js'
@@ -168,31 +169,17 @@ for (let c of [ground, map, walk]) {
   if (c !== walk)
     for (const d of dorms) {
       const { x, z, length } = d.facade
-      if (d.id !== 'K1')
-        draw(
-          c,
-          [
-            [x - length * 0.5, z + 8.8],
-            [x + length * 0.5, z + 8.8],
-          ],
-          '#efdfc3',
-          3.28,
-        )
-      draw(
-        c,
-        [
-          [x, z],
-          [x, z + 9.3],
-        ],
-        '#efdfc3',
-        5.2,
-      )
+      if (d.id !== 'K1') draw(c, [d.project(-length * 0.5, 7), d.project(length * 0.5, 7)], '#efdfc3', 3.28)
+      draw(c, [[x, z], d.project(0, 8)], '#efdfc3', 5.2)
     }
   if (c !== walk) {
     for (const [x, z, a, length, width] of [
       [-37, 275, 2.35, 18.2, 9.8],
       [322.5, -45, -pi / 2, 12.28, 12],
       [355, -24.9, 0, 25, 13.8],
+      [diningEast.x, diningEast.z, diningEast.yaw, 22, 16],
+      [diningWest.x, diningWest.z, diningWest.yaw, 18, 11],
+      [northGate.x, northGate.z, northGate.yaw, 21, 29],
       [278, -248, -pi / 2, 9, 9.5],
     ]) {
       c.save()
@@ -251,6 +238,11 @@ function obstacle(x, z, angle, rects) {
   for (const r of rects) walk.fillRect(...r)
   walk.restore()
 }
+obstacle(northGate.x, northGate.z, -northGate.yaw, [
+  [-63, 0, 54, 5.53],
+  [9, 0, 54, 5.53],
+  [-9, 0, 18, 2.56],
+])
 obstacle(-457, 90, 0.36, [
   [-25, -45, 51, 90],
   [-20, 45, 42, 62],
@@ -258,7 +250,7 @@ obstacle(-457, 90, 0.36, [
 obstacle(-419, 104, 0.36, [[-8, -38, 9, 76]])
 obstacle(104.51, 136.02, Math.atan2(40.09, 126.88), [
   [-56, 0, 112, 1.95],
-  [-5.4, 4.2, 10.8, 5.5],
+  [-5.4, 5, 10.8, 4.7],
   [-7.6, 9.7, 15.2, 6.5],
   ...[-1, 1].flatMap((d) => [
     [32 * d - 21, 4, 42, 10],
@@ -294,13 +286,22 @@ for (const c of [ground, map, walk]) markWaterfront(c, c === walk)
 const grid = walk.getImageData(0, 0, W, H).data
 const index = (x, z) => Math.floor(z + Z) * W + Math.floor(x + X)
 const pass = (i) => grid[i * 4] > 85
-export const open = (x, z) => Math.abs(x) < X - 1 && z > -Z + 1 && z < H - Z - 1 && pass(index(x, z))
+export function open(x, z) {
+  const room = librarySurface(x, z)
+  return room ? !room.blocked : Math.abs(x) < X - 1 && z > -Z + 1 && z < H - Z - 1 && pass(index(x, z))
+}
 // A shore or a bike rack stops the rider but should not push the camera inside the backpack.
 const solid = make(1)
 for (const [, , p, holes] of houses) draw(solid, p, 'white', 0, holes)
 const solidPixels = solid.getImageData(0, 0, W, H).data
-export const cameraClear = (x, z) =>
-  !solidPixels[4 * index(x, z)] && !(x > 264 && x < 270 && z < -295 && z > -296.6)
+export function cameraClear(x, z) {
+  const room = librarySurface(x, z)
+  return room
+    ? !room.blocked
+    : !behindPortal(x, z) &&
+        !solidPixels[4 * index(x, z)] &&
+        !(x > 264 && x < 270 && z < -295 && z > -296.6)
+}
 export function closest(x, z) {
   for (let r = 0; r < 85; r++)
     for (let a = 0; a < 6.28; a += 1 / (r + 1)) {
@@ -368,13 +369,33 @@ export function chart(c, x, z, heading, small) {
   if (small) {
     c.translate(170, 170)
     c.rotate(heading)
-    c.scale(1.46, 1.46)
+    const zoom = librarySurface(x, z) ? 4.4 : 1.46
+    c.scale(zoom, zoom)
     c.translate(-x, -z)
   } else {
     c.scale(size / W, size / W)
     c.translate(X, Z)
   }
   c.drawImage(navigation, -X, -Z)
+  // Paint the passage and the stair branch in campus coordinates.
+  if (small && librarySurface(x, z)) {
+    c.fillStyle = '#f5ebd0'
+    for (const rect of [
+      [79, 64, 32, 25],
+      [98, 89, 12, 46],
+      [101, 59, 5, 6],
+      [102, 134, 5, 5],
+      [111, 76, 9, 4],
+      [120, 64, 23, 25],
+    ])
+      c.fillRect(...rect)
+    c.fillStyle = '#a07648'
+    for (let j = 111; j < 120; j += 1.4) c.fillRect(j, 76, 0.6, 4)
+    c.fillStyle = '#647874'
+    for (const a of [81, 84, 87, 90]) for (const b of [69, 80]) c.fillRect(a, b, 1.35, 6)
+    for (const a of [124, 129, 134, 139])
+      for (const b of [69, 75, 81, 87]) c.fillRect(a - 1.6, b - 1, 3.2, 2)
+  }
   if (small) {
     for (const {
       center: [a, b, n],
@@ -418,7 +439,8 @@ export function chart(c, x, z, heading, small) {
   }
   c.translate(x, z)
   c.rotate(-heading)
-  c.scale(small ? 1 : 1.7, small ? 1 : 1.7)
+  const scale = small ? (librarySurface(x, z) ? 0.36 : 1) : 1.7
+  c.scale(scale, scale)
   const arrow = [
     [0, -13],
     [9, 9],
@@ -455,7 +477,7 @@ export function create(s, skyBuffer) {
   mesh(s, new T.PlaneGeometry(W, H), terrain(tex, shadeMap), 0, 0, H / 2 - Z).rotation.x = -pi / 2
   const showGrass = meadow(s, tex, shadeMap)
   architecture(s, houses)
-  streetDetails(s, roads)
+  streetDetails(s, roads, width)
   sportsSurface(s, courts)
   for (let [x, z] of courts) for (let d of [-1, 1]) hoop(s, z + 13 * d, d > 0 ? pi : 0).position.x = x
   // West grandstand aligned to the long axis of the athletics track.
@@ -473,6 +495,14 @@ export function create(s, skyBuffer) {
   const plants = grove(s)
   const plaza = (a, b) =>
     clearing(a, b) ||
+    !!librarySurface(a, b) ||
+    (a > 302 && a < 324 && Math.abs(b - diningWest.z) < 7.2) ||
+    dorms.some((d) => {
+      const [x, z] = d.project(0, 4.5)
+      return (x - a) ** 2 + (z - b) ** 2 < 25
+    }) ||
+    (a > 391 && a < 415 && b > -47 && b < -28) ||
+    (a > 88 && a < 119 && b > 32 && b < 63) ||
     (a > 308 && a < 324 && Math.abs(b + 45) < 6) ||
     (a > 348 && a < 362 && b > -26 && b < -5) ||
     (a > -40 && a < -23 && b > 261 && b < 275)
@@ -551,13 +581,13 @@ export function create(s, skyBuffer) {
   for (let x = 228; x < 334; x += 6) if (Math.abs(x - 267) > 5) plants.hedge(x, -287.58, 6, -0.01, 0.73)
   for (const {
     id,
-    facade: { x, z, length },
+    facade: { length, yaw },
+    project,
   } of dorms) {
     if (id === 'K1') continue
     for (let d of [-1, 1])
       for (let i = 7; i < length * 0.5 - 1; i += 7.2) {
-        const u = x + i * d,
-          v = z + 5.44
+        const [u, v] = project(i * d, 5.44)
         if (
           !open(u, v) ||
           grid[4 * index(u, v)] > 180 ||
@@ -565,7 +595,7 @@ export function create(s, skyBuffer) {
         )
           continue
         plants.tree(u, v, 0.88 + rand() * 0.28)
-        plants.hedge(u, v - 1.21, 6.84, 0, 0.63)
+        plants.hedge(...project(i * d, 4.23), 6.84, yaw, 0.63)
       }
   }
   // Scatter vegetation only inside mapped green spaces, leaving courts and crossings clear.
@@ -580,6 +610,7 @@ export function create(s, skyBuffer) {
     const x = ((i / 4) % W) - X,
       z = Math.floor(i / 4 / W) - Z
     if (
+      plaza(x, z) ||
       nearGate(x, z) ||
       !open(x, z) ||
       grid[i] > 180 ||
@@ -630,7 +661,7 @@ export function create(s, skyBuffer) {
     showGrass(flying)
     const light = weather(hour, clock, pos, flying, sky)
     signLighting(light.night)
-    uplights.emissiveIntensity = light.night * 0.42
+    uplights(light.night, pos, flying)
     return light
   }
   const markers = group(s)

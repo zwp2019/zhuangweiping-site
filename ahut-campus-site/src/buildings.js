@@ -1,4 +1,4 @@
-import { outdoorSteps, libraryYaw } from './stairs.js'
+import { outdoorSteps, libraryYaw, northGate, diningWest, diningEast } from './stairs.js'
 import { dormDetail } from './residences.js'
 import * as T from 'three'
 import { pi, mesh, rand, box, group, cyl, rod, paint, batch, ball, sign } from './art.js'
@@ -305,6 +305,12 @@ function volume(scene, p, holes, style, levels) {
   for (let i = g.groups[1].start; i < position.count; i += 6) {
     const a = position.getX(i),
       b = position.getY(i)
+    // Leave the upper storeys above the two portals and the shared wing seam.
+    if (style === 'library') {
+      const xs = Array.from({ length: 6 }, (_, j) => position.getX(i + j))
+      if (Math.min(...xs) < 100 && Math.max(...xs) > 109)
+        for (let k = i; k < i + 6; k++) if (position.getZ(k) < 1) position.setZ(k, 9)
+    }
     let width = 0
     for (let k = i; k < i + 6; k++)
       width = Math.max(width, Math.hypot(position.getX(k) - a, position.getY(k) - b))
@@ -350,11 +356,14 @@ export function architecture(scene, houses) {
             : /机械|工创|材料|冶金/.test(name)
               ? 'lab'
               : 'class'
-    const levels = modern
-      ? 5
-      : style === 'library'
-        ? 6
-        : +n || (/食堂|餐厅|澡堂/.test(name) ? 2 : /门/.test(name) ? 1 : 6)
+    const sixth = name === '第六、第七学生食堂'
+    const levels = sixth
+      ? 2
+      : modern
+        ? 5
+        : style === 'library'
+          ? 6
+          : +n || (/食堂|餐厅|澡堂/.test(name) ? 2 : /门/.test(name) ? 1 : 6)
     if (name === '东区阶梯教室') {
       lectureHall(scene, p)
       continue
@@ -385,8 +394,14 @@ export function architecture(scene, houses) {
         }
         box(f, 0xcac3b4, 0, height + 0.44, -sense * 0.18, w + 0.19, 0.21, 1.31)
       }
+      if (style === 'library' && Math.min(a[0], b[0]) < 100 && Math.max(a[0], b[0]) > 109) continue
       if (w < 9) continue
       const side = -sense
+      if (sixth) {
+        // The projecting eastern bay has its own stair portal and glazing.
+        if (Math.min(a[0], b[0]) < diningEast.x - 0.1) hallBays(f, w, side, Math.min(a[0], b[0]) > 386)
+        continue
+      }
       if (style === 'class' && w > 24) {
         box(f, 0x696961, 0, height + 1.38, side * 0.42, w + 0.64, 0.17, 2.57)
         for (let k = 0; k <= count; k++)
@@ -543,10 +558,11 @@ export function architecture(scene, houses) {
     batch(o)
   }
   library(scene)
+  northLibrary(scene)
+  diningEntrance(scene)
   gym(scene)
   for (let [x, z, a, label, w] of [
     [267, -296.35, 0, 'K1 学生公寓', 6],
-    [315, -302.82, 0, 'K1', 4],
     [355, -24.9, 0, '第六 · 第七食堂', 11],
     [322.5, -45, -pi / 2, '第六食堂', 8],
     [-37, 275, 2.35, '数理楼', 6],
@@ -654,15 +670,211 @@ export function architecture(scene, houses) {
     batch(o)
   }
 }
+// The east end of the dining hall projects beyond the long classroom-facing wall.
+function diningEntrance(scene) {
+  const west = group(scene, diningWest.x, 0, diningWest.z)
+  west.rotation.y = diningWest.yaw
+  const level = outdoorSteps(west, {
+    width: 7.6,
+    count: 30,
+    front: 13.42,
+    tread: 0.34,
+    rise: 0.175,
+    parapet: true,
+  })
+  const porch = group(west, 0, level, 0)
+  box(porch, 0x533d34, 0, 1.58, 0.47, 8, 3.16, 0.84)
+  vestibule(porch, 6.9, true)
+  for (const d of [-1, 1]) box(porch, 0x984d39, d * 3.65, 1.59, 1.1, 0.58, 3.2, 1.58)
+  box(porch, 0xd2c6ae, 0, 3.39, 1.8, 8.6, 0.52, 3.7)
+  sign(porch, '第六食堂   ·   二楼', 0, 3.39, 3.67, 4.8, 0.47, '#644337')
+  batch(west)
+  const east = group(scene, diningEast.x, 0, diningEast.z)
+  east.rotation.y = diningEast.yaw
+  const top = outdoorSteps(east, {
+    width: 8.6,
+    count: 30,
+    front: 13.42,
+    tread: 0.34,
+    rise: 0.175,
+    parapet: true,
+  })
+  const landing = group(east, 0, top, 0)
+  const brick = paint(1536, 768, (c, w, h) => {
+    c.fillStyle = '#a87a69'
+    c.fillRect(0, 0, w, h)
+    for (let j = 0; j < 96; j++)
+      for (let i = -1; i < 64; i++) {
+        const tone = (i * 13 + j * 23 + i * j) % 18
+        c.fillStyle = 'rgb(' + (158 + tone) + ',' + (90 + tone) + ',' + (67 + tone) + ')'
+        c.fillRect(24 * i + 12 * (j % 2), 8 * j, 23.3, 7.45)
+      }
+  })
+  brick.anisotropy = 4
+  box(east, new T.MeshLambertMaterial({ map: brick }), 0, 4.74, 0.15, 18.37, 9.41, 0.64)
+  box(east, 0xe5dbca, 0, 9.42, 0.45, 18.56, 0.72, 0.81)
+  box(east, 0x5d5b55, 0, 9.86, 0.49, 18.68, 0.16, 0.94)
+  box(east, 0x312e2a, 0, 6.86, 0.57, 10, 3.32, 0.27)
+  vestibule(landing, 8.54, true)
+  for (const d of [-1, 1]) {
+    box(east, 0xa06047, d * 4.98, 4.29, 0.64, 0.72, 8.58, 1.34)
+    for (const h of [2.68, 6.99]) {
+      const x = d * 6.96
+      box(east, 0x4f423d, x, h, 0.51, 1.67, 2.24, 0.12)
+      box(east, mirror, x, h, 0.59, 1.49, 2.09, 0.061)
+      box(east, 0xb4aa97, x, h, 0.64, 0.053, 2.11, 0.076)
+      box(east, 0xb4aa97, x, h + 0.49, 0.64, 1.52, 0.06, 0.076)
+      box(east, 0xe0d9c9, x, h - 1.16, 0.68, 1.88, 0.105, 0.53)
+    }
+    cyl(east, 0x898579, d * 8.65, 4.65, 0.62, 0.077, 9.29)
+  }
+  box(landing, 0x807e75, 0, 3.31, 1.78, 10.56, 0.24, 3.82)
+  box(landing, 0xc3bdb1, 0, 3.62, 3.65, 10.62, 0.85, 0.17)
+  sign(landing, '第 六 学 生 食 堂', 0, 3.64, 3.75, 6.5, 0.71, '#bcb6aa', '#382c26')
+  for (let k = -4; k <= 4; k++) box(landing, 0x524e4a, k * 1.06, 3.17, 1.84, 0.053, 0.095, 3.23)
+  for (const x of [-3, 0, 3]) box(landing, 0xffe7b1, x, 3.09, 2.76, 1.42, 0.052, 0.23)
+  batch(east)
+}
+function hallBays(f, width, side, narrow) {
+  const count = Math.round(width / 4.45),
+    bay = width / count
+  for (const y of [4.57, 9.39]) {
+    box(f, 0xddd4c4, 0, y, side * 0.32, width, 0.39, 0.87)
+    box(f, rail, 0, y + 0.238, side * 0.36, width, 0.072, 0.96)
+  }
+  for (let k = 0; k < count; k++) {
+    const x = bay * (k + 0.5) - width / 2
+    for (const y of [2.48, 7.08]) {
+      box(f, 0x9e604a, x, y, side * 0.12, bay, 4.26, 0.29)
+      if (narrow) {
+        box(f, 0x473a34, x, y, side * 0.28, 1.77, 2.13, 0.13)
+        box(f, mirror, x, y, side * 0.38, 1.55, 1.94, 0.087)
+        box(f, 0xb2afa6, x, y, side * 0.44, 0.064, 1.94, 0.08)
+        box(f, 0x978d80, x, y + 0.38, side * 0.44, 1.68, 0.07, 0.08)
+        box(f, 0xe0d7ca, x, y - 1.09, side * 0.45, 1.88, 0.092, 0.52)
+        continue
+      }
+      box(f, 0x493a34, x, y, side * 0.28, bay * 0.78, 2.91, 0.14)
+      for (const j of [-1, 0, 1]) {
+        const u = x + j * bay * 0.24
+        box(f, mirror, u, y, side * 0.36, bay * 0.234, 2.7, 0.06)
+        box(f, 0xafa99c, u, y + 0.7, side * 0.42, bay * 0.24, 0.061, 0.071)
+      }
+      box(f, 0xe5dace, x, y - 1.47, side * 0.48, bay * 0.81, 0.11, 0.6)
+    }
+    box(f, 0x864735, x - bay / 2, 4.64, side * 0.26, 0.48, 9.24, 0.73)
+  }
+}
+function libraryPortal(root, height, depth) {
+  const gate = group(root, 0, height, depth)
+  for (const d of [-1, 1]) box(gate, 0x496477, d * 3.1, 1.6, 0.8, 1.5, 3.2, 0.12)
+  for (const d of [-1, 1]) {
+    for (const x of [2.43, 3.69]) {
+      box(gate, 0x563831, d * x, 1.93, 1.35, 0.35, 3.86, 0.69)
+      box(gate, 0xe7e2d5, d * x, 4.09, 1.35, 0.26, 0.47, 0.26)
+    }
+    box(gate, 0x50403b, d * 3.09, 3.3, 1.35, 1.4, 0.32, 0.71)
+  }
+  box(gate, 0x5f4438, 0, 3.56, 1.35, 5.29, 0.71, 1.29)
+  sign(gate, '振 华 图 书 馆', 0, 3.55, 2.007, 4.16, 0.53, '#614438', '#f4e4bb')
+}
+// The north elevation faces the straight approach road. The lakeside wing sits at a different angle.
+function portalWall(root, mat, z, w, yMax, depth, lintel) {
+  for (const d of [-1, 1]) box(root, mat, (d * (w + 4.6)) / 4, yMax / 2, z, (w - 4.6) / 2, yMax, depth)
+  box(root, mat, 0, (lintel + yMax) / 2, z, 4.6, yMax - lintel, depth)
+}
+function northLibrary(scene) {
+  const root = group(scene, northGate.x, 0, northGate.z)
+  root.rotation.y = northGate.yaw
+  const top = outdoorSteps(root, {
+    width: 18,
+    count: 28,
+    tread: 0.37,
+    rise: 0.17,
+    front: 14.86,
+    parapet: true,
+  })
+  const stone = 0xdad3c5
+  portalWall(root, 0x38414a, 0.49, 125.7, 26.3, 1.24, 8.15)
+  box(root, stone, 0, 24.61, 2.52, 126.13, 4.57, 5.42)
+  for (let k = -12; k <= 12; k++) {
+    box(root, 0x706f69, k * 4, 24.6, 5.27, 2.82, 2.9, 0.15)
+    box(root, mirror, k * 4, 24.6, 5.37, 2.51, 2.62, 0.12)
+    box(root, 0xb1aea7, k * 4, 24.6, 5.45, 0.075, 2.64, 0.1)
+  }
+  for (const d of [-1, 1]) {
+    box(root, stone, 57.36 * d, 13.3, 2.47, 11.5, 26.62, 5.58)
+    box(root, 0x494744, 58 * d, 13.7, 5.272, 1.17, 22.85, 0.2)
+    for (let j = 0; j < 6; j++) box(root, stone, 58 * d, 3.96 * j + 3.44, 5.38, 1.21, 0.81, 0.24)
+    for (let i = 0; i < 5; i++) {
+      const y = 2.08 + 3.93 * i
+      box(root, 0x746e68, 46 * d, y - 1.91, 1.47, 10.97, 0.46, 1.42)
+      for (let j = 0; j < 4; j++) box(root, rail, (45.51 + j * 1.65) * d, y, 1.27, 0.086, 3.8, 0.18)
+    }
+    const wing = group(root, 28 * d, 0, 1.55)
+    box(wing, 0xa1998e, 0, 10.01, 0.19, 34, 20, 0.9)
+    for (let i = -3; i <= 3; i++)
+      for (let k = 0; k < 5; k++) {
+        const x = i * 4.72,
+          y = 2.14 + k * 3.91
+        box(wing, 0x534f49, x, y, 0.72, 3.24, 2.97, 0.17)
+        box(wing, mirror, x, y, 0.832, 2.92, 2.76, 0.054)
+        box(wing, rail, x, y, 0.92, 0.075, 2.78, 0.09)
+        box(wing, rail, x, y + 0.63, 0.92, 2.91, 0.074, 0.09)
+        box(wing, stone, x, y - 1.52, 1.02, 3.29, 0.096, 0.54)
+      }
+    box(root, 0xbcb6aa, d * 10.91, 10.2, 1.95, 0.91, 20.41, 2.03)
+  }
+  const blueGlass = new T.MeshStandardMaterial({
+    color: 0x57879e,
+    metalness: 0.47,
+    roughness: 0.14,
+    envMapIntensity: 1.7,
+    emissive: 0x102834,
+  })
+  portalWall(root, blueGlass, 1.18, 21, 14.2, 0.1, 8.15)
+  for (let i = -5; i <= 5; i++) box(root, 0x394850, i * 1.98, 11.2, 1.27, 0.078, 6, 0.08)
+  for (let i = 2; i < 6; i++) box(root, 0x394850, 0, 5.23 + i * 1.73, 1.28, 21, 0.068, 0.09)
+  for (const h of [13.96, 17.14, 20.3]) {
+    box(root, 0x989389, 0, h, 1.84, 21.68, 0.74, 2.28)
+    for (let k = -6; k <= 6; k++) box(root, rail, k * 1.58, h + 1.71, 1.41, 0.09, 2.68, 0.14)
+  }
+  libraryPortal(root, top, 1.03)
+  const banner = new T.MeshLambertMaterial({
+    map: paint(128, 384, (c, w, h) => {
+      c.fillStyle = '#b02e22'
+      c.fillRect(0, 0, w, h)
+      c.font = 'bold 39px serif'
+      c.textAlign = 'center'
+      c.fillStyle = '#fff1d9'
+      Array.from('安徽工业大学').forEach((letter, i) => c.fillText(letter, w / 2, 76 + i * 51))
+    }),
+  })
+  const cloth = new T.PlaneGeometry(0.87, 2.24)
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const x = 12.6 * d,
+        z = 14 + j * 6
+      cyl(root, 0x727577, x, 3.37, z, 0.084, 6.75)
+      cyl(root, 0xdad7c9, x, 6.78, z, 0.53, 0.072)
+      cyl(root, 0xfff5da, x, 6.69, z, 0.42, 0.091)
+      for (const side of [-1, 1]) {
+        mesh(root, cloth, banner, x + d * 0.54, 4.12, z + side * 0.01).rotation.y = side < 0 ? pi : 0
+      }
+    }
+  }
+  batch(root)
+}
 const yaw = libraryYaw
 function library(scene) {
   const root = group(scene, 104.51, 0, 136.02)
   root.rotation.y = yaw
   const h = 26.28
+  libraryPortal(root, 3.696, 1.36)
   // The central curtain wall and the recessed side bays sit behind the full-width brise-soleil.
-  box(root, mirror, 0, 14.05, 1.42, 21, 22.5, 0.46)
-  for (let j = -6; j <= 6; j++) box(root, 0x5d7480, j * 1.74, 14.1, 1.68, 0.053, 22.6, 0.11)
-  for (let j = 0; j <= 14; j++) box(root, 0x75909e, 0, 3.07 + j * 1.58, 1.71, 21, 0.054, 0.09)
+  portalWall(root, mirror, 1.42, 21, 25.3, 0.46, 7.04)
+  for (let j = -6; j <= 6; j++) box(root, 0x5d7480, j * 1.74, 16.2, 1.68, 0.053, 18.3, 0.11)
+  for (let j = 3; j <= 14; j++) box(root, 0x75909e, 0, 3.07 + j * 1.58, 1.71, 21, 0.054, 0.09)
   for (let d of [-1, 1]) {
     box(root, 0xd3cebe, d * 66.1, 13.7, 3.75, 1.36, 27.44, 8.8)
     box(root, 0xbfb6a3, d * 10.91, 14, 1.4, 0.96, 25.4, 3.1)
@@ -688,7 +900,7 @@ function library(scene) {
     back: 0.1,
     front: 11.45,
     count: 21,
-    tread: 0.39,
+    tread: 0.35,
     rise: 0.176,
     library: true,
   })

@@ -1,3 +1,4 @@
+import { librarySurface } from './library.js'
 import { precipitation } from './weather.js'
 import { deckHeight } from './lakeside.js'
 import * as T from 'three'
@@ -115,7 +116,7 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     uniforms.day.value = day
     uniforms.dusk.value = dusk
     uniforms.time.value = t
-    rainFX(t, pos, flying, day, rain, wetness)
+    rainFX(t, pos, flying || !!librarySurface(pos.x, pos.z), day, rain, wetness)
     lakes.choose(flying ? { y: 100 } : pos, wetness && !flying)
     const x = Math.floor(pos.x * 4) / 4,
       z = Math.floor(pos.z * 4) / 4

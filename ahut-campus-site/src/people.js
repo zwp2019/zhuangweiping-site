@@ -1,5 +1,6 @@
+import { dress } from './studentStyle.js'
 import { umbrella } from './umbrella.js'
-import { gateway } from './gate.js'
+import { gateway, approachEntrance } from './gate.js'
 import hero0 from '../assets/students/hoodie-teen-hero.glb'
 import hero1 from '../assets/students/teen-girl-hero.glb'
 import hero2 from '../assets/students/teen-character-hero.glb'
@@ -116,7 +117,7 @@ function solve(a, b, c, goal, pole) {
   )
   aim(b, c, goal)
 }
-export function actor(parent, index, detailed = false) {
+export function actor(parent, index, detailed = false, look = index) {
   const source = (detailed ? library[6 + index] : null) ?? library[index],
     root = group(parent),
     model = clone(source.scene)
@@ -132,7 +133,8 @@ export function actor(parent, index, detailed = false) {
   const scale = [1.03, 1.045, 1.07, 1.02, 1, 1][index]
   model.scale.setScalar(scale)
   // Slightly longer adult proportions, with the head pivot at the base of the skull.
-  bones.Head.scale.multiplyScalar(0.956)
+  dress(model, bones.Head, index, look)
+  bones.Head.scale.multiplyScalar(0.934)
   const contacts = detailed ? [blob(root, 0, 0, 0.119, 0.207), blob(root, 0, 0, 0.119, 0.207)] : []
   const mixer = new T.AnimationMixer(model)
   const actions = Object.fromEntries(source.animations.map((clip) => [clip.name, mixer.clipAction(clip)]))
@@ -380,7 +382,10 @@ export function campusLife(scene) {
         start: len * ((i + 0.22 + ((k * 7) % 10) * 0.056) / count + (k % 2)),
         v: sprint ? 3.45 : 1.12 + 0.08 * (k % 6),
         offset: offset || (k % 2 ? 1 : -1) * 0.56,
-        idx: sprint ? 4 : [2, 3, 1, 5, 5, 2, 1, 3][k % 8],
+        idx: sprint
+          ? [4, 2, 1, 2, 4, 0][k % 6]
+          : [0, 1, 2, 1, 0, 2, 1, 5, 2, 0, 1, 2, 0, 1, 4, 0, 2, 1, 0, 1][k % 20],
+        look: (k * 7 + Math.floor(k / 9) * 2) % 9,
         sprint,
       })
     }
@@ -461,7 +466,7 @@ export function campusLife(scene) {
     [122, -210, 121, -8],
     [-390, 5.8, -190, 5.3],
     [39, 299, 76, 184],
-    [...gateway(-9, 53), ...gateway(-9, -75)],
+    [...gateway(-10.5, 53), ...gateway(-10.5, -75)],
   ].map(([x, z, u, v], i) => ({
     x,
     z,
@@ -472,7 +477,7 @@ export function campusLife(scene) {
     bike: null,
     i,
   }))
-  const pool = Array.from({ length: 6 }, () => [])
+  const pool = Array.from({ length: 54 }, () => [])
   const crowd = group(scene)
   let t = 0
   return (dt, pos, day, hidden, eye, rain) => {
@@ -502,11 +507,12 @@ export function campusLife(scene) {
         open(x, z)
       if (!c.person && !visible) continue
       if (!c.person) {
-        c.person = actor(crowd, 1 + (c.i % 2))
+        c.person = actor(crowd, c.i % 3, false, (c.i + 3) % 9)
         c.bike = bicycle(crowd, 0x3d7b82)
       }
       c.person.root.visible = c.bike.root.visible = visible
       if (!visible) continue
+      approachEntrance(x, z)
       c.person.root.position.set(x, Math.max(elevation(x, z), walkway(x, z)), z)
       c.person.root.rotation.y = Math.atan2(c.dx, c.dz) + (q > 1 ? pi : 0)
       c.bike.root.position.copy(c.person.root.position)
@@ -526,6 +532,7 @@ export function campusLife(scene) {
       const u = pos.x - x,
         v = pos.z - z
       if (u * u + v * v > 80 ** 2) continue
+      approachEntrance(x, z)
       const along = sign * (u * h.dx + v * h.dz),
         across = v * h.dx - u * h.dz
       const clearance = rain ? 1.58 : 1.13
@@ -550,9 +557,9 @@ export function campusLife(scene) {
     }
     const used = pool.map(() => 0)
     for (const { x, z, r, angle, i } of near.sort((a, b) => a.dist - b.dist).slice(0, 16)) {
-      const j = r.idx,
+      const j = r.idx * 9 + r.look,
         k = used[j]++
-      const person = (pool[j][k] ??= actor(crowd, j))
+      const person = (pool[j][k] ??= actor(crowd, r.idx, false, r.look))
       const o = person.root
       o.visible = true
       o.position.set(x, Math.max(walkway(x, z), elevation(x, z)), z)

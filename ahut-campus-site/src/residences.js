@@ -21,21 +21,29 @@ for (const [name, , p] of geo.houses) {
     const yaw = -Math.atan2(dz, dx) + (sense > 0 ? pi : 0)
     walls.push({ x: (x + u) * 0.5, z: (z + v) * 0.5, length, yaw })
   }
-  const facade = walls.filter((w) => Math.cos(w.yaw) > 0.85).sort((a, b) => b.length - a.length)[0]
-  if (!facade) continue
+  // The map has footprints, not door nodes. Prefer the road-facing end
+  // on paired blocks. Keep the balcony/stair tower on the long elevation.
+  const frontage = walls.filter((w) => Math.cos(w.yaw) > 0.85).sort((a, b) => b.length - a.length)[0]
+  if (!frontage) continue
+  const direction = /^(G|J|H|L|A|B|C|D)/.test(id) ? 1 : /^(M|N|K[23]|E|F)/.test(id) ? -1 : 0
+  const facade =
+    (direction &&
+      walls
+        .filter((w) => w.length > 10 && direction * Math.sin(w.yaw) > 0.9)
+        .sort((a, b) => direction * (b.x - a.x))[0]) ||
+    frontage
   const { x, z, yaw } = facade
   const bounds = p.map((a) => a[1])
-  const center = [x, (Math.min(...bounds) + Math.max(...bounds)) * 0.5, id]
-  const approach = [
-    x - 3 * Math.cos(yaw) + 9 * Math.sin(yaw),
-    z + 3 * Math.sin(yaw) + 9 * Math.cos(yaw),
-    yaw - 0.21,
-    -0.12,
+  const center = [frontage.x, (Math.min(...bounds) + Math.max(...bounds)) * 0.5, id]
+  const project = (along, out) => [
+    x + along * Math.cos(yaw) + out * Math.sin(yaw),
+    z - along * Math.sin(yaw) + out * Math.cos(yaw),
   ]
+  const approach = [...project(-1.3, 7), yaw - 0.18, -0.12]
   const ends = [-1, 1]
     .map((d) => walls.filter((w) => d * Math.sin(w.yaw) > 0.85).sort((a, b) => d * (b.x - a.x))[0])
     .filter(Boolean)
-  dorms.push({ id, name, facade, center, ends, approach, walls })
+  dorms.push({ id, name, facade, frontage, project, center, ends, approach, walls })
 }
 function plaque(o, id, w, h, x, y, z) {
   const map = paint(384, 256, (c, W, H) => {
@@ -64,7 +72,7 @@ function plaque(o, id, w, h, x, y, z) {
 export function dormDetail(o, name, height) {
   const d = dorms.find((n) => n.name === name)
   if (!d) return
-  const { id, ends, facade: f } = d
+  const { id, ends, frontage: f } = d
   for (const w of ends) {
     const q = group(o, w.x, 0, w.z)
     q.rotation.y = w.yaw
@@ -77,7 +85,7 @@ export function dormDetail(o, name, height) {
   const trim = /^[GJ]/.test(id) ? 0x986851 : /^[HKL]/.test(id) ? 0x857e74 : 0x64666a
   // Projecting stair towers provide a break between the repeating balcony bays.
   if (f.length > 32) {
-    const tower = group(t, /^K1$/.test(id) ? 14 : f.length * 0.28, 0, 0)
+    const tower = group(t, /^K1$/.test(id) ? 14 : -f.length * 0.28, 0, 0)
     box(tower, trim, 0, height * 0.5, 0.69, 3.78, height + 0.6, 1.46)
     box(tower, 0x504e49, 0, height + 0.48, 0.74, 4.13, 0.28, 1.89)
     const n = /^[MN]/.test(id) ? 5 : 6
@@ -93,8 +101,10 @@ export function dormDetail(o, name, height) {
   box(t, trim, -side, height * 0.5, 0.51, 3.45, height, 1.06)
   plaque(t, id, 2.7, 1.8, -side, 6.31, 1.124)
   if (id === 'K1') return
-  const lift = outdoorSteps(t, { width: 5.32, count: 3, front: 3.85, rails: false })
-  const entry = group(t, 0, lift, 0)
+  const door = group(o, d.facade.x, 0, d.facade.z)
+  door.rotation.y = d.facade.yaw
+  const lift = outdoorSteps(door, { width: 5.32, count: 3, front: 3.85, rails: false })
+  const entry = group(door, 0, lift, 0)
   box(entry, 0x595652, 0, 1.51, 0.64, 5, 3, 1.44)
   for (let k = -2; k <= 2; k++) {
     box(entry, 0x293840, k * 0.92, 1.4, 1.38, 0.87, 2.66, 0.07)

@@ -57,6 +57,11 @@ export function terrain(tex, shade) {
  vec3 paving=texture2D(slabs,p/3.7).rgb*vec3(1.12,1.25,1.38);
  vec3 tar=texture2D(asphalt,p/6.8).rgb*.84+texture2D(asphalt,p.yx/11.).rgb*.52;
  tar*=.86+texture2D(asphalt,p/34.).r*1.8;
+ // The entrance apron is lighter and smoother than the surrounding asphalt.
+ vec2 gateDelta=p-vec2(1200.,150.);
+ vec2 apron=abs(vec2(dot(gateDelta,vec2(.91062,-.41323)),dot(gateDelta,vec2(.41323,.91062))));
+ float apronWeight=(1.-smoothstep(20.,23.,apron.x))*(1.-smoothstep(49.,61.,apron.y));
+ tar=mix(tar,vec3(.192,.177,.158)+tar*.24,apronWeight);
  float grassMask=smoothstep(.11,.16,tag.g-tag.r)*smoothstep(.11,.16,tag.g-tag.b);
  float walk=smoothstep(.59,.77,tag.r)*smoothstep(.42,.77,tag.g)*(1.-grassMask);
  float street=1.-smoothstep(.02,.074,abs(tag.r-tag.g)+abs(tag.g-tag.b));

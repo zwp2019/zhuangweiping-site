@@ -1,4 +1,4 @@
-import { nearGate } from './gate.js'
+import { roadPaint } from './roadPaint.js'
 import * as T from 'three'
 import { group, mesh, box, rod, paint, blob, rand, batch, pi } from './art.js'
 const white = 0xfff5db,
@@ -51,27 +51,9 @@ export function hoop(o, z, dir) {
   return p
 }
 
-export function streetDetails(scene, roads) {
+export function streetDetails(scene, roads, width) {
   const stripes = group(scene)
-  for (const [name, type, p, area] of roads) {
-    if (!name || area || type !== 'residential') continue
-    for (let i = 1; i < p.length; i++) {
-      const [x, z] = p[i - 1],
-        dx = p[i][0] - x,
-        dz = p[i][1] - z,
-        l = Math.hypot(dx, dz)
-      if (l < 8 || nearGate(x, z)) continue
-      const o = group(stripes, x, 0, z)
-      o.rotation.y = -Math.atan2(dz, dx)
-      for (let a = 4; a < l - 3; a += 6) box(o, 0xe8cc85, a, 0.013, 0, 2.9, 0.007, 0.12)
-      if (l > 18)
-        for (let d of [-1, 1]) {
-          box(o, 0xd5d4cc, l / 2, 0.012, d * 4.05, l - 10, 0.006, 0.1)
-          box(o, 0x908d80, l / 2, 0.041, d * 4.48, l - 10, 0.083, 0.17)
-        }
-      if (l > 74) for (let k = -5; k <= 5; k++) box(o, 0xd5d5ca, 8, 0.018, k * 0.72, 2.6, 0.009, 0.39)
-    }
-  }
+  roadPaint(scene, roads, width, stripes)
   for (const x of [226, 267, 310]) {
     for (let i = 0; i < 4; i++)
       box(stripes, 0x666962, x + i * 0.18, 0.022, -291.04 - (x - 226) * 0.011, 0.14, 0.028, 0.32)

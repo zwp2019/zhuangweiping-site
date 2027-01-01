@@ -2,6 +2,8 @@
 import * as T from 'three'
 import { box, group, rod, batch, sign, pi } from './art.js'
 
+import { librarySurface } from './library.js'
+export const diningWest = { x: 322.53, z: -57, yaw: -pi / 2 }
 export const libraryYaw = -Math.atan2(40.09, 126.88)
 export const libraryFoot = [
   104.51 + Math.cos(libraryYaw) * 9.35 + Math.sin(libraryYaw) * 17.6,
@@ -9,6 +11,28 @@ export const libraryFoot = [
   libraryYaw,
   -0.135,
 ]
+export const northGate = { x: 103.32, z: 62.05, yaw: pi - Math.atan2(1.04, 76.42) }
+export const diningEast = { x: 392.6, z: -37.42, yaw: pi / 2 }
+export function approachGate(gate, distance) {
+  return [gate.x + Math.sin(gate.yaw) * distance, gate.z + Math.cos(gate.yaw) * distance, gate.yaw, -0.15]
+}
+// Keep the camera in front of the projecting glass doors on both elevations.
+export function behindPortal(x, z) {
+  for (const entry of portals) {
+    const dx = x - entry.x,
+      dz = z - entry.z
+    const depth = dx * entry.s + dz * entry.c
+    if (depth > -0.7 && depth < entry.depth && Math.abs(dx * entry.c - dz * entry.s) < entry.half)
+      return true
+  }
+  return false
+}
+const portals = [
+  [northGate, 2.79, 11],
+  [diningEast, 1.52, 5],
+  [diningWest, 1.52, 5],
+  [{ x: 104.51, z: 136.02, yaw: libraryYaw }, 2.88, 11],
+].map(([g, depth, half]) => ({ ...g, depth, half, c: Math.cos(g.yaw), s: Math.sin(g.yaw) }))
 const flights = []
 function rail(o, x, front, tread, rise, count, back) {
   const end = front - (count - 1) * tread
@@ -42,7 +66,17 @@ function treads(o, width, back, front, count, tread, rise, hollow = false) {
 }
 export function outdoorSteps(
   parent,
-  { width, count, front, back = 0.38, tread = 0.34, rise = 0.15, rails = true, library = false },
+  {
+    width,
+    count,
+    front,
+    back = 0.38,
+    tread = 0.34,
+    rise = 0.15,
+    rails = true,
+    library = false,
+    parapet = false,
+  },
 ) {
   const o = group(parent)
   o.updateWorldMatrix(true, false)
@@ -52,13 +86,28 @@ export function outdoorSteps(
     c = e[0],
     s = e[8]
   const bars = library ? [-10.63, -6.15, 6.15, 10.63] : rails ? [-width / 2 + 0.15, width / 2 - 0.15] : []
-  flights.push({ x, z, c, s, half: width / 2, back, front, count, tread, rise, bars, library })
+  flights.push({ x, z, c, s, half: width / 2, back, front, count, tread, rise, bars, library, parapet })
   treads(o, width, back, front, count, tread, rise)
-  for (const u of bars) rail(o, u, front, tread, rise, count, library ? 2.1 : front - (count - 1) * tread)
+  if (parapet) {
+    for (const u of bars) {
+      for (let i = 0; i < count; i++) {
+        const edge = front - i * tread
+        const depth = i === count - 1 ? edge - back : tread
+        const h = (i + 1) * rise + 0.79
+        box(o, 0xafa99c, u, h / 2, edge - depth / 2, 0.42, h, depth)
+        box(o, 0xe1dacc, u, h, edge - depth / 2, 0.49, 0.11, depth)
+      }
+      rail(o, u, front, tread, rise, count, back)
+    }
+  } else
+    for (const u of bars)
+      rail(o, u, front, tread, rise, count, library ? 4.52 : front - (count - 1) * tread)
   return rise * count
 }
 // One spatial query is shared by stepping, bicycle collision and foot placement.
 export function stairSurface(x, z) {
+  const room = librarySurface(x, z)
+  if (room) return room
   for (const f of flights) {
     const dx = x - f.x,
       dz = z - f.z
@@ -69,9 +118,14 @@ export function stairSurface(x, z) {
     if (Math.abs(u) > f.half) continue
     const index = Math.min(f.count, 1 + Math.floor((f.front - v) / f.tread))
     const fixedObstacle = f.library
-      ? v < 2.04 || (v >= 4 && (Math.abs(u) < 5.68 || Math.abs(u) > 10.76))
-      : v < 1.6
-    return { height: index * f.rise, blocked: fixedObstacle || f.bars.some((b) => Math.abs(u - b) < 0.18) }
+      ? v < 3.08 || (v >= 4.3 && (Math.abs(u) < 6.32 || Math.abs(u) > 10.76))
+      : v < (f.parapet ? 2.63 : 1.6)
+    return {
+      height: index * f.rise,
+      blocked:
+        fixedObstacle ||
+        ((!f.library || v > 4.41) && f.bars.some((b) => Math.abs(u - b) < (f.parapet ? 0.49 : 0.18))),
+    }
   }
   return null
 }

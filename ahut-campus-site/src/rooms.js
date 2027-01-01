@@ -286,7 +286,7 @@ export function canDineAt(x, z) {
   if (tables.some((u) => Math.abs(u - x) < 1.47) && rows.some((v) => Math.abs(v - z) < 1.26)) return false
   return !(Math.abs(Math.abs(x) - 5.22) < 0.48 && Math.abs(z - 2.54) < 0.48)
 }
-export function refectory() {
+export function refectory(upper = false) {
   const scene = new T.Scene(),
     o = group(scene)
   scene.background = new T.Color(0xbbd9de)
@@ -342,7 +342,20 @@ export function refectory() {
   box(o, 0x354a47, 0, 0.49, -6.54, 20, 0.98, 1)
   box(o, 0xdedcd5, 0, 1, -6.48, 20, 0.095, 1.23)
   const food = [0xb64721, 0x68823a, 0xbf8133, 0xe2c58e, 0x8d4825]
-  const stalls = ['早餐面点', '淮南牛肉汤', '家常小炒', '自选快餐', '特色拌饭', '汤面米线', '鲜果饮品']
+  const stalls = upper
+    ? ['风味面食', '砂锅米线', '铁板炒饭', '自选菜', '盖浇饭', '手工水饺', '饮品']
+    : ['早餐面点', '淮南牛肉汤', '家常小炒', '自选快餐', '特色拌饭', '汤面米线', '鲜果饮品']
+  sign(
+    o,
+    upper ? '第六食堂 · 二楼' : '第六食堂 · 一楼',
+    0,
+    3.785,
+    -6.24,
+    4.36,
+    0.53,
+    upper ? '#764233' : '#274b45',
+    '#fff8e4',
+  )
   const tones = ['#8d4727', '#37514d', '#943927', '#245349', '#845633', '#393c45', '#406553']
   for (let k = 0; k < 7; k++) {
     const x = (k - 3) * 2.79
@@ -398,13 +411,23 @@ export function refectory() {
     for (const z of rows) {
       const t = group(o, x, 0, z)
       box(t, 0x685a49, 0, 0.733, 0, 2.13, 0.068, 0.81)
-      box(t, 0xdab788, 0, 0.771, 0, 2.14, 0.038, 0.82)
+      box(t, upper ? 0xc69c76 : 0xdab788, 0, 0.771, 0, 2.14, 0.038, 0.82)
       for (const d of [-1, 1]) {
         box(t, steel, 0.74 * d, 0.365, 0, 0.11, 0.73, 0.62)
         box(t, steel, 0.74 * d, 0.077, 0, 0.1, 0.084, 1.78)
         for (const a of [-1, 1]) {
           cyl(t, steel, 0.74 * d, 0.218, 0.72 * a, 0.044, 0.392, 0.044, 8)
-          cyl(t, z > 1 ? 0x437b75 : 0xae683a, 0.74 * d, 0.441, 0.72 * a, 0.221, 0.065, 0.224, 18)
+          cyl(
+            t,
+            upper ? 0x995035 : z > 1 ? 0x437b75 : 0xae683a,
+            0.74 * d,
+            0.441,
+            0.72 * a,
+            0.221,
+            0.065,
+            0.224,
+            18,
+          )
         }
       }
       box(t, 0xefebe2, 0, 0.876, 0, 0.165, 0.16, 0.121)

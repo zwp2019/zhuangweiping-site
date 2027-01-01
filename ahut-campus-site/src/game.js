@@ -5,7 +5,18 @@ import { breeze, loadSkyBuffer } from './landscape.js'
 import { walkway } from './atmosphere.js'
 import * as T from 'three'
 import { create, chart, open, cameraClear, closest, mapPoint, labels } from './real.js'
-import { elevation, stairSurface, stairwell, stairwellHeight, stairwellTop, libraryFoot } from './stairs.js'
+import {
+  elevation,
+  stairSurface,
+  stairwell,
+  stairwellHeight,
+  stairwellTop,
+  libraryFoot,
+  northGate,
+  diningEast,
+  approachGate,
+  diningWest,
+} from './stairs.js'
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
 import { bicycle } from './bike.js'
@@ -28,20 +39,27 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 const camera = new T.PerspectiveCamera(55, 1, 0.145, 565)
 camera.layers.enable(1)
+import { librarySurface, buildLibrary } from './library.js'
 const campus = new T.Scene(),
+  hall = buildLibrary(campus),
   hero = group(campus),
   pos = hero.position,
   bike = bicycle(campus)
-let world
+let world = null
+const westLanding = approachGate(diningWest, 3.24)
+const upperDining = approachGate(diningEast, 3.24)
 const doors = [
   [267, -292, 'K1 四人寝', dorm],
   [-34.57, 272.61, '数理楼四楼', classRoom],
   [-34.57, 272.61, '数理楼楼梯间', stairwell],
   [319.4, -45, '第六食堂', refectory],
   [355, -21.74, '第六食堂', refectory],
+  [upperDining[0], upperDining[1], '第六食堂 · 二楼', () => refectory(true)],
+  [westLanding[0], westLanding[1], '第六食堂 · 二楼'],
 ]
 const inDorm = () => indoor === doors[0]
-const dining = () => indoor === doors[3] || indoor === doors[4]
+const dining = () =>
+  indoor === doors[3] || indoor === doors[4] || indoor === doors[5] || indoor === doors[6]
 const inStairs = () => indoor === doors[2]
 const groundHeight = (x, z) => Math.max(walkway(x, z), elevation(x, z))
 let viewY = 0,
@@ -53,8 +71,11 @@ const destinations = [
   ['西篮球场', 271, -12, 0.06, 0.07],
   ['六食堂', 311.6, -45, -pi / 2, -0.082],
   ['慧中路', 104, 4, pi / 2, 0],
+  ['六食堂西梯', ...approachGate(diningWest, 17)],
+  ['六食堂东梯', ...approachGate(diningEast, 21)],
+  ['图书馆北门', northGate.x + 0.32, northGate.z - 37, pi, -0.15],
   ['振华图书馆', 48, 245, -0.446, -0.108],
-  ['图书馆台阶', ...libraryFoot],
+  ['图书馆南门', ...libraryFoot],
   photoStop,
   ['湖桥', 4, 104, -2.35, 0.02],
   ['西田径场', -349, 126, 1.21, 0.03],
@@ -100,20 +121,29 @@ function resize() {
 }
 resize()
 addEventListener('resize', resize)
+const avatars = []
+const avatarLooks = [0, 1, 2, 6, 8, 4]
 function changePerson() {
   if (student) hero.remove(student.root)
-  avatar = student ? (avatar + 1) % 3 : 0
+  avatar = student ? (avatar + 1) % 6 : 0
   const selected = avatar
-  student = actor(hero, selected, true)
+  const modelIdx = selected % 3
+  const look = avatarLooks[selected]
+  student = avatars[selected] ??= actor(hero, modelIdx, true, look)
+  if (student.root.parent !== hero) hero.add(student.root)
   student.animate(0, clock, 0, riding, phase, steer)
-  if (!hasHero(selected)) {
-    ensureHero(selected)
+  if (!hasHero(modelIdx)) {
+    ensureHero(modelIdx)
       .then(() => {
+        const upgraded = actor(hero, modelIdx, true, look)
+        avatars[selected] = upgraded
         if (avatar === selected && student) {
           hero.remove(student.root)
-          student = actor(hero, selected, true)
+          student = upgraded
           student.animate(0, clock, speed, riding, phase, steer)
           needsDraw = true
+        } else {
+          hero.remove(upgraded.root)
         }
       })
       .catch(() => {})
@@ -146,7 +176,7 @@ function controls() {
   $('radar').hidden = !!indoor
   $('speed').hidden = !riding
   hero.visible = !first && !flying
-  world.markers.visible = flying
+  if (world) world.markers.visible = flying
 }
 function ride() {
   if (flying || indoor) return
@@ -183,7 +213,11 @@ function fly() {
 }
 function doorway() {
   if (indoor || flying || riding) return
-  return doors.find(([x, z], i) => i !== 2 && hypot(pos.x - x, pos.z - z) < (i === 0 ? 4.1 : 4.5))
+  return doors.find(([x, z], i) => {
+    if (i === 2) return false
+    if (i >= 5) return pos.y >= elevation(x, z) - 0.05 && hypot(pos.x - x, pos.z - z) < 3.64
+    return hypot(pos.x - x, pos.z - z) < (i === 0 ? 4.1 : 4.5)
+  })
 }
 function leave() {
   if (!indoor) return
@@ -218,11 +252,11 @@ function enter(alternate = false) {
   speed = 0
   lastMap = -1
   indoor = d
-  const room = d === doors[4] ? doors[3] : d
+  const room = d === doors[4] ? doors[3] : d === doors[6] ? doors[5] : d
   scene = room[4] ??= room[3]()
   if (dining() && !scene.userData.diners) {
     scene.userData.diners = scene.userData.seats.map(([x, z, i]) => {
-      const person = actor(scene, [1, 2, 3, 5, 0][i])
+      const person = actor(scene, [1, 2, 1, 0, 2][i], false, [7, 3, 6, 0, 8][i])
       person.root.position.set(x, 0, z)
       person.root.rotation.y = pi
       person.root.scale.setScalar(0.92)
@@ -233,7 +267,7 @@ function enter(alternate = false) {
   if (d === doors[1] && !scene.userData.readers) {
     scene.userData.readers = []
     for (const [x, z, i] of scene.userData.readingSeats) {
-      const reader = actor(scene, i)
+      const reader = actor(scene, i % 3, false, (i * 5 + 1) % 9)
       reader.root.position.set(x, 0, z)
       reader.root.scale.setScalar(1.35)
       reader.root.rotation.y = pi
@@ -656,6 +690,10 @@ function locate() {
     const lift = Math.max(0, 2.54 - r) * 0.21
     aim.set(pos.x, viewY + 1.16 + lift, pos.z)
     camera.position.set(pos.x + a * r, Math.max(0.35, aim.y + r * sin(pitch) + 0.09), pos.z + b * r)
+    if (!flying && librarySurface(pos.x, pos.z)) {
+      const floor = librarySurface(camera.position.x, camera.position.z)?.height ?? pos.y
+      camera.position.y = clamp(camera.position.y, floor + 0.48, Math.min(pos.y, floor) + 2.94)
+    }
     camera.lookAt(aim)
     fov += abs(speed) * 0.71
   }
@@ -682,6 +720,7 @@ function hud() {
   $('needle').style.left = 50 + sin(yaw) * 43 + '%'
   $('needle').style.top = 50 - cos(yaw) * 43 + '%'
   if (!indoor) chart($('map').getContext('2d'), pos.x, pos.z, yaw, true)
+  $('ride').hidden = !!indoor || flying || !!librarySurface(pos.x, pos.z)
   const near = doorway()
   const stairs = inStairs(),
     atTop = stairs && pos.y > stairwellTop - 0.01 && pos.z >= 1.75
@@ -695,15 +734,21 @@ function hud() {
         : near === doors[3] || near === doors[4]
           ? '进食堂 E'
           : '进楼 E'
+  if (near === doors[5] || near === doors[6]) $('door').textContent = '进二楼 E'
+
   $('shortcut').hidden = atTop || !(near === doors[1] || indoor === doors[1] || stairs)
   $('shortcut').textContent = indoor === doors[1] ? '走楼梯 R' : '直达四楼 R'
+  const libraryHint =
+    !indoor && !flying && librarySurface(pos.x, pos.z)?.label === '图书馆南门' && pos.z > 137
   const turn = stairs && abs(pos.z) > 1.9 && pos.y > 0 && !atTop
-  $('notice').hidden = !turn && !(stairStop > clock && !indoor && !flying)
-  $('notice').textContent = turn
-    ? '沿平台绕过扶手，换到另一侧楼梯'
-    : riding
-      ? '前方有台阶，按 B 下车步行'
-      : '走下台阶后可以骑车'
+  $('notice').hidden = !libraryHint && !turn && !(stairStop > clock && !indoor && !flying)
+  $('notice').textContent = libraryHint
+    ? '沿平台绕到题名石两侧上下台阶'
+    : turn
+      ? '沿平台绕过扶手，换到另一侧楼梯'
+      : riding
+        ? '前方有台阶，按 B 下车步行'
+        : '走下台阶后可以骑车'
   if (inDorm()) {
     $('where').textContent = onBalcony(pos.z) ? 'K1 · 阳台' : 'K1 四人寝'
     return
@@ -726,13 +771,18 @@ function hud() {
       min = dist
     }
   }
+  let nearestStop = 22
   for (const [l, x, z] of destinations) {
-    if (hypot(pos.x - x, pos.z - z) < 22) {
+    const distance = hypot(pos.x - x, pos.z - z)
+    if (distance < nearestStop) {
       name = l
-      break
+      nearestStop = distance
     }
   }
   name = residenceAt(pos.x, pos.z) ?? name
+  if (pos.x > 392 && pos.x < 416 && Math.abs(pos.z - diningEast.z) < 9) name = '六食堂东梯'
+  if (!flying) name = librarySurface(pos.x, pos.z)?.label ?? name
+  if (pos.x < 323 && pos.x > 304 && abs(pos.z - diningWest.z) < 5) name = '六食堂西梯'
   $('where').textContent = indoor ? indoor[2] : /^[A-Z]\d?$|号$/.test(name) ? name + ' 学生公寓' : name
 }
 let last = performance.now()
@@ -751,11 +801,20 @@ function frame(now) {
   needsDraw = false
   const dist = mode ? 0 : move(dt)
   breeze(clock)
+  hall.update(pos, clock, !indoor && !flying)
   const weather = world.update(time / 60, clock, indoor ? exitPos.pos : pos, flying, skyMode)
   locate()
   if (!mode || mode === 'clock') {
     life(dt, pos, weather.day, flying || !!indoor, camera.position, weather.rain)
-    student.animate(dt, clock, speed, riding, phase, steer, weather.rain && !indoor && !flying)
+    student.animate(
+      dt,
+      clock,
+      speed,
+      riding,
+      phase,
+      steer,
+      weather.rain && !indoor && !flying && !librarySurface(pos.x, pos.z),
+    )
     if (
       !riding &&
       !flying &&
@@ -798,6 +857,7 @@ Promise.all([loadSkyBuffer(reportProgress), loadPeople(reportProgress)])
     if (bar) bar.style.width = '99%'
     world = create(campus, skyBuffer)
     changePerson()
+    hall.populate(actor)
     life = campusLife(campus)
     teleport(...arrival.slice(1))
     $('game').hidden = false
