@@ -1,4 +1,4 @@
-import {outdoorSteps} from './stairs.js'
+import { outdoorSteps } from './stairs.js'
 import geo from './geo.json'
 import * as T from 'three'
 import { group, box, mesh, paint, pi } from './art.js'
@@ -93,8 +93,8 @@ export function dormDetail(o, name, height) {
   box(t, trim, -side, height * 0.5, 0.51, 3.45, height, 1.06)
   plaque(t, id, 2.7, 1.8, -side, 6.31, 1.124)
   if (id === 'K1') return
-  const lift=outdoorSteps(t,{width:5.32,count:3,front:3.85,rails:false})
-  const entry=group(t,0,lift,0)
+  const lift = outdoorSteps(t, { width: 5.32, count: 3, front: 3.85, rails: false })
+  const entry = group(t, 0, lift, 0)
   box(entry, 0x595652, 0, 1.51, 0.64, 5, 3, 1.44)
   for (let k = -2; k <= 2; k++) {
     box(entry, 0x293840, k * 0.92, 1.4, 1.38, 0.87, 2.66, 0.07)
@@ -107,7 +107,6 @@ export function dormDetail(o, name, height) {
   box(entry, 0x797974, 0, 3.25, 1.52, 5.91, 0.25, 3.35)
   box(entry, 0x4a4844, 0, 3.41, 3.13, 5.93, 0.55, 0.24)
   plaque(entry, id, 1.21, 0.807, 0, 3.46, 3.34)
-
 }
 
 // Compare the player with the actual walls, especially at the far ends of long blocks.

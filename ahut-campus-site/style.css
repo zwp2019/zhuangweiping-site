@@ -387,7 +387,7 @@ h2 {
   border-radius: 50%;
 }
 #panel.map {
-  width: min(97vw, 110vh);
+  width: min(97vw, max(540px, calc((94dvh - 198px) * 1.44)));
   padding: 16px;
 }
 #plan {
@@ -561,9 +561,54 @@ h2 {
     height: 90px;
   }
 }
+@media (orientation: landscape) and (max-height: 600px) {
+  #stick {
+    left: max(clamp(48px, 8.5vw, 88px), calc(env(safe-area-inset-left, 0px) + 24px));
+    bottom: max(clamp(32px, 12vh, 60px), calc(env(safe-area-inset-bottom, 0px) + 20px));
+  }
+}
 #game:has(#door:not([hidden])) #hints {
   display: none;
 }
 
-#reverse { background:var(--gold);color:var(--ink);padding:4px 8px;border-radius:5px;text-shadow:none;font-weight:650;margin-right:9px;vertical-align:6px }
-#speed { white-space: nowrap }
+#reverse {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 4px 8px;
+  border-radius: 5px;
+  text-shadow: none;
+  font-weight: 650;
+  margin-right: 9px;
+  vertical-align: 6px;
+}
+#speed {
+  white-space: nowrap;
+}
+
+#notice {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--glass);
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: #ffe2ab;
+}
+#shortcut {
+  white-space: nowrap;
+}
+#game:has(#shortcut:not([hidden])) #hints {
+  display: none;
+}
+@media (max-width: 870px), (pointer: coarse) {
+  #notice {
+    top: 27%;
+    font-size: 12px;
+  }
+  #shortcut {
+    grid-column: 1/-1;
+  }
+}

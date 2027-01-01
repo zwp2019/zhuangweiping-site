@@ -1,14 +1,18 @@
+import { precipitation } from './weather.js'
+import { deckHeight } from './lakeside.js'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import concrete from '../assets/concrete_pavement.jpg'
-import { paint, pi, group, box, batch } from './art.js'
+import { paint, pi, group, box, batch, ball } from './art.js'
 import { litWindows } from './buildings.js'
 const smooth = T.MathUtils.smoothstep
 const color = (n) => new T.Color(n)
-export function atmosphere(scene, lights, lamps, lakes) {
+export function atmosphere(scene, lights, lamps, lakes, ground) {
+  const rainFX = precipitation(scene, ground, lakes)
   const env = scene.environment
   scene.background = null
   const uniforms = {
+    overcast: { value: 0 },
     env: { value: env },
     direction: { value: new T.Vector3() },
     day: { value: 1 },
@@ -22,7 +26,7 @@ export function atmosphere(scene, lights, lamps, lakes) {
       depthWrite: false,
       side: T.BackSide,
       vertexShader: `varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
-      fragmentShader: `uniform sampler2D env;uniform float day,dusk,time;uniform vec3 direction;varying vec3 ray;
+      fragmentShader: `uniform sampler2D env;uniform float day,dusk,time,overcast;uniform vec3 direction;varying vec3 ray;
  void main(){
  vec3 d=normalize(ray);
  vec2 uv=vec2(fract(.323+atan(d.z,d.x)*.159155+time*.00024),asin(clamp(d.y,.015,1.))*.31831+.5);
@@ -35,7 +39,9 @@ export function atmosphere(scene, lights, lamps, lakes) {
  vec3 sky=mix(night,clouds*.81+vec3(.035,.073,.122)*(.6+rim),day);
  sky+=dusk*(vec3(.87,.245,.062)*rim+vec3(.68,.18,.095)*clouds*.53);
  sky+=vec3(1.,.72,.4)*(smoothstep(.99972,.9998,sun)*7.+pow(sun,110.)*.71+pow(sun,11.)*.32)*min(1.,day+dusk);
- gl_FragColor=vec4(sky,1.);
+ float haze=dot(clouds,vec3(.21,.72,.07));
+ vec3 front=mix(vec3(.019,.03,.052),vec3(.41,.48,.55),day)*(.72+.17*haze+.42*rim);
+ gl_FragColor=vec4(mix(sky,front,overcast),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
@@ -76,9 +82,30 @@ export function atmosphere(scene, lights, lamps, lakes) {
     pools.setMatrixAt(i, new T.Matrix4().makeRotationX(-pi / 2).setPosition(x + 1.11, 0.055, z))
     return sprite
   })
+  // Pool the existing lights between nearby street lamps and recessed entry lights.
+  for (const [x, y, z] of [
+    [267, 3.54, -294.1],
+    [320.46, 3.73, -45],
+    [-35.4, 4, 273.42],
+    [110.5, 4.64, 142.91],
+    [95.68, 4.64, 138.27],
+    [112.27, 2.6, 149.46],
+    [91.63, 2.6, 142.94],
+  ]) {
+    const beacon = new T.Sprite(lampMat)
+    beacon.position.set(x, y, z)
+    beacon.scale.setScalar(1.29)
+    beacon.userData.watts = 16
+    bulbs.push(beacon)
+    scene.add(beacon)
+  }
   scene.add(pools, ...points)
   const dir = uniforms.direction.value
-  return function tick(hour, t, pos, flying) {
+  return function tick(hour, t, pos, flying, skyMode = 'clear') {
+    const rain = skyMode === 'rain' ? 1 : 0,
+      wetness = skyMode === 'clear' ? 0 : rain ? 1 : 0.88
+    const cloud = rain ? 0.97 : wetness ? 0.17 : 0
+    uniforms.overcast.value = cloud
     const az = ((hour - 6) * pi) / 12,
       alt = Math.sin(az)
     const day = smooth(alt, -0.17, 0.27),
@@ -88,7 +115,8 @@ export function atmosphere(scene, lights, lamps, lakes) {
     uniforms.day.value = day
     uniforms.dusk.value = dusk
     uniforms.time.value = t
-    lakes.choose(flying ? { y: 100 } : pos)
+    rainFX(t, pos, flying, day, rain, wetness)
+    lakes.choose(flying ? { y: 100 } : pos, wetness && !flying)
     const x = Math.floor(pos.x * 4) / 4,
       z = Math.floor(pos.z * 4) / 4
     sun.position.set(
@@ -108,7 +136,13 @@ export function atmosphere(scene, lights, lamps, lakes) {
       .lerp(color(0xd4dde3), day)
       .lerp(color(0xd49b7e), dusk * 0.66)
     scene.fog.density = flying ? 0.0021 : 0.00365 + night * 0.0014
-    litWindows(night)
+    sun.intensity *= 1 - 0.87 * cloud
+    ambient.intensity += day * 0.26 * cloud
+    ambient.groundColor.lerp(color(0x9da6ab), cloud * 0.58)
+    scene.environmentIntensity *= 1 - 0.26 * cloud
+    scene.fog.color.lerp(color(0x303b51).lerp(color(0x99aab1), day), cloud * 0.79)
+    scene.fog.density += cloud * (flying ? 0.0008 : 0.0037)
+    litWindows(Math.max(night, 0.17 * rain))
     lampMat.opacity = night
     poolMat.opacity = 0.39 * night
     const near = []
@@ -119,7 +153,7 @@ export function atmosphere(scene, lights, lamps, lakes) {
     }
     near.sort((a, b) => a.position.distanceToSquared(pos) - b.position.distanceToSquared(pos))
     points.forEach((p, i) => {
-      p.intensity = near[i] ? night * 47 : 0
+      p.intensity = near[i] ? night * (near[i].userData.watts ?? 47) : 0
       if (near[i]) p.position.copy(near[i].position)
     })
     lakes.reflection.uniforms.time.value = t
@@ -128,7 +162,7 @@ export function atmosphere(scene, lights, lamps, lakes) {
     lakes.uniforms.time.value = t
     lakes.uniforms.day.value = day
     lakes.uniforms.dusk.value = dusk
-    return { day, night }
+    return { day, night, rain, dusk }
   }
 }
 // Approximate the library shoreline using the existing paths as control points.
@@ -152,7 +186,10 @@ export const lake = [
   [25, 289],
   [-6, 257],
   [-25, 216],
-  [-32, 183],
+  [-27.5, 214],
+  [-21.62, 211.3],
+  [-23.42, 187.54],
+  [-31.3, 182],
   [-30, 145],
   [-19, 109],
   [-12, 69],
@@ -230,10 +267,12 @@ export function waterfront(scene, areas, plants) {
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`
-        water.choose = (p) => {
+        mirror.renderOrder = -8
+        water.choose = (p, wet) => {
           const on = p.z > 14 && p.z < 360 && p.x > -110 && p.x < 228 && p.y < 20
-          mirror.visible = on
-          pond.visible = !on
+          mirror.frustumCulled = !wet
+          mirror.visible = on || !!wet
+          pond.visible = !mirror.visible
         }
       }
       pond.position.y = 0.065
@@ -283,7 +322,38 @@ export function waterfront(scene, areas, plants) {
       new T.SphereGeometry(1, 24, 12),
       new T.MeshLambertMaterial({ color: 0x526637 }),
     )
-    mound.scale.set(8, 0.73, 6)
+    mound.position.set(x, -0.12, z)
+    mound.scale.set(8, 0.87, 6)
+    // Small uneven banks between the root zone and the reflected water.
+    for (let j = 0; j < 64; j++) {
+      const a = j * 2.4,
+        r = 0.83 + 0.09 * Math.sin(j * 4.13)
+      const u = x + 8 * r * Math.cos(a),
+        v = z + 6 * r * Math.sin(a)
+      ball(
+        walls,
+        j % 3 === 0 ? 0x777467 : 0x5f7143,
+        u,
+        0.19,
+        v,
+        0.66,
+        0.21 + 0.16 * Math.cos(j),
+        0.61,
+        true,
+      )
+      if (j % 2)
+        ball(
+          walls,
+          j % 3 === 1 ? 0x49612c : 0x71813a,
+          x + (u - x) * 0.87,
+          0.42,
+          z + (v - z) * 0.87,
+          0.96,
+          0.56 + 0.17 * Math.sin(j),
+          0.74,
+          true,
+        )
+    }
     scene.add(mound)
     mound.receiveShadow = true
   }
@@ -300,5 +370,5 @@ export function walkway(x, z) {
       const f = ((x - a) * u + (z - b) * v) / (u * u + v * v)
       if (f >= 0 && f <= 1 && Math.hypot(x - a - u * f, z - b - v * f) < (i ? 14 : 4)) return 0.125
     }
-  return 0
+  return deckHeight(x, z)
 }

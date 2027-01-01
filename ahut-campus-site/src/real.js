@@ -1,8 +1,10 @@
+import { stairSurface, libraryYaw } from './stairs.js'
+import { landmark, markWaterfront, clearing, signLocation, photoStop } from './lakeside.js'
 import { dorms } from './residences.js'
 import { entrance, entranceSurface, nearGate, gateAngle } from './gate.js'
 import { atmosphere, waterfront, lake, crossings } from './atmosphere.js'
 import { architecture } from './buildings.js'
-import { grove, daylight, terrain } from './landscape.js'
+import { grove, daylight, terrain, meadow } from './landscape.js'
 import * as T from 'three'
 import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
@@ -186,6 +188,41 @@ for (let c of [ground, map, walk]) {
         5.2,
       )
     }
+  if (c !== walk) {
+    for (const [x, z, a, length, width] of [
+      [-37, 275, 2.35, 18.2, 9.8],
+      [322.5, -45, -pi / 2, 12.28, 12],
+      [355, -24.9, 0, 25, 13.8],
+      [278, -248, -pi / 2, 9, 9.5],
+    ]) {
+      c.save()
+      c.translate(x, z)
+      c.rotate(-a)
+      c.fillStyle = '#f4ead1'
+      c.fillRect(-width / 2, 0, width, length)
+      c.restore()
+    }
+  }
+  if (c === ground) {
+    // Mask the independent stone forecourt and lecture hall paving.
+    c.save()
+    c.translate(104.51, 136.02)
+    c.rotate(-libraryYaw)
+    c.fillStyle = '#efdfc3'
+    c.fillRect(-57.62, 9.9, 115.24, 38.2)
+    c.restore()
+    const hall = houses.find(([name]) => name === '东区阶梯教室')?.[2]
+    if (hall?.[40]) {
+      const [x, z] = hall[40],
+        [a, b] = hall[39]
+      c.save()
+      c.translate((x + a) / 2, (z + b) / 2)
+      c.rotate(Math.atan2(b - z, a - x))
+      c.fillStyle = '#efdfc3'
+      c.fillRect(-27.24, 0.8, 54.48, 42.4)
+      c.restore()
+    }
+  }
   entranceSurface(c, c === walk)
   if (c !== ground)
     for (let [n, , p, h] of houses)
@@ -200,10 +237,10 @@ for (let c of [ground, map, walk]) {
 }
 // The paved apron continues a short way past the mapped gate line.
 walk.save()
-walk.translate(368,490)
+walk.translate(368, 490)
 walk.rotate(-gateAngle)
-walk.fillStyle='white'
-walk.fillRect(-20,50,40,15)
+walk.fillStyle = 'white'
+walk.fillRect(-20, 50, 40, 15)
 walk.restore()
 // Auxiliary structures are outside the building outlines. Rasterize them in the same navigation grid.
 function obstacle(x, z, angle, rects) {
@@ -253,6 +290,7 @@ for (const {
 } of dorms) {
   if (id !== 'K1') obstacle(x, z, -yaw, [[-2.55, -0.52, 5.1, 2.1]])
 }
+for (const c of [ground, map, walk]) markWaterfront(c, c === walk)
 const grid = walk.getImageData(0, 0, W, H).data
 const index = (x, z) => Math.floor(z + Z) * W + Math.floor(x + X)
 const pass = (i) => grid[i * 4] > 85
@@ -268,10 +306,11 @@ export function closest(x, z) {
     for (let a = 0; a < 6.28; a += 1 / (r + 1)) {
       const u = x + Math.cos(a) * r,
         v = z + Math.sin(a) * r
-      if (open(u, v)) return [u, v]
+      if (open(u, v) && !stairSurface(u, v)?.blocked) return [u, v]
     }
 }
 export const labels = [
+  signLocation,
   ...dorms.map((d) => d.center),
   [327, -253, '九食堂'],
   [360, -45, '六、七食堂'],
@@ -295,7 +334,7 @@ export const labels = [
   [65, -392, '校医院'],
   [619, 179, '老体育馆'],
   [355, 366, '湖区'],
-  [11, 190, '图书馆湖畔'],
+  [22, 153, '图书馆湖畔'],
   [501, 258, '东区阶梯教室'],
   [-620, -187, '教师公寓'],
 ]
@@ -392,8 +431,9 @@ export function chart(c, x, z, heading, small) {
   c.restore()
 }
 export function mapPoint(u, v) {
+  if (Math.hypot(u * W - X - signLocation[0], v * H - Z - signLocation[1]) < 19) return photoStop.slice(1)
   const dorm = dorms.find(({ center: [x, z] }) => Math.hypot(x - (u * W - X), z - (v * H - Z)) < 19)
-  if (dorm?.id === 'K1') return [261.58, -291.38, -1.22, -0.047]
+  if (dorm?.id === 'K1') return [267, -286.42, 0, -0.095]
   return dorm?.approach ?? closest(u * W - X, v * H - Z)
 }
 export function create(s, skyBuffer) {
@@ -413,6 +453,7 @@ export function create(s, skyBuffer) {
   }
   const shadeMap = new T.CanvasTexture(shade.canvas)
   mesh(s, new T.PlaneGeometry(W, H), terrain(tex, shadeMap), 0, 0, H / 2 - Z).rotation.x = -pi / 2
+  const showGrass = meadow(s, tex, shadeMap)
   architecture(s, houses)
   streetDetails(s, roads)
   sportsSurface(s, courts)
@@ -430,6 +471,11 @@ export function create(s, skyBuffer) {
   sign(stand, '安徽工业大学', 3.1, 7.6, 0, 17, 2).rotation.y = pi / 2
   batch(stand)
   const plants = grove(s)
+  const plaza = (a, b) =>
+    clearing(a, b) ||
+    (a > 308 && a < 324 && Math.abs(b + 45) < 6) ||
+    (a > 348 && a < 362 && b > -26 && b < -5) ||
+    (a > -40 && a < -23 && b > 261 && b < 275)
   const uplights = entrance(s, plants)
   for (let [, t, p] of roads)
     if (['residential', 'primary', 'living_street', 'footway'].includes(t)) {
@@ -445,6 +491,7 @@ export function create(s, skyBuffer) {
               v = z + (a * dz - r * dx) / l
             if (
               nearGate(u, v) ||
+              plaza(u, v) ||
               !open(u, v) ||
               grid[4 * index(u, v)] > 180 ||
               Math.abs(v + 293) < 9 ||
@@ -476,13 +523,14 @@ export function create(s, skyBuffer) {
       plants.tree(104 + d * (41 + rand() * 17), 167 + 15 * d + k * 3, 1.1 + rand() * 0.6)
   for (const x of [237, 247, 278, 289, 301, 312, 326, 337]) plants.tree(x, -289.14, 1.04 + rand() * 0.46)
   for (const x of [239, 249, 278, 307, 331]) plants.lamp(x, -290)
-  for (let x = 228; x <= 336; x += 8) plants.tree(x, -285.65, 1.12 + rand() * 0.46)
+  for (let x = 228; x <= 336; x += 8) plants.tree(x === 268 ? 271.9 : x, -285.65, 1.12 + rand() * 0.46)
   for (const [x, z] of [
+    [-37.6, 207.82],
     [281, -32],
     [268, -79],
-    [-32, 266],
+    [-39, 265],
     [278, -243],
-    [325, -30],
+    [318, -37],
     [75, 159],
     [112, 172],
     [420, 289],
@@ -497,7 +545,7 @@ export function create(s, skyBuffer) {
   for (let j = 0; j < 26; j++) {
     const x = -31 + Math.sin(j * 0.22) * 8,
       z = 115 + j * 5
-    if (open(x, z) && grid[4 * index(x, z)] < 180) plants.tree(x, z, 1.18 + rand() * 0.36)
+    if (!plaza(x, z) && open(x, z) && grid[4 * index(x, z)] < 180) plants.tree(x, z, 1.18 + rand() * 0.36)
   }
   for (let j = 0; j < 10; j++) plants.tree(36 + j * 5, 143 + j * 1.6, 0.8 + rand() * 0.26)
   for (let x = 228; x < 334; x += 6) if (Math.abs(x - 267) > 5) plants.hedge(x, -287.58, 6, -0.01, 0.73)
@@ -541,6 +589,7 @@ export function create(s, skyBuffer) {
     if (fieldMask[i + 1]) plants.hedge(x, z, 2.7, 0.29, 0.8)
     else plants.tree(x, z, 0.83 + rand() * 0.9)
   }
+  const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)
   for (const [x, z, r] of plants.trunks) {
     const gradient = shade.createRadialGradient(x, z, 0, x, z, r * 4.6)
@@ -551,7 +600,7 @@ export function create(s, skyBuffer) {
     shade.fillRect(x - r * 5, z - r * 5, 10 * r, 10 * r)
     if (open(x, z)) grid[4 * index(x, z)] = 0
   }
-  plants.finish()
+  const treeDetail = plants.finish()
   // Limit fine details to the near field. Keep full footprints and roof silhouettes at distance.
   const detail = []
   s.traverse((obj) => {
@@ -565,19 +614,22 @@ export function create(s, skyBuffer) {
       detail.push({ obj, b })
     }
   })
-  const weather = atmosphere(s, lights, plants.lamps, lakes)
+  const weather = atmosphere(s, lights, plants.lamps, lakes, tex)
   let lastX = -9999,
     lastZ = -9999,
     lastFlight
-  function update(hour, clock, pos, flying) {
+  function update(hour, clock, pos, flying, sky) {
     if (flying !== lastFlight || Math.abs(pos.x - lastX) + Math.abs(pos.z - lastZ) > 8) {
       lastX = pos.x
       lastZ = pos.z
       lastFlight = flying
+      treeDetail(pos, flying)
       for (const { obj, b } of detail)
         obj.visible = b.distanceToPoint(pos) < (flying ? 295 : obj.userData.streetDetail ? 124 : 175)
     }
-    const light = weather(hour, clock, pos, flying)
+    showGrass(flying)
+    const light = weather(hour, clock, pos, flying, sky)
+    signLighting(light.night)
     uplights.emissiveIntensity = light.night * 0.42
     return light
   }
@@ -597,7 +649,8 @@ export function create(s, skyBuffer) {
     })
     const pin = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, depthWrite: false, fog: false }))
     pin.scale.set(w * 0.105, 5.8, 1)
-    pin.position.set(x, /球场|操场|慧中路/.test(name) ? 5 : 23, z)
+    if (name === signLocation[2]) pin.scale.multiplyScalar(0.48)
+    pin.position.set(x, name === signLocation[2] ? 3 : /球场|操场|慧中路/.test(name) ? 5 : 23, z)
     pin.renderOrder = 100
     markers.add(pin)
   }

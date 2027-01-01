@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { buildSync } = require('esbuild')
@@ -31,7 +32,15 @@ buildSync({
   },
 })
 
-fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(distDir, 'index.html'))
 fs.copyFileSync(path.join(__dirname, 'style.css'), path.join(distDir, 'style.css'))
+
+// Nginx caches script and stylesheet responses. Version both URLs with their content.
+function version(file) {
+  return createHash('sha256').update(fs.readFileSync(path.join(distDir, file))).digest('hex').slice(0, 12)
+}
+const html = read('index.html')
+  .replace('./style.css"', `./style.css?v=${version('style.css')}"`)
+  .replace('src="game.js"', `src="game.js?v=${version('game.js')}"`)
+fs.writeFileSync(path.join(distDir, 'index.html'), html)
 
 console.log('[ahut-campus] Built web bundle into dist/')

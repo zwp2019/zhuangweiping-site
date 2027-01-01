@@ -1,14 +1,16 @@
+import { photoStop, portraitPhoto } from './lakeside.js'
 import { dorms, residenceAt } from './residences.js'
 import { arrival } from './gate.js'
 import { breeze, loadSkyBuffer } from './landscape.js'
 import { walkway } from './atmosphere.js'
 import * as T from 'three'
 import { create, chart, open, cameraClear, closest, mapPoint, labels } from './real.js'
-import { elevation } from './stairs.js'
+import { elevation, stairSurface, stairwell, stairwellHeight, stairwellTop, libraryFoot } from './stairs.js'
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
 import { bicycle } from './bike.js'
-import { dorm, classRoom } from './rooms.js'
+import { dorm, dormClear, onBalcony } from './k1.js'
+import { classRoom, canStudyAt, refectory, canDineAt, roomLight } from './rooms.js'
 
 const $ = (id) => document.getElementById(id)
 const { sin, cos, abs, hypot } = Math,
@@ -25,26 +27,38 @@ renderer.toneMappingExposure = 1.07
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 const camera = new T.PerspectiveCamera(55, 1, 0.145, 565)
+camera.layers.enable(1)
 const campus = new T.Scene(),
   hero = group(campus),
   pos = hero.position,
   bike = bicycle(campus)
-let world = null
+let world
 const doors = [
   [267, -292, 'K1 四人寝', dorm],
-  [-32, 268, '数理楼四楼', classRoom],
+  [-34.57, 272.61, '数理楼四楼', classRoom],
+  [-34.57, 272.61, '数理楼楼梯间', stairwell],
+  [319.4, -45, '第六食堂', refectory],
+  [355, -21.74, '第六食堂', refectory],
 ]
+const inDorm = () => indoor === doors[0]
+const dining = () => indoor === doors[3] || indoor === doors[4]
+const inStairs = () => indoor === doors[2]
+const groundHeight = (x, z) => Math.max(walkway(x, z), elevation(x, z))
+let viewY = 0,
+  stairStop = 0
 const destinations = [
   arrival,
-  ['K1', 261.58, -291.38, -1.22, -0.047],
+  ['K1', 267, -286.42, 0, -0.095],
   ['G1', ...dorms.find((d) => d.id === 'G1').approach],
   ['西篮球场', 271, -12, 0.06, 0.07],
-  ['六食堂', 303, -39, -1.76, -0.11],
+  ['六食堂', 311.6, -45, -pi / 2, -0.082],
   ['慧中路', 104, 4, pi / 2, 0],
   ['振华图书馆', 48, 245, -0.446, -0.108],
+  ['图书馆台阶', ...libraryFoot],
+  photoStop,
   ['湖桥', 4, 104, -2.35, 0.02],
   ['西田径场', -349, 126, 1.21, 0.03],
-  ['数理楼', -21, 254, 0.63, -0.11],
+  ['数理楼', -37 + Math.sin(2.35) * 10, 275 + Math.cos(2.35) * 10, 2.35, -0.086],
   ['东区阶梯教室', 432, 326, -0.5, -0.094],
 ]
 let scene = campus,
@@ -64,6 +78,7 @@ let speed = 0,
   reverseDelay = 0,
   phase = 0,
   time = 14 * 60 + 32,
+  skyMode = 'clear',
   rate = 1,
   clock = 0,
   portrait = false,
@@ -109,7 +124,7 @@ function standBike() {
   for (const d of [1, -1]) {
     const x = pos.x + cos(a) * d * 1.27,
       z = pos.z - sin(a) * d * 1.27
-    if (open(x, z)) {
+    if (open(x, z) && !stairSurface(x, z)) {
       bike.root.position.set(x, Math.max(walkway(x, z), elevation(x, z)), z)
       bike.root.rotation.set(0, a + 1.03, -0.07, 'YXZ')
       bike.root.visible = true
@@ -126,15 +141,20 @@ function controls() {
   $('fly').querySelector('span').textContent = flying ? '落地' : '俯瞰'
   $('view').querySelector('span').textContent = first ? '第三人称' : '视角'
   $('run').textContent = flying ? '快速' : '跑步'
-  $('walkingKeys').hidden=riding
-  $('cyclingKeys').hidden=!riding
+  $('walkingKeys').hidden = riding
+  $('cyclingKeys').hidden = !riding
   $('radar').hidden = !!indoor
   $('speed').hidden = !riding
   hero.visible = !first && !flying
-  if (world) world.markers.visible = flying
+  world.markers.visible = flying
 }
 function ride() {
   if (flying || indoor) return
+  if (!riding && stairSurface(pos.x, pos.z)) {
+    stairStop = clock + 2
+    return
+  }
+  stairStop = 0
   riding = !riding
   speed = steer = reverseDelay = 0
   if (riding) {
@@ -156,18 +176,23 @@ function fly() {
   speed = 0
   if (!flying) {
     const [x, z] = closest(pos.x, pos.z) || [259, -288]
-    pos.set(x, Math.max(walkway(x, z), elevation(x, z)), z)
+    pos.set(x, groundHeight(x, z), z)
+    viewY = pos.y
   }
   controls()
 }
 function doorway() {
-  return doors.find(([x, z]) => !flying && !riding && hypot(pos.x - x, pos.z - z) < 4.4)
+  if (indoor || flying || riding) return
+  return doors.find(([x, z], i) => i !== 2 && hypot(pos.x - x, pos.z - z) < (i === 0 ? 4.1 : 4.5))
 }
 function leave() {
   if (!indoor) return
   scene = campus
   scene.add(hero)
   pos.copy(exitPos.pos)
+  viewY = pos.y
+  speed = 0
+  lastMap = -1
   hero.scale.setScalar(1)
   yaw = exitPos.yaw
   pitch = exitPos.pitch
@@ -175,35 +200,53 @@ function leave() {
   hero.rotation.y = yaw + pi
   controls()
 }
-function enter() {
-  if (indoor) {
-    leave()
-    return
-  }
-  const d = doorway()
-  if (!d) return
-  exitPos = { pos: pos.clone(), yaw, pitch }
+function enter(alternate = false) {
+  let d = doorway()
+  const fromRoom = indoor === doors[1]
+  if (inStairs()) {
+    if (alternate || (pos.y >= stairwellTop - 0.01 && pos.z > 1.74)) d = doors[1]
+    else if (pos.y < 0.01 && pos.z > 1.74) return leave()
+    else return
+  } else if (indoor) {
+    if (alternate && fromRoom) d = doors[2]
+    else if (!alternate) return leave()
+    else return
+  } else if (!d) return
+  else if (d === doors[1] && !alternate) d = doors[2]
+  else if (alternate && d !== doors[1]) return
+  if (!indoor) exitPos = { pos: pos.clone(), yaw, pitch }
+  speed = 0
+  lastMap = -1
   indoor = d
-  scene = d[4] ??= d[3]()
-  if (scene.userData.quilt) scene.userData.quilt.visible = false
+  const room = d === doors[4] ? doors[3] : d
+  scene = room[4] ??= room[3]()
+  if (dining() && !scene.userData.diners) {
+    scene.userData.diners = scene.userData.seats.map(([x, z, i]) => {
+      const person = actor(scene, [1, 2, 3, 5, 0][i])
+      person.root.position.set(x, 0, z)
+      person.root.rotation.y = pi
+      person.root.scale.setScalar(0.92)
+      person.study(0.59)
+      return person
+    })
+  }
   if (d === doors[1] && !scene.userData.readers) {
     scene.userData.readers = []
-    for (const [x, z, i] of [
-      [-2.89, -1.98, 1],
-      [2.89, -1.98, 2],
-      [-2.89, 1.06, 3],
-    ]) {
+    for (const [x, z, i] of scene.userData.readingSeats) {
       const reader = actor(scene, i)
       reader.root.position.set(x, 0, z)
       reader.root.scale.setScalar(1.35)
       reader.root.rotation.y = pi
-      reader.study()
+      reader.study(0.833)
       scene.userData.readers.push(reader)
     }
   }
   scene.add(hero)
-  hero.scale.setScalar(1.42)
-  pos.set(0, 0, 2.91)
+  hero.scale.setScalar(d === doors[1] ? 1.42 : 1)
+  if (inDorm()) pos.set(0.255, 0, 2.58)
+  else if (inStairs()) pos.set(fromRoom ? 1.38 : -1.38, fromRoom ? stairwellTop : 0, 2.82)
+  else pos.set(0, 0, dining() ? 6.68 : 3.87)
+  viewY = pos.y
   yaw = 0
   pitch = 0.06
   hero.rotation.y = pi
@@ -217,7 +260,13 @@ function teleport(x, z, a = yaw, p = 0.043) {
   }
   leave()
   stop()
-  pos.set(pt[0], elevation(...pt), pt[1])
+  pos.set(pt[0], groundHeight(...pt), pt[1])
+  viewY = pos.y
+  if (riding && stairSurface(...pt)) {
+    riding = false
+    hero.rotation.z = 0
+  }
+  stairStop = 0
   yaw = a
   pitch = p
   hero.rotation.y = pi + yaw
@@ -226,6 +275,8 @@ function teleport(x, z, a = yaw, p = 0.043) {
   lastMap = -1
   close()
   controls()
+  // Refresh interaction prompts before any input at the new destination.
+  hud()
 }
 function stop() {
   keys.clear()
@@ -249,7 +300,7 @@ function show(id) {
   mode = id
   $('overlay').hidden = false
   $('panel').className = id === 'planner' ? 'map' : ''
-  $('title').textContent = { guide: '秀山漫游', clock: '校园时间', planner: '秀山校区 · 校园地图' }[id]
+  $('title').textContent = { guide: '秀山漫游', clock: '时间与天气', planner: '秀山校区 · 校园地图' }[id]
   for (const k of ['guide', 'clock', 'planner']) $(k).hidden = id !== k
   if (id === 'planner') {
     const p = indoor ? exitPos.pos : pos
@@ -264,7 +315,8 @@ $('overlay').onclick = (e) => {
 }
 $('ride').onclick = ride
 $('fly').onclick = fly
-$('door').onclick = enter
+$('door').onclick = () => enter()
+$('shortcut').onclick = () => enter(true)
 $('view').onclick = () => {
   if (!flying) {
     first = !first
@@ -297,7 +349,7 @@ $('full').onclick = async () => {
 for (const [name, ...args] of destinations) {
   const b = document.createElement('button')
   b.textContent = name
-  b.onclick = () => teleport(...args)
+  b.onclick = () => teleport(...(portrait && name === photoStop[0] ? portraitPhoto(first) : args))
   $('destinations').append(b)
 }
 $('plan').onclick = (e) => {
@@ -325,7 +377,14 @@ function displayTime() {
               : time < 1120
                 ? '傍晚'
                 : '夜晚'
-  $('weather').setAttribute('href', time < 357 || time >= 1085 ? '#moon' : '#sun')
+  for (const option of $('skies').children) {
+    option.classList.toggle('active', option.dataset.sky === skyMode)
+    option.setAttribute('aria-pressed', String(option.dataset.sky === skyMode))
+  }
+  $('weather').setAttribute(
+    'href',
+    skyMode === 'rain' ? '#rainIcon' : time < 357 || time >= 1085 ? '#moon' : '#sun',
+  )
   $('slider').value = Math.floor(time)
   for (const b of $('rates').children) b.classList.toggle('active', +b.dataset.rate === rate)
 }
@@ -343,6 +402,11 @@ for (const b of $('rates').children)
     rate = +b.dataset.rate
     displayTime()
   }
+for (const option of $('skies').children)
+  option.onclick = () => {
+    skyMode = option.dataset.sky
+    displayTime()
+  }
 const shortcuts = {
   KeyV: 'view',
   KeyB: 'ride',
@@ -351,6 +415,7 @@ const shortcuts = {
   KeyF: 'fly',
   KeyC: 'person',
   KeyE: 'door',
+  KeyR: 'shortcut',
 }
 addEventListener('keydown', (e) => {
   if (!student) return
@@ -414,8 +479,24 @@ function release(e) {
 addEventListener('pointerup', release)
 addEventListener('pointercancel', release)
 function pass(x, z) {
-  if (indoor) return abs(x) < (indoor === doors[0] ? 2 : 1.63) && z < 4.51 && z > -3.06
-  return flying ? abs(x) < 788 && z > -474 && z < 558 : open(x, z)
+  if (dining()) return canDineAt(x, z)
+  if (inStairs()) return stairwellHeight(x, z, pos.y) !== null
+  if (inDorm()) return dormClear(x, z)
+  if (indoor) return canStudyAt(x, z)
+  if (flying) return abs(x) < 788 && z > -474 && z < 565
+  if (!open(x, z)) return false
+  const surface = stairSurface(x, z)
+  if (surface?.blocked) return false
+  if (riding && surface) {
+    stairStop = clock + 1.8
+    return false
+  }
+  return Math.abs(pos.y - (surface?.height ?? walkway(x, z))) < 0.195
+}
+function advance(x, z) {
+  if (!pass(x, z)) return
+  const y = inStairs() ? stairwellHeight(x, z, pos.y) : indoor || flying ? 0 : groundHeight(x, z)
+  pos.set(x, y, z)
 }
 function move(dt) {
   const key = (a, b) => +(keys.has('Key' + a) || keys.has('Arrow' + b))
@@ -427,30 +508,33 @@ function move(dt) {
     // Opposite input brakes to zero before engaging the other direction.
     const reverse = z > 0.12
     const forward = z < -0.08
-    const decelerate = (rate) => Math.sign(speed)*Math.max(0,abs(speed)-dt*rate)
-    if (!reverse) reverseDelay=0
+    const decelerate = (rate) => Math.sign(speed) * Math.max(0, abs(speed) - dt * rate)
+    if (!reverse) reverseDelay = 0
     if (keys.has('Space')) {
-      speed=decelerate(8.6)
-      reverseDelay=0
-    } else if (reverse && speed>0) {
-      speed=decelerate(7.2)
-      reverseDelay=.18
+      speed = decelerate(8.6)
+      reverseDelay = 0
+    } else if (reverse && speed > 0) {
+      speed = decelerate(7.2)
+      reverseDelay = 0.18
     } else if (reverse) {
-      reverseDelay=Math.max(0,reverseDelay-dt)
-      if(!reverseDelay) speed=Math.max(-1.65,speed-dt*(2.4*z+speed*.5))
-    } else if (forward && speed<0) speed=decelerate(6.2)
-    else if(forward) speed=Math.min(fast?10.6:7.15,speed+dt*(-z*3.42-speed*.31))
-    else speed=decelerate(speed<0?3.1:.63+speed*.095)
+      reverseDelay = Math.max(0, reverseDelay - dt)
+      if (!reverseDelay) speed = Math.max(-1.65, speed - dt * (2.4 * z + speed * 0.5))
+    } else if (forward && speed < 0) speed = decelerate(6.2)
+    else if (forward) speed = Math.min(fast ? 10.6 : 7.15, speed + dt * (-z * 3.42 - speed * 0.31))
+    else speed = decelerate(speed < 0 ? 3.1 : 0.63 + speed * 0.095)
     steer = T.MathUtils.damp(steer, -x * 0.53, 9, dt)
-    const direction = speed<0?-1:1
+    const direction = speed < 0 ? -1 : 1
     hero.rotation.y += direction * steer * (1.7 + Math.min(1, abs(speed) * 0.43)) * dt
-    if (!drag && abs(speed)>0.05) yaw=approach(yaw,hero.rotation.y-pi,1-Math.exp(-dt*6))
+    if (!drag && abs(speed) > 0.05) yaw = approach(yaw, hero.rotation.y - pi, 1 - Math.exp(-dt * 6))
     hero.rotation.z = T.MathUtils.damp(hero.rotation.z, -steer * speed * 0.055, 8, dt)
     dx = sin(hero.rotation.y) * speed * dt
     dz = cos(hero.rotation.y) * speed * dt
   } else {
     const len = hypot(x, z)
-    speed = Math.min(1, len) * (flying ? (fast ? 94 : 42) : indoor ? 2.68 : fast ? 5.46 : 1.96)
+    speed =
+      Math.min(1, len) * (flying ? (fast ? 94 : 42) : inDorm() ? 1.55 : indoor ? 2.68 : fast ? 5.46 : 1.96)
+    if (inStairs()) speed = Math.min(speed, fast ? 2.43 : 1.56)
+    else if (!flying && !indoor && stairSurface(pos.x, pos.z)) speed = Math.min(speed, fast ? 2.42 : 1.52)
     dx = ((x * cos(yaw) + z * sin(yaw)) * speed * dt) / Math.max(0.001, len)
     dz = ((z * cos(yaw) - x * sin(yaw)) * speed * dt) / Math.max(0.001, len)
     if (speed > 0.01)
@@ -462,16 +546,16 @@ function move(dt) {
   for (let i = 0; i < steps; i++) {
     const xx = pos.x + dx / steps,
       zz = pos.z + dz / steps
-    if (pass(xx, pos.z)) pos.x = xx
-    if (pass(pos.x, zz)) pos.z = zz
+    if (dx) advance(xx, pos.z)
+    if (dz) advance(pos.x, zz)
   }
-  pos.y = indoor || flying ? 0 : Math.max(walkway(pos.x, pos.z), elevation(pos.x, pos.z))
+  viewY = T.MathUtils.damp(viewY, pos.y, 13, dt)
   const dist = hypot(pos.x - ox, pos.z - oz)
   if (dist < 0.0001 && dt > 0) speed = 0
   if (riding) {
-    const travel=dist*Math.sign(speed)
+    const travel = dist * Math.sign(speed)
     phase += travel / 1.03
-    $('reverse').hidden=speed>=0
+    $('reverse').hidden = speed >= 0
     $('speed').querySelector('b').textContent = (abs(speed) * 3.6).toFixed(1)
     return travel
   }
@@ -479,7 +563,7 @@ function move(dt) {
 }
 const aim = new T.Vector3()
 function locate() {
-  const height = indoor ? 1.42 : 1
+  const height = indoor === doors[1] ? 1.42 : 1
   hero.visible = !first && !flying
   let fov = portrait ? 68 : 54
   if (flying) {
@@ -488,17 +572,77 @@ function locate() {
     fov = 67
   } else if (first) {
     camera.position.copy(pos)
-    camera.position.y += (riding ? 1.51 : 1.598) * height
+    camera.position.y = viewY + (riding ? 1.51 : 1.598) * height
     if (riding) {
       camera.position.x += 0.09 * sin(hero.rotation.y)
       camera.position.z += 0.09 * cos(hero.rotation.y)
     }
     camera.rotation.set(-pitch, yaw, 0, 'YXZ')
     fov = portrait ? 81 : 72
+  } else if (inDorm()) {
+    // Ease the camera towards eye level in the doorway and tight spaces.
+    let r = 2.44
+    for (let d = 0.06; d <= r; d += 0.06) {
+      if (!dormClear(pos.x + d * sin(yaw), pos.z + d * cos(yaw), true)) {
+        r = Math.max(0, d - 0.09)
+        break
+      }
+    }
+    const blend = T.MathUtils.smoothstep(r, 0.82, 1.91) * T.MathUtils.smoothstep(pos.z, -2.59, -1.65)
+    r *= blend
+    hero.visible = r > 1.19
+    camera.position.set(
+      pos.x + sin(yaw) * r,
+      clamp(1.598 + 0.33 * blend + r * sin(pitch), 1.44, 2.81),
+      pos.z + cos(yaw) * r,
+    )
+    camera.lookAt(
+      pos.x - sin(yaw) * 1.73,
+      1.598 - 0.31 * blend - 1.73 * Math.tan(pitch),
+      pos.z - cos(yaw) * 1.73,
+    )
+    fov = portrait ? 84 : 72
+  } else if (dining()) {
+    const r = 3.24
+    camera.position.set(
+      clamp(pos.x + sin(yaw) * r, -9.4, 9.4),
+      2.11 + r * sin(pitch),
+      clamp(pos.z + cos(yaw) * r, -5.6, 9.41),
+    )
+    camera.position.y = clamp(camera.position.y, 1.35, 3.95)
+    camera.lookAt(pos.x - sin(yaw) * 1.48, 1.31, pos.z - cos(yaw) * 1.48)
+    hero.visible = Math.hypot(camera.position.x - pos.x, camera.position.z - pos.z) > 1
+    fov = portrait ? 76 : 64
+  } else if (inStairs()) {
+    // Pull the camera in near a wall or the lower edge of the flight overhead.
+    let r = 2.68
+    for (let d = 0.18; d < r; d += 0.09) {
+      const x = pos.x + d * sin(yaw),
+        z = pos.z + d * cos(yaw)
+      if (abs(x) > 2.49 || abs(z) > 4.19 || (abs(z) < 1.86 && x * pos.x <= 0)) {
+        r = Math.max(0.04, d - 0.18)
+        break
+      }
+    }
+    hero.visible = r > 1.01
+    const near = hero.visible ? 0 : 1
+    camera.position.set(
+      pos.x + r * sin(yaw),
+      viewY + (near ? 1.57 : 1.66 + r * 0.19) + r * clamp(sin(pitch), -0.12, 0.24),
+      pos.z + r * cos(yaw),
+    )
+    camera.lookAt(pos.x - sin(yaw) * 2, viewY + (near ? 1.57 : 1.08) - 2 * sin(pitch), pos.z - cos(yaw) * 2)
+    fov = portrait ? 84 : 71
   } else if (indoor) {
     const r = 4.5
-    camera.position.set(clamp(pos.x + sin(yaw) * r, -5.1, 5.1), 4.8, clamp(pos.z + cos(yaw) * r, -5.02, 9))
-    camera.lookAt(pos.x - sin(yaw) * 1.61, 1.44, pos.z - cos(yaw) * 1.61)
+    camera.position.set(
+      clamp(pos.x + sin(yaw) * r, -5.1, 5.1),
+      clamp(3.15 + 3 * sin(pitch), 1.87, 4.72),
+      clamp(pos.z + cos(yaw) * r, -5.02, 9),
+    )
+    camera.lookAt(pos.x - sin(yaw) * 1.61, 1.71 - 1.61 * sin(pitch), pos.z - cos(yaw) * 1.61)
+    hero.visible = hypot(pos.x - camera.position.x, pos.z - camera.position.z) > 1.3
+    fov = portrait ? 77 : 59
   } else {
     const a = cos(pitch) * sin(yaw),
       b = cos(pitch) * cos(yaw)
@@ -510,7 +654,7 @@ function locate() {
       }
     if (r < 0.94) hero.visible = false
     const lift = Math.max(0, 2.54 - r) * 0.21
-    aim.set(pos.x, pos.y + 1.16 + lift, pos.z)
+    aim.set(pos.x, viewY + 1.16 + lift, pos.z)
     camera.position.set(pos.x + a * r, Math.max(0.35, aim.y + r * sin(pitch) + 0.09), pos.z + b * r)
     camera.lookAt(aim)
     fov += abs(speed) * 0.71
@@ -539,8 +683,40 @@ function hud() {
   $('needle').style.top = 50 - cos(yaw) * 43 + '%'
   if (!indoor) chart($('map').getContext('2d'), pos.x, pos.z, yaw, true)
   const near = doorway()
-  $('door').hidden = !indoor && !near
-  $('door').textContent = indoor ? '出楼 E' : '进楼 E'
+  const stairs = inStairs(),
+    atTop = stairs && pos.y > stairwellTop - 0.01 && pos.z >= 1.75
+  $('door').hidden = stairs ? !atTop && !(pos.y < 0.01 && pos.z >= 1.75) : !indoor && !near
+  $('door').textContent = atTop
+    ? '进自习室 E'
+    : indoor
+      ? '出楼 E'
+      : near === doors[1]
+        ? '走楼梯 E'
+        : near === doors[3] || near === doors[4]
+          ? '进食堂 E'
+          : '进楼 E'
+  $('shortcut').hidden = atTop || !(near === doors[1] || indoor === doors[1] || stairs)
+  $('shortcut').textContent = indoor === doors[1] ? '走楼梯 R' : '直达四楼 R'
+  const turn = stairs && abs(pos.z) > 1.9 && pos.y > 0 && !atTop
+  $('notice').hidden = !turn && !(stairStop > clock && !indoor && !flying)
+  $('notice').textContent = turn
+    ? '沿平台绕过扶手，换到另一侧楼梯'
+    : riding
+      ? '前方有台阶，按 B 下车步行'
+      : '走下台阶后可以骑车'
+  if (inDorm()) {
+    $('where').textContent = onBalcony(pos.z) ? 'K1 · 阳台' : 'K1 四人寝'
+    return
+  }
+  if (stairs) {
+    const level = pos.y / 3.6
+    $('where').textContent =
+      '数理楼 · ' +
+      (Math.abs(level - Math.round(level)) < 0.001
+        ? 1 + Math.round(level) + ' 楼'
+        : Math.floor(level) + 1 + '–' + (Math.floor(level) + 2) + ' 楼楼梯间')
+    return
+  }
   let min = 109 ** 2,
     name = '秀山校区'
   for (const [x, z, l] of labels) {
@@ -575,17 +751,30 @@ function frame(now) {
   needsDraw = false
   const dist = mode ? 0 : move(dt)
   breeze(clock)
-  const weather = world.update(time / 60, clock, indoor ? exitPos.pos : pos, flying)
+  const weather = world.update(time / 60, clock, indoor ? exitPos.pos : pos, flying, skyMode)
   locate()
   if (!mode || mode === 'clock') {
-    life(dt, pos, weather.day, flying || !!indoor, camera.position)
-    student.animate(dt, clock, speed, riding, phase, steer)
+    life(dt, pos, weather.day, flying || !!indoor, camera.position, weather.rain)
+    student.animate(dt, clock, speed, riding, phase, steer, weather.rain && !indoor && !flying)
+    if (
+      !riding &&
+      !flying &&
+      (inStairs() || (!indoor && (stairSurface(pos.x, pos.z) || abs(viewY - pos.y) > 0.002)))
+    ) {
+      student.plantFeet((x, z) => (inStairs() ? stairwellHeight(x, z, pos.y) : groundHeight(x, z)))
+    }
     if (riding) {
       bike.root.position.copy(pos)
       bike.root.rotation.copy(hero.rotation)
       bike.root.visible = true
     }
     bike.animate(riding ? dist : 0, phase, steer, riding ? weather.night : 0)
+  }
+  if (indoor) {
+    roomLight(weather.day, weather.dusk, weather.rain)
+    scene.userData.updateDorm?.(clock, weather)
+    const seated = scene.userData.diners ?? scene.userData.readers
+    seated?.forEach((person, i) => person.seatedMotion(clock + i * 1.7, !!scene.userData.diners))
   }
   hud()
   renderer.render(scene, camera)

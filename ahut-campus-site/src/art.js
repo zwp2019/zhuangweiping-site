@@ -105,17 +105,21 @@ export function batch(p) {
     by = new Map()
   p.traverse((m) => {
     if (!m.isMesh || m.material.map || m.material.transparent || m.isInstancedMesh) return
-    const k = m.geometry.uuid + ':' + m.material.type
+    // Lambert props can share vertex colours. Keep reflective metals, mapped
+    // lighting and custom programs in a separate batch per actual material.
+    const k = m.geometry.uuid + ':' + (m.material.isMeshLambertMaterial ? 'diffuse' : m.material.uuid)
     if (!by.has(k)) by.set(k, [])
     by.get(k).push(m)
   })
   for (const ms of by.values()) {
     if (ms.length < 3) continue
-    let a = new T.InstancedMesh(ms[0].geometry, material(0xffffff), ms.length)
+    const source = ms[0].material
+    const tinted = source.isMeshLambertMaterial
+    const a = new T.InstancedMesh(ms[0].geometry, tinted ? material(0xffffff) : source, ms.length)
     a.castShadow = a.receiveShadow = true
     ms.forEach((m, i) => {
       a.setMatrixAt(i, m.matrixWorld.clone().premultiply(inv))
-      a.setColorAt(i, m.material.color)
+      if (tinted) a.setColorAt(i, m.material.color)
       m.removeFromParent()
     })
     p.add(a)

@@ -1,3 +1,4 @@
+import { umbrella } from './umbrella.js'
 import { gateway } from './gate.js'
 import hero0 from '../assets/students/hoodie-teen-hero.glb'
 import hero1 from '../assets/students/teen-girl-hero.glb'
@@ -177,7 +178,28 @@ export function actor(parent, index, detailed = false) {
       solve(b('Arm'), b('ForeArm'), b('Hand'), wrist, vec(d * 0.52, -1, -0.5).applyQuaternion(base))
     }
   }
-  function animate(dt, t, speed, cycle = false, crank = 0, steer = 0) {
+  const restWrist = bones.RightHand.quaternion.clone()
+  let parasol
+  function holdUmbrella(t, idx) {
+    parasol ??= umbrella(root, idx)
+    const hand = bones.RightHand,
+      center = root.worldToLocal(point(bones.Spine02))
+    const grip = parasol
+    grip.visible = true
+    grip.position.set(-0.199 + center.x * 0.55, center.y + 0.023, center.z + 0.198)
+    grip.rotation.set(-0.153 + 0.023 * Math.cos(t * 1.7), 0, -0.119 + 0.025 * Math.sin(t * 1.85))
+    const goal = grip.localToWorld(vec(-0.02, -0.043, -0.053))
+    solve(
+      bones.RightArm,
+      bones.RightForeArm,
+      hand,
+      goal,
+      vec(-0.37, -1, -0.17).applyQuaternion(worldRot(root)),
+    )
+    // Keep the wrist in line with the forearm instead of the source walk swing.
+    hand.quaternion.copy(restWrist)
+  }
+  function animate(dt, t, speed, cycle = false, crank = 0, steer = 0, rain = false, idx = index) {
     const target = cycle ? 'ride' : speed > 2.75 ? 'run' : speed > 0.06 ? 'walk' : 'idle'
     if (target !== motion) {
       if (detailed && motion && motion !== 'ride' && target !== 'ride') {
@@ -229,15 +251,17 @@ export function actor(parent, index, detailed = false) {
             foot.quaternion.copy(worldRot(foot.parent).invert().multiply(q))
           }
         }
-        bones.LeftForeArm.rotateX(-0.12)
-        bones.RightForeArm.rotateX(-0.19)
-        bones.Head.rotateY(Math.sin(t * 0.78) * 0.095)
+        bones.LeftForeArm.rotateX(-0.205 - 0.055 * Math.cos(t * 1.17))
+        bones.RightForeArm.rotateX(-0.198 + 0.077 * Math.sin(t * 0.97))
+        bones.Head.rotateY(
+          Math.sin(t * 0.78) * 0.095 + 0.158 * Math.pow(Math.max(0, Math.sin(t * 0.45)), 5),
+        )
         for (let d of [-1, 1]) {
           const arm = bones[d > 0 ? 'LeftArm' : 'RightArm']
           const parent = worldRot(arm.parent),
             q = rot().setFromAxisAngle(
               vec(0, 0, 1).applyQuaternion(worldRot(root)),
-              (-0.33 + 0.021 * Math.cos(t * 1.4 + d)) * d,
+              (-0.38 + 0.022 * Math.cos(t * 1.4 + d) + d * 0.025) * d,
             )
           arm.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent))
         }
@@ -250,16 +274,19 @@ export function actor(parent, index, detailed = false) {
         bone.quaternion.slerp(prior[i][1], 1 - blend)
       })
     }
+    if (rain && !cycle) holdUmbrella(t, idx)
+    else if (parasol) parasol.visible = false
     for (const [i, contact] of contacts.entries()) {
       const foot = root.worldToLocal(point(bones[i ? 'RightFoot' : 'LeftFoot']))
       contact.visible = !cycle && foot.y < 0.17
       contact.position.set(foot.x, 0.025, foot.z + 0.053)
     }
   }
-  function study() {
+  let sittingPose
+  function study(seatHeight) {
     reset()
     const seat = root.worldToLocal(point(bones.Hips))
-    model.position.set(-seat.x, 0.732 - seat.y, -seat.z)
+    model.position.set(-seat.x, seatHeight - seat.y, -seat.z)
     function bend(o, angle) {
       const parent = worldRot(o.parent)
       const axis = X.clone().applyQuaternion(worldRot(root))
@@ -275,8 +302,58 @@ export function actor(parent, index, detailed = false) {
       bend(bones[side + 'Arm'], -0.53)
       bend(bones[side + 'ForeArm'], -0.95)
     }
+    sittingPose = [bones.Spine02, bones.neck, bones.Head].map((b) => b.quaternion.clone())
   }
-  return { root, animate, study }
+  function seatedMotion(t, dining) {
+    const [back, neck, head] = sittingPose
+    const lift = dining ? Math.pow(Math.max(0, Math.sin(t * 1.46)), 3) : 0
+    bones.Spine02.quaternion.copy(back)
+    bones.Spine02.rotateX(0.025 * Math.sin(t * 1.68) + 0.054 * lift)
+    bones.neck.quaternion.copy(neck)
+    bones.neck.rotateX(0.039 * Math.sin(t * 0.99) + 0.047 * lift)
+    bones.Head.quaternion.copy(head)
+    bones.Head.rotateY(0.115 * Math.sin(t * 0.72))
+    const base = worldRot(root)
+    for (const d of [-1, 1]) {
+      const side = d > 0 ? 'Left' : 'Right'
+      const reach = d < 0 ? lift : 0
+      const wrist = vec(
+        d * (0.147 - 0.047 * reach) + (d < 0 ? 0.024 * Math.sin(t * 3.2) : 0),
+        (dining ? 0.957 : 0.885) + 0.255 * reach,
+        (dining ? 0.456 : 0.49) - 0.182 * reach,
+      )
+      solve(
+        bones[side + 'Arm'],
+        bones[side + 'ForeArm'],
+        bones[side + 'Hand'],
+        root.localToWorld(wrist),
+        vec(d * 0.41, -1, -0.32).applyQuaternion(base),
+      )
+    }
+  }
+  function plantFeet(heightAt) {
+    for (const [i, side] of ['Left', 'Right'].entries()) {
+      const ankle = bones[side + 'Foot'],
+        p = point(ankle)
+      const ground = heightAt(p.x, p.z)
+      if (ground == null) continue
+      const delta = ground - root.parent.position.y
+      if (Math.abs(delta) > 0.38) continue
+      const rotation = worldRot(ankle)
+      // Keep the swing in the animation but lift the leading foot onto the higher tread.
+      p.y += delta
+      solve(
+        bones[side + 'UpLeg'],
+        bones[side + 'Leg'],
+        ankle,
+        p,
+        vec(0, 0, 1).applyQuaternion(worldRot(root)),
+      )
+      ankle.quaternion.copy(worldRot(ankle.parent).invert().multiply(rotation))
+      contacts[i].position.y = delta + 0.019
+    }
+  }
+  return { root, animate, study, seatedMotion, plantFeet }
 }
 // Virtual students move over continuous routes. Only nearby skeletons are evaluated.
 export function campusLife(scene) {
@@ -398,7 +475,7 @@ export function campusLife(scene) {
   const pool = Array.from({ length: 6 }, () => [])
   const crowd = group(scene)
   let t = 0
-  return (dt, pos, day, hidden, eye) => {
+  return (dt, pos, day, hidden, eye, rain) => {
     t += dt
     crowd.visible = !hidden
     if (hidden) return
@@ -430,7 +507,7 @@ export function campusLife(scene) {
       }
       c.person.root.visible = c.bike.root.visible = visible
       if (!visible) continue
-      c.person.root.position.set(x, Math.max(elevation(x,z),walkway(x, z)), z)
+      c.person.root.position.set(x, Math.max(elevation(x, z), walkway(x, z)), z)
       c.person.root.rotation.y = Math.atan2(c.dx, c.dz) + (q > 1 ? pi : 0)
       c.bike.root.position.copy(c.person.root.position)
       c.bike.root.rotation.copy(c.person.root.rotation)
@@ -443,11 +520,33 @@ export function campusLife(scene) {
       const a = (r.start + t * r.v) % (2 * r.len),
         s = r.sprint ? a % r.len : Math.min(a, 2 * r.len - a)
       const h = r.seg.find((o) => s <= o.end) || r.seg.at(-1)
-      const x = h.x + h.dx * (s - h.start) - h.dz * r.offset,
+      const sign = a > r.len && !r.sprint ? -1 : 1
+      let x = h.x + h.dx * (s - h.start) - h.dz * r.offset,
         z = h.z + h.dz * (s - h.start) + h.dx * r.offset
+      const u = pos.x - x,
+        v = pos.z - z
+      if (u * u + v * v > 80 ** 2) continue
+      const along = sign * (u * h.dx + v * h.dz),
+        across = v * h.dx - u * h.dz
+      const clearance = rain ? 1.58 : 1.13
+      // Move aside before the player's path crosses ours. Stay on the same
+      // side until clear and reject the sidestep at walls or the water's edge.
+      if (!r.sprint && along > -1.8 && along < 3.55 && Math.abs(across) < clearance) {
+        const weight =
+          (1 - T.MathUtils.smoothstep(along, 0.32, 3.55)) * T.MathUtils.smoothstep(along, -1.8, -0.4)
+        const side = (r.side ??= across > 0 ? -1 : 1)
+        const d = side * weight * Math.max(0, clearance - Math.abs(across))
+        const xx = x - d * h.dz,
+          zz = z + d * h.dx
+        if (open(xx, zz)) {
+          x = xx
+          z = zz
+        }
+      } else r.side = null
       const dist = (pos.x - x) ** 2 + (pos.z - z) ** 2
-      if (dist > 80 ** 2 || dist < 0.5 || obscures(x, z, 0.65) || !open(x, z)) continue
-      near.push({ x, z, dist, r, angle: Math.atan2(h.dx, h.dz) + (a > r.len && !r.sprint ? pi : 0), i })
+      if (dist < 0.48 || obscures(x, z, rain ? 0.89 : 0.65) || !open(x, z)) continue
+      const angle = Math.atan2(h.dx * sign, h.dz * sign)
+      near.push({ x, z, dist, r, angle, i })
     }
     const used = pool.map(() => 0)
     for (const { x, z, r, angle, i } of near.sort((a, b) => a.dist - b.dist).slice(0, 16)) {
@@ -459,7 +558,7 @@ export function campusLife(scene) {
       o.position.set(x, Math.max(walkway(x, z), elevation(x, z)), z)
       o.rotation.y = angle
       o.scale.setScalar(0.963 + 0.016 * (i % 6))
-      person.animate(dt, t + i, r.v)
+      person.animate(dt, t + i, r.v, false, 0, 0, rain && !r.sprint, i)
     }
     pool.forEach((p, i) => {
       for (let k = used[i]; k < p.length; k++) p[k].root.visible = false

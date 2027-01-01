@@ -9,7 +9,7 @@
     <title>重返安工大 · 秀山漫游 — ZWP 个人产出集</title>
     <meta
       name="description"
-      content="重返安工大 · 秀山漫游：基于 Three.js 与 OpenStreetMap 数据构建的安徽工业大学秀山校区 WebGL 2 三维自由探索体验，支持步行、骑行、昼夜流转、宿舍传送、俯瞰与室内探索。"
+      content="重返安工大 · 秀山漫游：基于 Three.js 与 OpenStreetMap 数据构建的安徽工业大学秀山校区 WebGL 2 三维自由探索体验，支持步行、骑行、动态昼夜与天气、俯瞰、传送，以及 K1 寝室阳台和数理楼四楼教室探索。"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css" />
@@ -22,6 +22,11 @@
           <circle cx="5" cy="16" r="4" />
           <circle cx="19" cy="16" r="4" />
           <path d="M5 16l4-8h7l-5 8H5m6 0L8 6H6m13 10-4-12h3" />
+        </symbol>
+        <symbol id="rainIcon" viewBox="0 0 24 24">
+          <path
+            d="M5 14a4.3 4.3 0 010-8.5A6.1 6.1 0 0116.5 7 3.6 3.6 0 0119 14M9 13l-2 4m7-4l-3 7m7-6l-2 5"
+          />
         </symbol>
         <symbol id="sun" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="4.6" />
@@ -55,7 +60,7 @@
         </div>
         <div class="tools">
           <a id="home-link" href="/works/back-to-ahut/" title="返回 ZWP 个人产出集">← 返回主站</a>
-          <button id="time" title="调整时间 T">
+          <button id="time" title="调整时间与天气 T">
             <svg><use id="weather" href="#sun" /></svg><strong id="hour"></strong
             ><span id="period"></span></button
           ><button id="pause" title="暂停与操作说明 Esc" aria-label="暂停">
@@ -71,11 +76,18 @@
         <canvas width="340" height="340" id="map"></canvas><span id="needle">N</span>
       </button>
       <div id="stick"><i></i></div>
-      <div id="hints"><span id="walkingKeys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> <span id="run">跑步</span>　拖动转向</span>
-<span id="cyclingKeys" hidden><kbd>W</kbd> 蹬车　<kbd>S</kbd> 刹停后倒车　<kbd>空格</kbd> 刹车</span></div>
+      <div id="hints">
+        <span id="walkingKeys"
+          ><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> <span id="run">跑步</span>　拖动转向</span
+        >
+        <span id="cyclingKeys" hidden
+          ><kbd>W</kbd> 蹬车　<kbd>S</kbd> 刹停后倒车　<kbd>空格</kbd> 刹车</span
+        >
+      </div>
+      <div id="notice" hidden></div>
       <div id="controls">
         <div id="speed" hidden><span id="reverse" hidden>倒车</span><b></b> km/h</div>
-        <button id="door" hidden></button>
+        <button id="door" hidden></button><button id="shortcut" hidden></button>
         <button id="ride">
           <svg><use href="#bikeIcon" /></svg><span>骑车</span><kbd>B</kbd>
         </button>
@@ -113,6 +125,12 @@
             <button data-minute="370">清晨</button><button data-minute="735">正午</button
             ><button data-minute="1078">日落</button><button data-minute="1290">夜晚</button>
           </div>
+          <p>天气</p>
+          <div class="row" id="skies">
+            <button data-sky="clear">晴天</button>
+            <button data-sky="rain">小雨</button>
+            <button data-sky="after">雨后</button>
+          </div>
           <p>时间流速</p>
           <div class="row" id="rates">
             <button data-rate="0">固定</button><button data-rate=".5">慢速</button
@@ -123,7 +141,10 @@
         <div id="guide" hidden>
           <p>WASD 或方向键移动，拖动画面环顾，按住 Shift 加速。触屏用左侧摇杆移动。</p>
           <p>B 骑车或下车，W 蹬车，A / D 转向，按住 S 或向后拉摇杆可刹停后倒车，空格只刹车。</p>
-          <p>M 打开地图传送，F 俯瞰，V 切换视角，T 调整昼夜。步行靠近 K1 或数理楼入口可按 E 进出。</p>
+          <p>
+            M 打开地图传送，F 俯瞰，V 切换视角，T 调整昼夜与天气。靠近入口按 E 进出。数理楼按 E 走楼梯，按 R
+            直达四楼。
+          </p>
           <div class="row">
             <button id="person">更换人物 C</button><button id="full">全屏</button
             ><button id="reset">回校门</button>

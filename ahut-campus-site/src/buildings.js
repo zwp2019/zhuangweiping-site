@@ -1,4 +1,4 @@
-import {outdoorSteps,libraryYaw} from './stairs.js'
+import { outdoorSteps, libraryYaw } from './stairs.js'
 import { dormDetail } from './residences.js'
 import * as T from 'three'
 import { pi, mesh, rand, box, group, cyl, rod, paint, batch, ball, sign } from './art.js'
@@ -10,11 +10,141 @@ const limestone = 0xbab5a8,
   charcoal = 0x353a40,
   rail = 0x585d5a
 const mirror = new T.MeshStandardMaterial({
-  color: 0x344752,
+  color: 0x45606b,
   metalness: 0.68,
   roughness: 0.105,
-  envMapIntensity: 0.77,
+  envMapIntensity: 1.08,
 })
+const vestibuleLight = { value: 0 }
+const entryGlass = new T.MeshPhysicalMaterial({
+  color: 0x789396,
+  transparent: true,
+  opacity: 0.28,
+  depthWrite: false,
+  metalness: 0.23,
+  roughness: 0.15,
+  clearcoat: 1,
+  clearcoatRoughness: 0.08,
+  envMapIntensity: 1.34,
+})
+const lobbyWall = paint(1024, 512, (ctx, w, h) => {
+  const bg = ctx.createLinearGradient(0, 0, 0, h)
+  bg.addColorStop(0, '#564e40')
+  bg.addColorStop(0.3, '#d5cdb9')
+  bg.addColorStop(0.75, '#adab9b')
+  bg.addColorStop(1, '#79766e')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, w, h)
+  const rect = (c, x, y, a, b) => {
+    ctx.fillStyle = c
+    ctx.fillRect(x, y, a, b)
+  }
+  for (let i = 0; i < 18; i++) rect('#23292633', i * 60, 0, 2, h)
+  for (let i = 0; i < 6; i++) rect('#23292633', 0, i * 90, w, 1)
+  rect('#536662', 0, 383, w, 98)
+  rect('#3d453d', 0, 480, w, 32)
+  for (const d of [0, 1]) {
+    const x = 48 + 688 * d
+    rect('#283a39', x, 117, 238, 193)
+    rect('#72958e', x + 6, 123, 226, 181)
+    for (let k = 0; k < 4; k++) {
+      rect(k === 2 ? '#ebcba6' : '#ece7d5', x + 14 + k * 54, 156, 46, 79)
+      for (let i = 0; i < 9; i++) rect('#656961', x + 18 + k * 54, 165 + i * 6, 34 - (i % 3) * 5, 2)
+    }
+    rect('#544b46', x + 29, 346, 187, 163)
+    rect('#897961', x + 33, 349, 179, 158)
+    rect('#494741', x + 116, 346, 4, 163)
+  }
+  rect('#213133', 352, 72, 320, 440)
+  rect('#5e7071', 362, 84, 300, 417)
+  for (let i = 0; i < 4; i++) {
+    rect('#a0b8ba', 371 + i * 73, 91, 64, 259)
+    rect('#617678', 371 + i * 73, 164, 64, 6)
+    rect('#2e464a', 371 + i * 73, 365, 64, 122)
+  }
+  rect('#215448', 466, 23, 92, 33)
+  ctx.fillStyle = '#efffc9'
+  ctx.font = 'bold 19px sans-serif'
+  ctx.fillText('安全出口', 474, 47)
+})
+// Shallow parallax lobby behind the glass. Intersect each view ray with the
+// back wall, floor or ceiling in local metres, keeping all doors aligned.
+function vestibule(o, w, food) {
+  const mat = new T.ShaderMaterial({
+    uniforms: { wall: { value: lobbyWall }, widthM: { value: w }, night: vestibuleLight },
+    vertexShader: `varying vec2 st; varying vec3 ray;
+   void main(){
+    st=uv;
+    vec4 p=modelMatrix*vec4(position,1.);
+    ray=(p.xyz-cameraPosition)*mat3(modelMatrix);
+    gl_Position=projectionMatrix*viewMatrix*p;
+   }`,
+    fragmentShader: `uniform sampler2D wall;uniform float widthM,night;
+    varying vec2 st;varying vec3 ray;
+    void main(){
+      vec2 size=vec2(widthM,2.94);
+      vec2 p=st*size;
+      vec2 d=ray.xy/max(.001,-ray.z);
+      vec2 edges=(mix(vec2(0.),size,step(vec2(0.),d))-p)/(d+.000001);
+      float t=min(3.85,min(abs(edges.x),abs(edges.y)));
+      vec2 h=p+d*t;
+      vec3 color=texture2D(wall,clamp(h/size,.0,1.)).rgb;
+      if(t<3.849){
+        if(abs(edges.x)<abs(edges.y)){
+          color=mix(vec3(.085,.12,.115),vec3(.42,.4,.335),step(.97,h.y));
+          if(h.y<.14)color*=.24;
+        }else{
+          vec2 tile=vec2(h.x,t)/.68;
+          vec2 grout=abs(fract(tile)-.5);
+          color=vec3(.275,.269,.233)*(1.-.26*smoothstep(.47,.497,max(grout.x,grout.y)));
+          if(h.y>1.){
+            vec2 panel=abs(fract(tile*vec2(.35,.48))-.5);
+            if(panel.x<.27&&panel.y<.086)color=vec3(2.6,2.35,1.97);
+          }
+        }
+      }
+      color*=.36+.54*night;
+      color*=.74+.26*smoothstep(0.,.6,t);
+      gl_FragColor=vec4(color,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  })
+  const wall = mesh(o, new T.PlaneGeometry(w, 2.94), mat, 0, 1.51, 0.938)
+  wall.castShadow = false
+  box(o, 0x32383a, 0, 1.58, 0.7, w, 3.16, 0.44)
+  const glass = mesh(o, new T.PlaneGeometry(w, 2.94), entryGlass, 0, 1.51, 0.984)
+  glass.castShadow = false
+  for (let i = -3; i <= 3; i++) {
+    const x = (w * i) / 6
+    box(o, 0x313d3e, x, 1.51, 1, 0.054, 2.98, 0.084)
+    box(o, 0x758184, x - 0.021, 1.52, 1.045, 0.008, 2.96, 0.009)
+  }
+  for (let j of [0.1, 2.39, 2.91]) box(o, 0x333b3b, 0, j, 1.001, w, 0.082, 0.09)
+  for (let d of [-1, 1]) {
+    const x = d * 0.093
+    cyl(o, 0xc1b9a9, x, 1.34, 1.128, 0.019, 0.68, 0.019, 12)
+    for (let y of [1.06, 1.62]) rod(o, rail, [x, y, 1.02], [x, y, 1.128], 0.016)
+    for (let i = 0; i < 3; i++)
+      box(
+        o,
+        food ? 0x8e3928 : 0x587978,
+        d * w * 0.25,
+        0.88 + 0.05 * i,
+        1.008,
+        w * 0.493,
+        i === 1 ? 0.047 : 0.01,
+        0.009,
+      )
+    for (let y of [0.27, 2.21]) box(o, 0x91938c, d * (w / 6 - 0.06), y, 1.038, 0.093, 0.155, 0.042)
+  }
+  for (let i = -3; i <= 3; i++) box(o, 0x787466, (i * w) / 6, 3.233, 1.55, 0.025, 0.029, 2.64)
+  if (!food) {
+    sign(o, '入 口', -0.44, 1.53, 1.038, 0.286, 0.167, '#2b5557', '#eef1eb')
+    sign(o, '出 口', 0.44, 1.53, 1.038, 0.286, 0.167, '#2b5557', '#eef1eb')
+    for (let d of [-1, 1]) box(o, 0xffebc7, d * w * 0.275, 3.209, 1.88, 0.91, 0.028, 0.21)
+  }
+}
 const concrete = new T.MeshLambertMaterial({ color: 0x848580, side: T.DoubleSide })
 const styles = {
   dorm: ['#d3cfbf', '#8e8881', '#c3b9a6', 3.25, 3.6],
@@ -161,6 +291,7 @@ function facade(style) {
 }
 const palette = Object.fromEntries(Object.keys(styles).map((k) => [k, facade(k)]))
 export function litWindows(on) {
+  vestibuleLight.value = on
   for (const facade of Object.values(palette)) facade.emissiveIntensity = on * 0.54
 }
 function volume(scene, p, holes, style, levels) {
@@ -199,7 +330,7 @@ function edge(p, a, b) {
 }
 function ridge(o, w, h, d) {
   for (let j of [-1, 1]) {
-    const m = box(o, 0x464951, 0, h + 1, j * d * 0.25, w + 0.7, 0.21, Math.hypot(d / 2, 2) + 0.6)
+    const m = box(o, 0x515a70, 0, h + 1, j * d * 0.25, w + 0.7, 0.21, Math.hypot(d / 2, 2) + 0.6)
     m.rotation.x = j * Math.atan(4 / d)
   }
   box(o, 0x32373b, 0, h + 2, 0, w + 0.83, 0.2, 0.25)
@@ -245,6 +376,15 @@ export function architecture(scene, houses) {
         count = Math.max(1, Math.round(w / styles[style][4]))
       box(f, limestone, 0, height + 0.24, 0, w + 0.18, 0.56, 0.35)
       box(f, 0x717170, 0, 0.36, 0, w, 0.72, 0.23)
+      if (name === '电气楼' && p.length > 40 && i <= 20) {
+        // The curved connector has narrow recessed bays, with a continuous projecting cornice.
+        for (let j = 0; j < levels; j++) {
+          box(f, 0xdad4c5, -w * 0.46, dy * (j + 0.5), -sense * 0.16, 0.195, dy, 0.42)
+          box(f, 0xdad4c5, 0, dy * j + 0.82, -sense * 0.17, w + 0.08, 0.17, 0.5)
+          box(f, 0x868279, 0, dy * (j + 1) - 0.51, -sense * 0.27, w + 0.095, 0.124, 0.62)
+        }
+        box(f, 0xcac3b4, 0, height + 0.44, -sense * 0.18, w + 0.19, 0.21, 1.31)
+      }
       if (w < 9) continue
       const side = -sense
       if (style === 'class' && w > 24) {
@@ -256,7 +396,26 @@ export function architecture(scene, houses) {
           box(f, 0xd2d0c5, 0, j * dy - 3.01, side * 0.17, w, 0.13, 0.53)
         }
       }
-      if (w > 20 && /orm/.test(style)) {
+      if (modern && w > 20) {
+        const bay = w / count
+        for (let j = 0; j < levels; j++) {
+          const y = j * dy
+          box(f, 0xe7e3d8, 0, y + dy - 0.09, side * 0.46, w, 0.22, 1.04)
+          for (let k = 0; k < count; k++) {
+            const x = bay * (k + 0.5) - w * 0.5
+            for (const d of [-1, 1]) {
+              box(f, 0xeee9de, x + d * (bay * 0.5 - 0.109), y + dy * 0.5, side * 0.43, 0.225, dy, 0.9)
+              box(f, 0x424750, x + d * bay * 0.367, y + 1.99, side * 0.18, 0.096, 1.92, 0.4)
+            }
+            box(f, 0x3e454e, x, y + 1.024, side * 0.223, bay * 0.76, 0.118, 0.52)
+            box(f, 0xf0eadf, x, y + 0.36, side * 0.76, bay - 0.32, 0.65, 0.21)
+            box(f, 0x5d6162, x, y + 1.005, side * 0.8, bay - 0.41, 0.058, 0.09)
+            for (let d = -3; d <= 3; d++)
+              box(f, rail, x + d * bay * 0.107, y + 0.83, side * 0.8, 0.022, 0.34, 0.04)
+          }
+        }
+      }
+      if (w > 20 && style === 'dorm') {
         for (let j = 0; j < levels; j++)
           for (let k = 0; k < count; k++) {
             const x = w * ((k + 0.5) / count - 0.5),
@@ -375,7 +534,7 @@ export function architecture(scene, houses) {
       for (let k = 0.22; k < 1; k += 0.54) {
         let x = minX + (maxX - minX) * k,
           z = (minZ + maxZ) / 2
-        if (maxZ - minZ < 41) {
+        if (maxZ - minZ < 41 && !(name === '电气楼' && p.length > 40)) {
           box(o, limestone, x, height + 1.24, z, 5, 2.5, 5)
           box(o, rail, x, height + 2.53, z, 5.49, 0.2, 5.42)
         }
@@ -395,21 +554,52 @@ export function architecture(scene, houses) {
   ]) {
     const o = group(scene, x, 0, z)
     o.rotation.y = a
-    const count=label==='数理楼'?6:label.includes('食堂')?4:3
-    const lift=outdoorSteps(o,{width:w+.16,count,front:2.94+(count-1)*.36,tread:.36,rails:count>=4})
-    const raised=group(o,0,lift,0)
-    box(raised, 0x363839, 0, 1.58, 0.7, w, 3.16, 0.44)
-    for (let j = -2; j <= 2; j++) box(raised, mirror, w * 0.192 * j, 1.5, 0.96, w * 0.182, 2.78, 0.07)
-    for (let j = -1; j <= 1; j++) {
-      box(raised, rail, j * w * 0.192, 1.48, 1.03, 0.045, 2.78, 0.12)
-      for (let d of [-1, 1]) box(raised, 0xb5b8b9, j * w * 0.192 + d * 0.1, 1.32, 1.13, 0.029, 0.58, 0.052)
-    }
-    box(raised, rail, 0, 2.42, 1.05, w, 0.08, 0.09)
+    const count = label === '数理楼' ? 6 : label.includes('食堂') ? 4 : 3
+    const lift = outdoorSteps(o, {
+      width: w + 0.16,
+      count,
+      front: 2.94 + (count - 1) * 0.36,
+      tread: 0.36,
+      rails: count >= 4,
+    })
+    const raised = group(o, 0, lift, 0)
+    vestibule(raised, w, label.includes('食堂'))
     box(raised, 0x716c63, 0, 3.39, 1, w + 1.3, 0.28, 3.8)
     box(raised, 0x454743, 0, 3.51, 2.93, w + 1.28, 0.59, 0.09)
-    sign(raised, label, 0, 3.51, 2.99, w * 0.66, 0.493, '#414542', '#ece7d9')
+    const food = label.includes('食堂')
+    sign(raised, label, 0, 3.51, 2.99, w * 0.66, 0.493, food ? '#7b3826' : '#414542', '#fcf1d5')
+    if (food) {
+      for (const d of [-1, 1]) {
+        box(raised, 0x7b3826, w * 0.415 * d, 3.51, 2.99, w * 0.17, 0.49, 0.032)
+        sign(
+          raised,
+          d < 0 ? '节约粮食' : '文明用餐',
+          w * 0.383 * d,
+          1.62,
+          1.036,
+          0.895,
+          0.28,
+          '#9a3c26',
+          '#fff9eb',
+        )
+      }
+      for (let k = -6; k <= 6; k++)
+        box(raised, 0x895134, (k * (w + 0.97)) / 13, 3.94, 1.12, 0.09, 0.215, 3.47)
+      for (let k = -2; k <= 2; k++) box(raised, 0xffecbd, k * w * 0.178, 3.23, 2.05, 1.02, 0.047, 0.194)
+    }
+    if (label === '数理楼') {
+      box(o, 0xbbb6a7, 0, 11.51, -0.95, 5.93, 15.32, 2.92)
+      box(o, 0x3a515d, 0, 10.86, 0.59, 4.32, 13.56, 0.22)
+      for (let j = 0; j < 9; j++) box(o, 0x939d9b, 0, 4.87 + 1.49 * j, 0.782, 4.32, 0.105, 0.26)
+      for (let k = -2; k <= 2; k++) box(o, 0x839290, k * 0.718, 10.89, 0.746, 0.063, 13.51, 0.12)
+      for (let j = 1; j <= 4; j++) box(o, 0xddd7c7, 0, 3.9 * j, 0.76, 5.69, 0.4, 0.84)
+      box(o, 0x9c998d, 0, 19.22, -0.95, 6.21, 0.19, 3.18)
+      const title = sign(o, '数 理 楼', 0, 16.98, 1.29, 6.03, 2.37, 'transparent', '#123b86')
+      title.material.alphaTest = 0.3
+      for (let k = -1; k <= 1; k++) box(o, 0x67696b, k * 2, 16.14, 1, 0.054, 1.24, 0.059)
+    }
     for (let d of [-1, 1]) {
-      box(o, 0x525759, d * (w / 2 + 0.26), 0.59+lift/2, 2.59, 0.45, 1.18+lift, 0.42)
+      box(o, 0x525759, d * (w / 2 + 0.26), 0.59 + lift / 2, 2.59, 0.45, 1.18 + lift, 0.42)
       box(o, 0x64655b, d * (w / 2 + 1.28), 0.34, 1.4, 1.46, 0.68, 1.41)
       for (let j = 0; j < 35; j++)
         ball(
@@ -424,8 +614,23 @@ export function architecture(scene, houses) {
           true,
         )
     }
-    box(raised, 0x403d35, -w * 0.3, 1.26, 2.35, 0.11, 0.94, 0.123)
-    box(raised, 0x617176, -w * 0.3, 1.67, 2.35, 0.26, 0.33, 0.138, 0.03)
+    box(raised, 0x403d35, -w * 0.3, 0.865, 2.35, 0.11, 1.73, 0.123)
+    box(raised, 0x222a2d, -w * 0.3, 1.67, 2.35, 0.26, 0.33, 0.138, 0.03)
+    box(raised, 0x718a8a, -w * 0.3, 1.684, 2.424, 0.212, 0.215, 0.011)
+    box(raised, 0x74c4a3, -w * 0.3, 1.544, 2.426, 0.087, 0.012, 0.012)
+    if (label.startsWith('K1')) {
+      const post = group(raised, w * 0.41, 0, 1.95)
+      for (const d of [-1, 1]) box(post, 0x4d5757, d * 0.39, 0.88, 0, 0.049, 1.76, 0.05)
+      box(post, 0x505c5d, 0, 1.45, 0, 0.94, 0.85, 0.065)
+      box(post, 0xb7b7a3, 0, 1.39, 0.045, 0.866, 0.695, 0.023)
+      sign(post, '宿 舍 公 告 栏', 0, 1.77, 0.059, 0.891, 0.156, '#1e555a', '#f6f2dc')
+      for (let k = 0; k < 3; k++) {
+        const x = 0.275 * (k - 1)
+        box(post, k === 1 ? 0xffe1b5 : 0xe5e5dc, x, 1.42, 0.065, 0.23, 0.354, 0.012)
+        for (let j = 0; j < 7; j++)
+          box(post, 0x717578, x, 1.548 - j * 0.033, 0.072, j % 2 ? 0.158 : 0.19, 0.007, 0.004)
+      }
+    }
     for (let d of [-1, 1]) box(raised, limestone, (w / 2 + 0.27) * d, 1.66, 2.6, 0.29, 3.31, 0.3)
     for (let d of [-1, 1]) {
       const planter = group(o, d * (w / 2 + 1.28), 0, 1.4)
@@ -478,7 +683,15 @@ function library(scene) {
   }
   box(root, 0xcac4b5, 0, h + 0.48, 7.67, 133.4, 1.51, 1.07)
   for (let j = -48; j <= 48; j++) box(root, 0xbdbbb2, j * 1.36, h + 0.15, 3.73, 0.32, 0.89, 7.65)
-  outdoorSteps(root,{width:112,back:.1,front:11.45,count:21,tread:.39,rise:.176,library:true})
+  outdoorSteps(root, {
+    width: 112,
+    back: 0.1,
+    front: 11.45,
+    count: 21,
+    tread: 0.39,
+    rise: 0.176,
+    library: true,
+  })
   for (let d of [-1, 1]) {
     for (let k = 0; k < 4; k++) {
       let z = 6 + k * 2.27
