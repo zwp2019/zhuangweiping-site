@@ -16,7 +16,8 @@ import athlete from '../assets/students/female-athlete.glb'
 import charcoal from '../assets/students/man.glb'
 import { group, blob, pi } from './art.js'
 import { open } from './real.js'
-import { elevation } from './stairs.js'
+import { path, travel } from './traffic.js'
+import { stairSurface } from './stairs.js'
 import { bicycle } from './bike.js'
 import { fetchBuffer } from './fetchBuffer.js'
 import geo from './geo.json'
@@ -201,7 +202,21 @@ export function actor(parent, index, detailed = false, look = index) {
     // Keep the wrist in line with the forearm instead of the source walk swing.
     hand.quaternion.copy(restWrist)
   }
-  function animate(dt, t, speed, cycle = false, crank = 0, steer = 0, rain = false, idx = index) {
+  let headOffset = 0
+  function animate(
+    dt,
+    t,
+    speed,
+    cycle = false,
+    crank = 0,
+    steer = 0,
+    rain = false,
+    idx = index,
+    glance = 0,
+  ) {
+    // Remove the prior procedural glance before sampling the next pose.
+    if (headOffset) bones.Head.rotateY(-headOffset)
+    headOffset = glance
     const target = cycle ? 'ride' : speed > 2.75 ? 'run' : speed > 0.06 ? 'walk' : 'idle'
     if (target !== motion) {
       if (detailed && motion && motion !== 'ride' && target !== 'ride') {
@@ -213,7 +228,9 @@ export function actor(parent, index, detailed = false, look = index) {
       } else blend = 1
       mixer.stopAllAction()
       reset()
-      actions[target]?.reset().play()
+      const action = actions[target]?.reset().play()
+      if (!detailed && action && target === 'walk')
+        action.time = ((idx * 0.618) % 1) * action.getClip().duration
       motion = target
     }
     if (actions[target]) {
@@ -276,6 +293,7 @@ export function actor(parent, index, detailed = false, look = index) {
         bone.quaternion.slerp(prior[i][1], 1 - blend)
       })
     }
+    if (glance) bones.Head.rotateY(glance)
     if (rain && !cycle) holdUmbrella(t, idx)
     else if (parasol) parasol.visible = false
     for (const [i, contact] of contacts.entries()) {
@@ -360,53 +378,73 @@ export function actor(parent, index, detailed = false, look = index) {
 // Virtual students move over continuous routes. Only nearby skeletons are evaluated.
 export function campusLife(scene) {
   const routes = []
-  function route(p, density, offset = 0, sprint = false) {
-    let len = 0
-    const seg = []
-    for (let i = 1; i < p.length; i++) {
-      const [x, z] = p[i - 1],
-        dx = p[i][0] - x,
-        dz = p[i][1] - z,
-        l = Math.hypot(dx, dz)
-      if (l < 0.005) continue
-      seg.push({ x, z, dx: dx / l, dz: dz / l, start: len, end: len + l })
-      len += l
-    }
-    if (len < 10) return
-    const count = Math.ceil(len / density)
+  const looks = [0, 1, 2, 1, 0, 2, 1, 5, 2, 0, 1, 2, 0, 1, 4, 0, 2, 1, 0, 1]
+  const colors = [0x397885, 0x8d3035, 0xe2ae42, 0x343d47, 0xc7ccbf]
+  let seed = 631
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  function route(points, spacing, lane = 0.59, kind = 'walk') {
+    const sprint = kind === 'run',
+      bike = kind === 'bike',
+      food = kind === 'food'
+    const road = path(points, lane, sprint)
+    if (road.length < 10) return
+    const count = Math.ceil(road.length / spacing)
     for (let i = 0; i < count; i++) {
-      const k = routes.length
-      routes.push({
-        seg,
-        len,
-        start: len * ((i + 0.22 + ((k * 7) % 10) * 0.056) / count + (k % 2)),
-        v: sprint ? 3.45 : 1.12 + 0.08 * (k % 6),
-        offset: offset || (k % 2 ? 1 : -1) * 0.56,
-        idx: sprint
-          ? [4, 2, 1, 2, 4, 0][k % 6]
-          : [0, 1, 2, 1, 0, 2, 1, 5, 2, 0, 1, 2, 0, 1, 4, 0, 2, 1, 0, 1][k % 20],
-        look: (k * 7 + Math.floor(k / 9) * 2) % 9,
-        sprint,
-      })
+      const f = (i + 0.15 + 0.7 * random()) / count
+      const start = sprint ? road.period * f : road.half * (i % 2 ? 2 - f : f)
+      const pair = !sprint && !bike && lane >= 1.2 && random() < (food ? 0.68 : 0.34)
+      const v = sprint
+        ? 3.05 + random() * 0.93
+        : bike
+          ? 3.45 + random() * 1.34
+          : 1.04 + random() * (pair ? 0.26 : 0.56)
+      const activity = random()
+      for (let m = 0; m <= (pair ? 1 : 0); m++) {
+        const id = routes.length
+        routes.push({
+          road,
+          start: start + 0.21 * m,
+          v,
+          bike,
+          sprint,
+          food,
+          activity,
+          id,
+          side: pair ? (m - 0.5) * 0.94 : (random() - 0.5) * (lane > 2 ? 0.65 : 0.23),
+          partner: pair ? m * 2 - 1 : 0,
+          idx: sprint ? [4, 2, 1, 2, 4, 0][id % 6] : bike ? id % 3 : looks[id % looks.length],
+          look: Math.floor(random() * 9),
+          shift: 0,
+          phase: random(),
+          last: -1,
+        })
+      }
     }
   }
-  for (const [, type, p, area] of geo.roads)
-    if (!area && (type === 'residential' || type === 'footway') && p[0][1] !== -292.06)
-      route(p, type === 'residential' ? 45 : 56, type === 'residential' ? 2.83 : 0)
+  for (const [name, type, p, area] of geo.roads) {
+    if (area || p[0][1] === -292.06) continue
+    if (type === 'residential' || type === 'primary') {
+      const food = p[0][0] === 227.19 && p.at(-1)[0] === 316.97
+      route(p, food ? 12 : name ? 19 : 44, 3.19, food ? 'food' : 'walk')
+      if (name || food || type === 'primary') route(p, food ? 62 : 76, 1.47, 'bike')
+    } else if (type === 'footway') route(p, 47)
+  }
   route(
     [
       [231, -292.1],
       [335, -293.3],
     ],
-    14,
+    13,
+    1.36,
   )
   route(
     [
-      [245, -291.6],
-      [303, -292.45],
+      [231, -292.1],
+      [335, -293.3],
     ],
-    23,
-    0.31,
+    95,
+    0.62,
+    'bike',
   )
   route(
     [
@@ -432,21 +470,23 @@ export function campusLife(scene) {
   )
   route(
     [
+      [42, 300],
+      [65, 222],
+      [76, 181],
+    ],
+    115,
+    1.68,
+    'bike',
+  )
+  route(
+    [
       [387, 239],
       [432, 264],
       [475, 281],
     ],
     13,
+    1.29,
   )
-  route(
-    [
-      [386, 238],
-      [428, 261],
-    ],
-    14,
-  )
-  for (const d of [-1, 1])
-    route([gateway(12 * d, 49), gateway(11 * d, 11), gateway(11 * d, -33), gateway(13 * d, -83)], 27, 0.68)
   route(
     [
       [227, -371.2],
@@ -454,6 +494,63 @@ export function campusLife(scene) {
       [247, -315],
     ],
     25,
+  )
+  for (const d of [-1, 1]) {
+    const p = [gateway(12 * d, 49), gateway(11 * d, 11), gateway(11 * d, -33), gateway(13 * d, -83)]
+    route(p, 24, 1.57)
+    route(p, 119, 0.68, 'bike')
+  }
+  route(
+    [
+      [35, -36],
+      [65, -36],
+    ],
+    11,
+    1.5,
+  )
+  route(
+    [
+      [55, -192],
+      [96, -193],
+    ],
+    13,
+    1.36,
+    'food',
+  )
+  route(
+    [
+      [325, 251],
+      [350, 250],
+    ],
+    11,
+    1.26,
+    'food',
+  )
+  route(
+    [
+      [136, -324],
+      [136, -248],
+    ],
+    18,
+    1.31,
+  )
+  route(
+    [
+      [326, -15],
+      [375, -15],
+    ],
+    14,
+    1.39,
+    'food',
+  )
+  route(
+    [
+      [35, -195],
+      [61, -195],
+    ],
+    13,
+    1.22,
+    'food',
   )
   const track = []
   for (let k = 0; k <= 96; k++) {
@@ -465,116 +562,159 @@ export function campusLife(scene) {
       124.57 + x * Math.sin(0.36) + z * Math.cos(0.36),
     ])
   }
-  route(track, 55, 0, true)
-  const cycles = [
-    [230, -292, 335, -293.4],
-    [313, -11, 290, -110],
-    [-162, 1.17, 310, -0.95],
-    [306, 3.1, -147, 5.32],
-    [122, -210, 121, -8],
-    [-390, 5.8, -190, 5.3],
-    [39, 299, 76, 184],
-    [...gateway(-10.5, 53), ...gateway(-10.5, -75)],
-  ].map(([x, z, u, v], i) => ({
-    x,
-    z,
-    dx: u - x,
-    dz: v - z,
-    l: Math.hypot(u - x, v - z),
-    person: null,
-    bike: null,
-    i,
-  }))
+  track.push(track[0])
+  route(track, 55, 0, 'run')
   const pool = Array.from({ length: 54 }, () => [])
   const crowd = group(scene)
-  let t = 0
-  return (dt, pos, day, hidden, eye, rain) => {
+  // A few students stop at the counters. Never occupy the open path to a shop.
+  const customers = [-6.4, 0, 6.4].flatMap((u, i) =>
+    [
+      [249.9 + u - 1.6, 224.72 - u * 0.061],
+      [288.6 + u - 1.6, 222.28 - u * 0.061],
+    ].map(([x, z], j) => ({
+      x,
+      z,
+      idx: looks[i * 2 + j],
+      look: (i + 3 * j) % 9,
+      id: routes.length + 2 * i + j,
+      v: 0,
+      activity: random(),
+      shift: 0,
+      phase: random(),
+    })),
+  )
+  let t = 0,
+    frame = 0
+  return (dt, pos, day, hidden, eye, rain, hour = 14) => {
     t += dt
+    frame++
     crowd.visible = !hidden
     if (hidden) return
-    // Keep passing riders and walkers from covering the third-person camera.
     const ex = eye.x - pos.x,
       ez = eye.z - pos.z,
       range = ex * ex + ez * ez
     const obscures = (x, z, width) => {
       if (range < 0.25 || eye.y > 4.6) return false
-      const t = T.MathUtils.clamp(((x - pos.x) * ex + (z - pos.z) * ez) / range, 0, 1)
-      return t > 0.02 && Math.hypot(x - pos.x - t * ex, z - pos.z - t * ez) < width
+      const a = T.MathUtils.clamp(((x - pos.x) * ex + (z - pos.z) * ez) / range, 0, 1)
+      return a > 0.02 && Math.hypot(x - pos.x - a * ex, z - pos.z - a * ez) < width
     }
-    for (const c of cycles) {
-      const speed = 3.86 + 0.21 * (c.i % 3)
-      const q = ((t * speed) / c.l + (c.i === 0 ? 1.53 : 0.39)) % 2,
-        f = Math.min(q, 2 - q)
-      const x = c.x + c.dx * f,
-        z = c.z + c.dz * f
-      const visible =
-        day > 0.17 &&
-        !obscures(x, z, 1.02) &&
-        Math.hypot(pos.x - x, pos.z - z) < 56 &&
-        Math.hypot(pos.x - x, pos.z - z) > 1.15 &&
-        open(x, z)
-      if (!c.person && !visible) continue
-      if (!c.person) {
-        c.person = actor(crowd, c.i % 3, false, (c.i + 3) % 9)
-        c.bike = bicycle(crowd, 0x3d7b82)
-      }
-      c.person.root.visible = c.bike.root.visible = visible
-      if (!visible) continue
-      approachEntrance(x, z)
-      c.person.root.position.set(x, Math.max(elevation(x, z), walkway(x, z)), z)
-      c.person.root.rotation.y = Math.atan2(c.dx, c.dz) + (q > 1 ? pi : 0)
-      c.bike.root.position.copy(c.person.root.position)
-      c.bike.root.rotation.copy(c.person.root.rotation)
-      c.person.animate(dt, t, 0, true, t * speed, 0)
-      c.bike.animate(dt * speed, t * speed, 0, 0)
-    }
+    const meal = Math.max(
+      ...[7.4, 11.9, 17.8].map((h) => 1 - T.MathUtils.smoothstep(Math.abs(h - hour), 0.34, 1.22)),
+    )
     const near = []
-    for (const [i, r] of routes.entries()) {
-      if (i % 8 > 1 + day * 6) continue
-      const a = (r.start + t * r.v) % (2 * r.len),
-        s = r.sprint ? a % r.len : Math.min(a, 2 * r.len - a)
-      const h = r.seg.find((o) => s <= o.end) || r.seg.at(-1)
-      const sign = a > r.len && !r.sprint ? -1 : 1
-      let x = h.x + h.dx * (s - h.start) - h.dz * r.offset,
-        z = h.z + h.dz * (s - h.start) + h.dx * r.offset
-      const u = pos.x - x,
-        v = pos.z - z
-      if (u * u + v * v > 80 ** 2) continue
-      approachEntrance(x, z)
-      const along = sign * (u * h.dx + v * h.dz),
-        across = v * h.dx - u * h.dz
-      const clearance = rain ? 1.58 : 1.13
-      // Move aside before the player's path crosses ours. Stay on the same
-      // side until clear and reject the sidestep at walls or the water's edge.
-      if (!r.sprint && along > -1.8 && along < 3.55 && Math.abs(across) < clearance) {
-        const weight =
-          (1 - T.MathUtils.smoothstep(along, 0.32, 3.55)) * T.MathUtils.smoothstep(along, -1.8, -0.4)
-        const side = (r.side ??= across > 0 ? -1 : 1)
-        const d = side * weight * Math.max(0, clearance - Math.abs(across))
-        const xx = x - d * h.dz,
-          zz = z + d * h.dx
-        if (open(xx, zz)) {
-          x = xx
-          z = zz
-        }
-      } else r.side = null
-      const dist = (pos.x - x) ** 2 + (pos.z - z) ** 2
-      if (dist < 0.48 || obscures(x, z, rain ? 0.89 : 0.65) || !open(x, z)) continue
-      const angle = Math.atan2(h.dx * sign, h.dz * sign)
-      near.push({ x, z, dist, r, angle, i })
+    function consider(r, p) {
+      const dist = (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2
+      if (dist > 80 ** 2) return
+      approachEntrance(p.x, p.z)
+      if (!open(p.x, p.z)) return
+      near.push({ ...p, dist, r })
     }
+    for (const r of routes) {
+      const busy = r.food ? 0.63 + 0.37 * meal : 0.87
+      if (r.activity > busy * (0.13 + 0.87 * day)) continue
+      const gap = r.partner && rain ? 0.225 * r.partner : 0
+      consider(r, travel(r.road, r.start + t * r.v, r.side + gap))
+    }
+    if (hour > 6 && hour < 21)
+      for (const r of customers)
+        if (r.activity < 0.52 + 0.48 * meal) consider(r, { x: r.x, z: r.z, dx: -0.06, dz: -0.998 })
+    // Limit rig updates on mobile. Keep actors already on screen a bit longer.
+    const score = (p) => p.dist * (p.r.last === frame - 1 ? 0.82 : 1)
+    near.sort((a, b) => score(a) - score(b))
+    const accepted = []
+    let cyclists = 0,
+      walkers = 0
+    for (const p of near) {
+      if (p.r.bike ? cyclists >= 4 : walkers >= 16) continue
+      if (p.r.bike) cyclists++
+      else walkers++
+      accepted.push(p)
+    }
+    // Stationary people and riders have priority. Resolve crossing paths in a
+    // stable order so two walkers do not keep switching sides on approach.
+    const priority = (p) => (!p.r.v ? 0 : p.r.bike ? 1 : 2)
+    accepted.sort((a, b) => priority(a) - priority(b) || a.r.id - b.r.id)
     const used = pool.map(() => 0)
-    for (const { x, z, r, angle, i } of near.sort((a, b) => a.dist - b.dist).slice(0, 16)) {
+    const occupied = [{ id: -1, x: pos.x, z: pos.z, radius: 0.71 }]
+    for (const p of accepted) {
+      const { r, dx, dz } = p
+      const radius = r.bike ? 0.6 : rain ? 0.69 : 0.4
+      let shift = 0
+      const reach = r.bike ? 6.4 : 3.3
+      if (r.v)
+        for (const other of occupied) {
+          const u = other.x - p.x,
+            v = other.z - p.z
+          const along = u * dx + v * dz,
+            across = v * dx - u * dz
+          const gap = other.radius + radius
+          if (along < -1.7 || along > reach || Math.abs(across) >= gap) continue
+          const weight =
+            (1 - T.MathUtils.smoothstep(along, 0.45, reach)) * T.MathUtils.smoothstep(along, -1.7, -0.52)
+          const direction = r.avoid === other.id && r.last === frame - 1 ? r.dir : across > 0 ? -1 : 1
+          const d = direction * weight * (gap - Math.abs(across))
+          if (Math.abs(d) > Math.abs(shift)) {
+            shift = d
+            r.avoid = other.id
+            r.dir = direction
+          }
+        }
+      if (!shift) r.avoid = null
+      const before = r.last === frame - 1 ? r.shift : shift
+      r.shift = T.MathUtils.lerp(before, shift, 1 - Math.exp(-dt * 7))
+      let x = p.x - dz * r.shift,
+        z = p.z + dx * r.shift
+      if (r.shift && (!open(x, z) || stairSurface(x, z)?.blocked)) {
+        x = p.x
+        z = p.z
+        r.shift = 0
+      }
+      const surface = stairSurface(x, z)
+      if (surface?.blocked || (r.bike && surface)) continue
+      if (
+        Math.hypot(x - pos.x, z - pos.z) < (r.bike ? 1.03 : 0.64) ||
+        obscures(x, z, r.bike ? 1 : rain ? 0.87 : 0.61)
+      )
+        continue
+      occupied.push({ x, z, radius, id: r.id })
       const j = r.idx * 9 + r.look,
         k = used[j]++
       const person = (pool[j][k] ??= actor(crowd, r.idx, false, r.look))
       const o = person.root
       o.visible = true
-      o.position.set(x, Math.max(walkway(x, z), elevation(x, z)), z)
-      o.rotation.y = angle
-      o.scale.setScalar(0.963 + 0.016 * (i % 6))
-      person.animate(dt, t + i, r.v, false, 0, 0, rain && !r.sprint, i)
+      o.position.set(x, Math.max(walkway(x, z), surface?.height ?? 0), z)
+      const lean = T.MathUtils.clamp((r.shift - before) / Math.max(dt * r.v, 0.01), -0.42, 0.42)
+      o.rotation.y = Math.atan2(dx, dz) - lean
+      o.scale.setScalar(r.bike ? 1 : 0.963 + 0.016 * (r.id % 6))
+      r.last = frame
+      if (r.bike) {
+        const bike = (r.model ??= bicycle(crowd, colors[r.id % colors.length]))
+        bike.root.visible = true
+        bike.root.position.copy(o.position)
+        bike.root.rotation.copy(o.rotation)
+        const phase = t * r.v + r.start,
+          steer = p.turn ? 0.4 : -lean * 0.4
+        person.animate(dt, t, 0, true, phase, steer)
+        bike.animate(dt * r.v, phase, steer, 0)
+      } else {
+        const glance =
+          r.partner && !p.turn
+            ? r.partner * 0.36 * T.MathUtils.smoothstep(Math.sin(t * 1.09 + r.start + r.phase), 0.53, 0.97)
+            : 0
+        person.animate(
+          dt,
+          t + r.id,
+          r.v * (0.94 + 0.12 * r.phase),
+          false,
+          0,
+          0,
+          rain && !r.sprint,
+          r.id,
+          glance,
+        )
+      }
     }
+    for (const r of routes) if (r.model && r.last !== frame) r.model.root.visible = false
     pool.forEach((p, i) => {
       for (let k = used[i]; k < p.length; k++) p[k].root.visible = false
     })

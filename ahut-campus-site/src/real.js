@@ -1,3 +1,5 @@
+import { fitDiningHalls, stores } from './retail.js'
+import { places, racks } from './street.js'
 import { isK, galleryPass, linkPaving, linkClearance } from './dormLinks.js'
 import { gardens, lectureGardens, gardenMap } from './lectureGarden.js'
 import { librarySurface } from './library.js'
@@ -22,24 +24,13 @@ import * as T from 'three'
 import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
 import geo from './geo.json'
-const { boundary, houses, areas, roads } = geo
-// Keep the path and the students following it clear of the new steps.
+const { boundary, areas, roads } = geo
+const houses = fitDiningHalls(geo.houses)
+// Keep the south footway outside both dining hall entrances.
 const hallPath = roads.find(
   ([, type, p]) => type === 'footway' && p.at(-1)?.[0] === 125.11 && p.at(-1)?.[1] === -115.84,
 )
-if (hallPath)
-  hallPath[2].splice(
-    -1,
-    0,
-    [49, -115],
-    [57, -110],
-    [69, -109],
-    [74, -103.1],
-    [86, -103.1],
-    [91, -109],
-    [100, -110],
-    [108, -115],
-  )
+if (hallPath) hallPath[2].splice(-1, 0, [49, -114], [56, -109], [102, -109], [111, -115])
 areas.push([-1, 'water', lake])
 roads.push(['湖桥', 'primary', crossings[0], false], ['图书馆广场', 'footway', crossings[1], false])
 const W = 1664,
@@ -210,9 +201,19 @@ for (let c of [ground, map, walk]) {
       [diningEast.x, diningEast.z, diningEast.yaw, 22, 16],
       [diningWest.x, diningWest.z, diningWest.yaw, 18, 11],
       ...eightDoors.map((g) => [g.x, g.z, g.yaw, Math.cos(g.yaw) < 0 ? 17 : 14, 12]),
-      [eightStair.x, eightStair.z, eightStair.yaw, 16, 13],
+      [eightStair.x, eightStair.z, eightStair.yaw, 23, 13],
+      [269.3, 220, 0.0606, 13, 63],
+      [337.49, 240.5, 0.056, 19, 28],
+      [50, -51.56, 0.0077, 24, 32],
       [northGate.x, northGate.z, northGate.yaw, 21, 29],
       [278, -248, -pi / 2, 9, 9.5],
+      [49, -187.14, pi + 0.013, 23, 39],
+      [145, -279, -pi / 2, 15, 19],
+      [145, -319, -pi / 2, 15, 19],
+      [155, -246.61, pi, 10, 14],
+      [350, -26, 0, 16, 54],
+      [330, -37, 0, 15, 16],
+      [292, -232.14, 0.003, 11, 18],
     ]) {
       c.save()
       c.translate(x, z)
@@ -252,6 +253,11 @@ for (let c of [ground, map, walk]) {
         0,
         h,
       )
+  // The roof opening is visible from above but there is no ground-level
+  // passage into this service court. Do not drop a player inside it.
+  if (c === walk)
+    for (const [name, , , holes] of houses)
+      if (name === '第六、第七学生食堂') for (const h of holes) draw(c, h, 'black')
   if (c !== ground) draw(c, [...boundary, boundary[0]], c === walk ? 'black' : '#386d58', 1)
 }
 // The paved apron continues a short way past the mapped gate line.
@@ -270,13 +276,15 @@ function obstacle(x, z, angle, rects) {
   for (const r of rects) walk.fillRect(...r)
   walk.restore()
 }
+for (const [, x, z, yaw, width] of stores) obstacle(x, z, -yaw, [[-width / 2, 0, width, 1.42]])
 for (const g of eightDoors)
-  obstacle(
-    g.x,
-    g.z,
-    -g.yaw,
-    [-1, 1].map((d) => [d * 4.78 - 0.72, 0.69, 1.44, 1.42]),
-  )
+  if (g !== eightDoors[1])
+    obstacle(
+      g.x,
+      g.z,
+      -g.yaw,
+      [-1, 1].map((d) => [d * 4.78 - 0.72, 0.69, 1.44, 1.42]),
+    )
 obstacle(northGate.x, northGate.z, -northGate.yaw, [
   [-63, 0, 54, 5.53],
   [9, 0, 54, 5.53],
@@ -299,6 +307,7 @@ obstacle(104.51, 136.02, Math.atan2(40.09, 126.88), [
     ]),
   ]),
 ])
+for (const [x, z] of racks) obstacle(x, z, 0, [[-2.1, -0.97, 4.2, 1.94]])
 for (const x of [249, 269, 282]) obstacle(x, -289.88, 0, [[-0.5, -1, 6.8, 2]])
 draw(walk, lake, 'black')
 for (const [i, bridge] of crossings.entries()) {
@@ -331,7 +340,7 @@ export function open(x, z) {
 // A shore or a bike rack stops the rider but should not push the camera inside the backpack.
 const solid = make(1)
 for (const [, , p, holes] of houses) draw(solid, p, 'white', 0, holes)
-const solidPixels = solid.getImageData(0, 0, W, H).data
+let solidPixels
 export function cameraClear(x, z) {
   const corridor = galleryPass(x, z)
   if (corridor !== undefined) return corridor
@@ -349,10 +358,10 @@ export function closest(x, z) {
 export const labels = [
   signLocation,
   ...dorms.map((d) => d.center),
-  [327, -253, '九食堂'],
-  [360, -45, '六、七食堂'],
-  [267, -52, '西篮球场'],
+  [361, -57, '六、七食堂'],
+  [262, -40, '西篮球场'],
   [70, -144, '八食堂'],
+  ...places.map((p) => p.label),
   [-366, 121, '大操场'],
   [-75, 283, '数理楼'],
   [101, 115, '振华图书馆'],
@@ -399,6 +408,7 @@ for (let i = 0; i < layer.data.length; i += 4) {
   layer.data.set(palette, i)
 }
 ctx.putImageData(layer, 0, 0)
+const nearbyLabels = [...dorms.map((d) => d.center), ...places.map((p) => p.label)]
 export function chart(c, x, z, heading, small) {
   const size = c.canvas.width
   c.save()
@@ -433,15 +443,13 @@ export function chart(c, x, z, heading, small) {
       for (const b of [69, 75, 81, 87]) c.fillRect(a - 1.6, b - 1, 3.2, 2)
   }
   if (small) {
-    for (const {
-      center: [a, b, n],
-    } of dorms) {
+    for (const [a, b, n] of nearbyLabels) {
       if (Math.hypot(x - a, z - b) > 110) continue
       c.save()
       c.translate(a, b)
       c.rotate(-heading)
       c.textAlign = 'center'
-      c.font = 'bold 17px Arial'
+      c.font = n.length > 3 ? 'bold 13px sans-serif' : 'bold 17px Arial'
       c.lineWidth = 3
       c.strokeStyle = '#1b302f'
       c.fillStyle = '#fff4cc'
@@ -457,6 +465,7 @@ export function chart(c, x, z, heading, small) {
     c.strokeStyle = '#233739'
     c.fillStyle = '#fcf5df'
     for (const [a, b, n] of labels) {
+      c.font = n.length > 4 ? 'bold 18px sans-serif' : 'bold 22px sans-serif'
       c.fillStyle = /^[A-Z]|号$/.test(n) ? '#ffd290' : '#fcf5df'
       c.strokeText(n, a, b)
       c.fillText(n, a, b)
@@ -489,6 +498,11 @@ export function chart(c, x, z, heading, small) {
   c.restore()
 }
 export function mapPoint(u, v) {
+  for (const {
+    label: [x, z, name],
+    view,
+  } of places)
+    if (Math.abs(u * W - X - x) < name.length * 9 && Math.abs(v * H - Z - z + 5) < 14) return view.slice()
   if (Math.hypot(u * W - X - signLocation[0], v * H - Z - signLocation[1]) < 19) return photoStop.slice(1)
   const dorm = dorms.find(({ center: [x, z] }) => Math.hypot(x - (u * W - X), z - (v * H - Z)) < 19)
   if (Math.hypot(u * W - X - 70, v * H - Z + 144) < 19)
@@ -534,7 +548,15 @@ export function create(s, skyBuffer) {
   const plaza = (a, b) =>
     linkClearance(a, b) ||
     (a > 60 && a < 102 && b > -119 && b < -99) ||
-    (a > 54 && a < 95 && b > -196 && b < -175) ||
+    (a > 54 && a < 95 && b > -202 && b < -175) ||
+    (a > 31 && a < 66 && b > -212 && b < -185) ||
+    (a > 128 && a < 146 && b > -331 && b < -266) ||
+    (a > 143 && a < 164 && b > -259 && b < -245) ||
+    (a > 320 && a < 378 && b > -38 && b < -7) ||
+    (a > 279 && a < 305 && b > -233 && b < -221) ||
+    (a > 230 && a < 306 && b > 217 && b < 237) ||
+    (a > 321 && a < 353 && b > 238 && b < 263) ||
+    (a > 32 && a < 68 && b > -54 && b < -26) ||
     clearing(a, b) ||
     gardens.some((g) => Math.hypot(a - g.x, b - g.z) < g.r + 2) ||
     !!librarySurface(a, b) ||
@@ -609,7 +631,10 @@ export function create(s, skyBuffer) {
     [457, 308],
   ])
     plants.lamp(x, z)
-  for (let x = 346; x < 391; x += 9) plants.tree(x, 223 + rand() * 12, 1.3)
+  for (let x = 346; x < 391; x += 9) {
+    const z = 223 + rand() * 12
+    if (open(x, z)) plants.tree(x, z, 1.3)
+  }
   for (let i = 0; i < 10; i++) {
     plants.tree(404 - i * 2.3, 323 + i * 5, 1.24 + rand() * 0.46)
     plants.tree(458 - i * 2.3, 344 + i * 5, 1.28 + rand() * 0.35)
@@ -713,6 +738,20 @@ export function create(s, skyBuffer) {
         plants.tree(a, z, 0.88 + rand() * 0.28)
     }
   }
+  for (const [x, z, r] of [
+    [238, 227.6, 1.13],
+    [260.9, 226.6, 1.02],
+    [277, 225.5, 1.17],
+    [297, 223.5, 1.31],
+    [323, 248.5, 1.16],
+    [351.5, 247.3, 1.27],
+    [37.9, -41, 1.34],
+    [62.3, -41.5, 1.23],
+    [42, -29, 1.18],
+    [58, -29, 1.21],
+  ]) {
+    if (open(x, z) && plants.trunks.every(([a, b]) => Math.hypot(a - x, b - z) > 3.6)) plants.tree(x, z, r)
+  }
   const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)
   for (const [x, z, r] of plants.trunks) {
@@ -724,6 +763,17 @@ export function create(s, skyBuffer) {
     shade.fillRect(x - r * 5, z - r * 5, 10 * r, 10 * r)
     if (open(x, z)) grid[4 * index(x, z)] = 0
   }
+  // Keep low, over-the-shoulder views out of dense hedges and tree trunks.
+  solid.fillStyle = 'white'
+  for (const [x, z, len, angle] of plants.hedges) {
+    solid.save()
+    solid.translate(x, z)
+    solid.rotate(-angle)
+    solid.fillRect(-len / 2, -0.62, len, 1.24)
+    solid.restore()
+  }
+  for (const [x, z, r] of plants.trunks) solid.fillRect(x - 0.31 * r, z - 0.31 * r, 0.62 * r, 0.62 * r)
+  solidPixels = solid.getImageData(0, 0, W, H).data
   const treeDetail = plants.finish()
   // Limit fine details to the near field. Keep full footprints and roof silhouettes at distance.
   const detail = []

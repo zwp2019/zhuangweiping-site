@@ -167,7 +167,8 @@ export function grove(scene) {
     if (!tiles.has(key)) tiles.set(key, { p: group(scene), leaves: [], stems: [] })
     return tiles.get(key)
   }
-  const trunks = []
+  const trunks = [],
+    hedges = []
   const tmp = new T.Object3D()
   // Use a separate stream for small detail, so adding leaves never moves campus objects.
   let localSeed = 985
@@ -256,6 +257,7 @@ export function grove(scene) {
   }
   function hedge(x, z, len, angle, h = 0.68) {
     const { p, leaves } = tile(x, z)
+    hedges.push([x, z, len, angle])
     const maroon = rand() < 0.13
     const o = group(p, x, 0, z)
     o.rotation.y = angle
@@ -329,7 +331,7 @@ export function grove(scene) {
       }
     }
   }
-  return { tree, hedge, lamp, finish, lamps, trunks }
+  return { tree, hedge, lamp, finish, lamps, trunks, hedges }
 }
 
 // A repeating patch of anchored tufts around the camera. The ground atlas keeps

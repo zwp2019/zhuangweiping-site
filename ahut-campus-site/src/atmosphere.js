@@ -1,3 +1,4 @@
+import { storeLights } from './retail.js'
 import { librarySurface } from './library.js'
 import { precipitation } from './weather.js'
 import { deckHeight } from './lakeside.js'
@@ -89,7 +90,14 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     [247, 3.1, -349],
     [247, 3.1, -315],
     [86.94, 3.67, -178.3],
-    [80.07, 7.82, -115.35],
+    ...storeLights,
+    [74.43, 7.82, -178.53],
+    [50, 4.1, -48.8],
+    [337.7, 4.12, 243.2],
+    ...Array.from({ length: 6 }, (_, i) => {
+      const x = 249.9 + ((i % 3) - 1) * 6.4 + (i > 2 ? 38.7 : 0)
+      return [x, 2.86, 224.35 - (x - 249.9) * 0.061]
+    }),
     [320.46, 3.73, -45],
     [-35.4, 4, 273.42],
     [110.5, 4.64, 142.91],

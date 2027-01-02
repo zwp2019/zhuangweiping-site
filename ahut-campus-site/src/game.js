@@ -1,4 +1,6 @@
 import { gardens } from './lectureGarden.js'
+import { kfc, kfcName, nearShop } from './retail.js'
+import { places } from './street.js'
 import { inGallery, kEntry } from './dormLinks.js'
 import { photoStop, portraitPhoto } from './lakeside.js'
 import { dorms, residenceAt } from './residences.js'
@@ -61,6 +63,7 @@ const doors = [
   [upperDining[0], upperDining[1], '第六食堂 · 二楼', () => refectory(true)],
   [westLanding[0], westLanding[1], '第六食堂 · 二楼'],
   [...approachGate(eightStair, 3.24).slice(0, 2), '第八食堂 · 二楼', () => refectory(true, '第八食堂')],
+  [...approachGate(kfc, 2.24).slice(0, 2), kfcName, () => refectory(false, kfcName)],
   ...eightDoors.map((g) => [
     ...approachGate(g, 2.84).slice(0, 2),
     '第八食堂 · 一楼',
@@ -83,7 +86,8 @@ const destinations = [
   ['六食堂西梯', ...approachGate(diningWest, 17)],
   ['六食堂东梯', ...approachGate(diningEast, 21)],
   ['八食堂北门', ...approachGate(eightDoors[0], 14).slice(0, 3), 0.045],
-  ['八食堂外梯', ...approachGate(eightStair, 13.74).slice(0, 3), -0.31],
+  ['八食堂外梯', ...approachGate(eightStair, 20.5).slice(0, 3), 0.02],
+  ...places.map(({ label, view }) => [label[2], ...view]),
   ['图书馆北门', northGate.x + 0.32, northGate.z - 37, pi, -0.15],
   ['振华图书馆', 48, 245, -0.446, -0.108],
   ['图书馆南门', ...libraryFoot],
@@ -756,6 +760,7 @@ function hud() {
           : '进楼 E'
   if (near?.[2].endsWith('二楼')) $('door').textContent = '进二楼 E'
 
+  if (near?.[2] === kfcName) $('door').textContent = '进肯德基 E'
   if (near === doors[0]) $('door').textContent = '进寝室 E'
   $('shortcut').hidden = atTop || !(near === doors[1] || indoor === doors[1] || stairs)
   $('shortcut').textContent = indoor === doors[1] ? '走楼梯 R' : '直达四楼 R'
@@ -804,8 +809,14 @@ function hud() {
     }
   }
   name = residenceAt(pos.x, pos.z) ?? name
-  if (!flying && pos.x > 56 && pos.x < 101 && pos.z > -119 && pos.z < -101)
-    name = abs(pos.x - eightStair.x) < 5 ? '八食堂外梯' : '八食堂南门'
+  if (!flying && pos.x > 56 && pos.x < 101 && pos.z > -119 && pos.z < -101) name = '八食堂南门'
+  if (!flying && pos.x > 54 && pos.x < 97 && pos.z > -198 && pos.z < -175)
+    name = abs(pos.x - eightStair.x) < 5 ? '八食堂外梯' : '八食堂北门'
+  if (!flying && pos.x > -174 && pos.x < 315 && abs(pos.z - (2.55 - pos.x * 0.0048)) < 4.5) name = '慧中路'
+  if (!flying && pos.z < -187 && pos.z > -207 && pos.x > 38 && pos.x < 61)
+    name = pos.x < 47 ? '肯悦咖啡' : '肯德基'
+  if (!flying && pos.x >= 130 && pos.x < 145 && pos.z > -327 && pos.z < -270) name = 'H 区商铺'
+  if (!flying) name = nearShop(pos.x, pos.z) ?? name
   if (atK) name = 'K 区西门'
   if (hypot(pos.x - gardens[0].x, pos.z - gardens[0].z) < 25) name = '阶梯教室花坛'
   if (!flying && inGallery(pos.x, pos.z))
@@ -842,7 +853,7 @@ function frame(now) {
   const weather = world.update(time / 60, clock, indoor ? exitPos.pos : pos, flying, skyMode)
   locate()
   if (!mode || mode === 'clock') {
-    life(dt, pos, weather.day, flying || !!indoor, camera.position, weather.rain)
+    life(dt, pos, weather.day, flying || !!indoor, camera.position, weather.rain, time / 60)
     student.animate(
       dt,
       clock,

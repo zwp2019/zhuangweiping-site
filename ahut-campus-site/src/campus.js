@@ -1,3 +1,4 @@
+import { racks } from './street.js'
 import { roadPaint } from './roadPaint.js'
 import * as T from 'three'
 import { group, mesh, box, rod, paint, blob, rand, batch, pi } from './art.js'
@@ -65,10 +66,10 @@ export function streetDetails(scene, roads, width) {
   batch(stripes)
   const bikes = group(scene)
   const rim = new T.TorusGeometry(0.299, 0.023, 6, 30)
-  for (const start of [249, 269, 282]) {
-    for (let i = 0; i < 8; i++) {
-      const o = group(bikes, start + i * 0.79, 0, -289.88 + rand() * 0.13)
-      o.rotation.y = 0.23 + rand() * 0.34
+  function parkedRow(parent, start, z, count, variation) {
+    for (let i = 0; i < count; i++) {
+      const o = group(parent, start + i * 0.79, 0, z + variation() * 0.13)
+      o.rotation.y = 0.23 + variation() * 0.34
       const color = [0x487e93, 0xb7b1a7, 0x3f4549, 0xb68136, 0xbe4d36][i % 5]
       for (let d of [-1, 1]) {
         mesh(o, rim, 0x242424, 0, 0.316, d * 0.55).rotation.y = pi / 2
@@ -94,6 +95,14 @@ export function streetDetails(scene, roads, width) {
       box(o, 0x494947, 0, 0.81, 0.62, 0.34, 0.2, 0.29)
       blob(o, 0, 0, 0.31, 0.95)
     }
+  }
+  for (const x of [249, 269, 282]) parkedRow(bikes, x, -289.88, 8, rand)
+  for (const [x, z] of racks) {
+    const row = group(scene, x, 0, z)
+    row.userData.streetDetail = true
+    let k = 0
+    parkedRow(row, -1.58, 0, 5, () => 0.5 + 0.5 * Math.cos(++k * x))
+    batch(row)
   }
   for (let x of [249, 282]) {
     for (let k = 0; k <= 3; k++)

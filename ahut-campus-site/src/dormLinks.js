@@ -4,9 +4,8 @@ import { group, box, batch, sign, pi } from './art.js'
 // The master plan establishes connectivity, not floor counts or door states.
 const links = [
   [155, -390.5, -368],
-  [151, -310.5, -287],
+  // H1–H3 join at their east ends. Keep the west shop fronts clear.
   [202, -310.5, -287],
-  [151, -270.5, -246],
   [202, -270.5, -246],
   [138, -74, -49],
   [214, -82, -57],

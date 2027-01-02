@@ -1,3 +1,5 @@
+import { shopfronts } from './retail.js'
+import { streetFronts } from './street.js'
 import { dormLinks, splitK2, overPassage } from './dormLinks.js'
 import {
   eightDoors,
@@ -374,13 +376,18 @@ export function architecture(scene, houses) {
               ? 'lab'
               : 'class'
     const diningHall = name === '第六、第七学生食堂' || name === '第八学生食堂'
-    const levels = diningHall
-      ? 2
-      : modern
-        ? 5
-        : style === 'library'
-          ? 6
-          : +n || (/食堂|餐厅|澡堂/.test(name) ? 2 : /门/.test(name) ? 1 : 6)
+    const levels =
+      name === '东区大学生活动中心'
+        ? 4
+        : name.includes('创业服务中心')
+          ? 2
+          : diningHall
+            ? 2
+            : modern
+              ? 5
+              : style === 'library'
+                ? 6
+                : +n || (/食堂|餐厅|澡堂/.test(name) ? 2 : /门/.test(name) ? 1 : 6)
     if (name === '东区阶梯教室') {
       lectureHall(scene, p)
       continue
@@ -535,6 +542,18 @@ export function architecture(scene, houses) {
         }
       }
     }
+    if (name === '第六、第七学生食堂') {
+      for (const ring of holes) {
+        for (let j = 1; j < ring.length; j++) {
+          const a = ring[j - 1],
+            b = ring[j],
+            w = Math.hypot(a[0] - b[0], a[1] - b[1])
+          const f = edge(o, a, b)
+          box(f, limestone, 0, height + 0.19, 0, w, 0.48, 0.31)
+          for (const y of [dy, height]) box(f, 0x968575, 0, y - 0.12, 0, w, 0.24, 0.45)
+        }
+      }
+    }
     o.userData.buildingDetail = true
     dormDetail(o, name, height)
     if (modern) ridge(group(o, (minX + maxX) / 2, 0, (minZ + maxZ) / 2), maxX - minX, height, maxZ - minZ)
@@ -580,6 +599,8 @@ export function architecture(scene, houses) {
   }
   library(scene)
   northLibrary(scene)
+  streetFronts(scene, vestibule)
+  shopfronts(scene, vestibule)
   dormLinks(scene, vestibule)
   diningEntrance(scene)
   gym(scene)
@@ -644,6 +665,7 @@ export function architecture(scene, houses) {
     }
     for (let d of [-1, 1]) {
       box(o, 0x525759, d * (w / 2 + 0.26), 0.59 + lift / 2, 2.59, 0.45, 1.18 + lift, 0.42)
+      if (label === '第八食堂 · 北门' && x < 70) continue
       box(o, 0x64655b, d * (w / 2 + 1.28), 0.34, 1.4, 1.46, 0.68, 1.41)
       for (let j = 0; j < 35; j++)
         ball(
@@ -664,6 +686,7 @@ export function architecture(scene, houses) {
     box(raised, 0x74c4a3, -w * 0.3, 1.544, 2.426, 0.087, 0.012, 0.012)
     for (let d of [-1, 1]) box(raised, limestone, (w / 2 + 0.27) * d, 1.66, 2.6, 0.29, 3.31, 0.3)
     for (let d of [-1, 1]) {
+      if (label === '第八食堂 · 北门' && x < 70) continue
       const planter = group(o, d * (w / 2 + 1.28), 0, 1.4)
       for (let j = 0; j < 167; j++) {
         const t = j * 2.39996,

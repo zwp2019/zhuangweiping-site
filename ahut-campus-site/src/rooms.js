@@ -1,3 +1,4 @@
+import { restaurantCounter, kfcName } from './retail.js'
 import * as T from 'three'
 import { mesh, group, box, ball, sign, rod, cyl, pi, batch, paint, rand } from './art.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -439,6 +440,7 @@ export function canDineAt(x, z) {
   return !(Math.abs(Math.abs(x) - 5.22) < 0.48 && Math.abs(z - 2.54) < 0.48)
 }
 export function refectory(upper = false, hall = '第六食堂') {
+  const chicken = hall === kfcName
   const scene = new T.Scene(),
     o = group(scene)
   scene.background = new T.Color(0xbbd9de)
@@ -475,7 +477,7 @@ export function refectory(upper = false, hall = '第六食堂') {
   }
   for (let d of [-1, 1]) {
     box(o, ivory, 5.22 * d, 2.24, 2.54, 0.5, 4.48, 0.56)
-    box(o, 0x426860, 5.22 * d, 0.63, 2.54, 0.54, 1.26, 0.61)
+    box(o, chicken ? 0xa6232d : 0x426860, 5.22 * d, 0.63, 2.54, 0.54, 1.26, 0.61)
     box(o, ivory, 10 * d, 2.3, 0.5, 0.16, 4.7, 19.5)
     for (let j = -2; j < 4; j++) {
       const z = j * 2.6 + 0.6
@@ -493,50 +495,53 @@ export function refectory(upper = false, hall = '第六食堂') {
   box(o, 0xb9b7ad, 0, 2.2, -8.75, 20, 4.4, 0.3)
   box(o, 0x354a47, 0, 0.49, -6.54, 20, 0.98, 1)
   box(o, 0xdedcd5, 0, 1, -6.48, 20, 0.095, 1.23)
-  const food = [0xb64721, 0x68823a, 0xbf8133, 0xe2c58e, 0x8d4825]
-  const stalls = upper
-    ? ['风味面食', '砂锅米线', '铁板炒饭', '自选菜', '盖浇饭', '手工水饺', '饮品']
-    : ['早餐面点', '淮南牛肉汤', '家常小炒', '自选快餐', '特色拌饭', '汤面米线', '鲜果饮品']
-  sign(
-    o,
-    hall + (upper ? ' · 二楼' : ' · 一楼'),
-    0,
-    3.785,
-    -6.24,
-    4.36,
-    0.53,
-    upper ? '#764233' : '#274b45',
-    '#fff8e4',
-  )
-  const tones = ['#8d4727', '#37514d', '#943927', '#245349', '#845633', '#393c45', '#406553']
-  for (let k = 0; k < 7; k++) {
-    const x = (k - 3) * 2.79
-    box(o, 0x394a46, x, 2.97, -6.46, 2.8, 0.92, 0.96)
-    sign(o, '0' + (k + 1) + '   ' + stalls[k], x, 2.95, -5.96, 2.746, 0.754, tones[k], '#fff4db')
-    for (let d of [-1, 1]) box(o, steel, x + d * 1.343, 1.76, -6.19, 0.071, 1.54, 0.078)
-    box(o, light, x, 2.426, -6.34, 2.29, 0.043, 0.12)
-    box(o, glass, x, 1.416, -6.178, 2.66, 0.73, 0.02)
-    box(o, steel, x, 1.798, -6.167, 2.69, 0.047, 0.05)
-    box(o, 0x65706f, x, 1.48, -8.32, 2.4, 1.24, 0.54)
-    for (let j = -2; j <= 2; j++) {
-      const u = x + j * 0.49
-      box(o, steel, u, 1.067, -6.45, 0.463, 0.089, 0.59)
-      for (let i = 0; i < 10; i++)
-        ball(
-          o,
-          food[(k + j + 5) % 5],
-          u + rand() * 0.29 - 0.14,
-          1.138,
-          -6.46 + rand() * 0.39 - 0.2,
-          0.083,
-          0.047,
-          0.11,
-          true,
-        )
-      cyl(o, 0xe1dfd7, u, 1.51, -7.99, 0.15, 0.28, 0.163, 12)
+  if (chicken) restaurantCounter(o)
+  else {
+    const food = [0xb64721, 0x68823a, 0xbf8133, 0xe2c58e, 0x8d4825]
+    const stalls = upper
+      ? ['风味面食', '砂锅米线', '铁板炒饭', '自选菜', '盖浇饭', '手工水饺', '饮品']
+      : ['早餐面点', '淮南牛肉汤', '家常小炒', '自选快餐', '特色拌饭', '汤面米线', '鲜果饮品']
+    sign(
+      o,
+      hall + (upper ? ' · 二楼' : ' · 一楼'),
+      0,
+      3.785,
+      -6.24,
+      4.36,
+      0.53,
+      upper ? '#764233' : '#274b45',
+      '#fff8e4',
+    )
+    const tones = ['#8d4727', '#37514d', '#943927', '#245349', '#845633', '#393c45', '#406553']
+    for (let k = 0; k < 7; k++) {
+      const x = (k - 3) * 2.79
+      box(o, 0x394a46, x, 2.97, -6.46, 2.8, 0.92, 0.96)
+      sign(o, '0' + (k + 1) + '   ' + stalls[k], x, 2.95, -5.96, 2.746, 0.754, tones[k], '#fff4db')
+      for (let d of [-1, 1]) box(o, steel, x + d * 1.343, 1.76, -6.19, 0.071, 1.54, 0.078)
+      box(o, light, x, 2.426, -6.34, 2.29, 0.043, 0.12)
+      box(o, glass, x, 1.416, -6.178, 2.66, 0.73, 0.02)
+      box(o, steel, x, 1.798, -6.167, 2.69, 0.047, 0.05)
+      box(o, 0x65706f, x, 1.48, -8.32, 2.4, 1.24, 0.54)
+      for (let j = -2; j <= 2; j++) {
+        const u = x + j * 0.49
+        box(o, steel, u, 1.067, -6.45, 0.463, 0.089, 0.59)
+        for (let i = 0; i < 10; i++)
+          ball(
+            o,
+            food[(k + j + 5) % 5],
+            u + rand() * 0.29 - 0.14,
+            1.138,
+            -6.46 + rand() * 0.39 - 0.2,
+            0.083,
+            0.047,
+            0.11,
+            true,
+          )
+        cyl(o, 0xe1dfd7, u, 1.51, -7.99, 0.15, 0.28, 0.163, 12)
+      }
+      box(o, 0x293839, x + 0.95, 1.15, -5.99, 0.28, 0.185, 0.16).rotation.x = -0.41
+      box(o, 0x77c2ae, x + 0.95, 1.184, -5.907, 0.223, 0.088, 0.02).rotation.x = -0.41
     }
-    box(o, 0x293839, x + 0.95, 1.15, -5.99, 0.28, 0.185, 0.16).rotation.x = -0.41
-    box(o, 0x77c2ae, x + 0.95, 1.184, -5.907, 0.223, 0.088, 0.02).rotation.x = -0.41
   }
   softShadows(scene, 20, 0, (shade) => {
     for (const x of tables)
@@ -563,39 +568,63 @@ export function refectory(upper = false, hall = '第六食堂') {
     for (const z of rows) {
       const t = group(o, x, 0, z)
       box(t, 0x685a49, 0, 0.733, 0, 2.13, 0.068, 0.81)
-      box(t, upper ? 0xc69c76 : 0xdab788, 0, 0.771, 0, 2.14, 0.038, 0.82)
-      for (const d of [-1, 1]) {
-        box(t, steel, 0.74 * d, 0.365, 0, 0.11, 0.73, 0.62)
-        box(t, steel, 0.74 * d, 0.077, 0, 0.1, 0.084, 1.78)
-        for (const a of [-1, 1]) {
-          cyl(t, steel, 0.74 * d, 0.218, 0.72 * a, 0.044, 0.392, 0.044, 8)
-          cyl(
-            t,
-            hall === '第八食堂'
-              ? upper
-                ? 0x525f72
-                : 0x648762
-              : upper
-                ? 0x995035
-                : z > 1
-                  ? 0x437b75
-                  : 0xae683a,
-            0.74 * d,
-            0.441,
-            0.72 * a,
-            0.221,
-            0.065,
-            0.224,
-            18,
-          )
+      box(t, chicken ? 0xba8a60 : upper ? 0xc69c76 : 0xdab788, 0, 0.771, 0, 2.14, 0.038, 0.82)
+      if (chicken) {
+        for (const d of [-1, 1]) {
+          const color = Math.abs(x) > 5 ? 0x8b2925 : 0x46352d
+          box(t, 0x352820, 0.72 * d, 0.38, 0, 0.093, 0.76, 0.53)
+          box(t, 0x37261c, 0, 0.18, 0.776 * d, 2.08, 0.36, 0.42)
+          box(t, color, 0, 0.413, 0.776 * d, 2.16, 0.119, 0.51, 0.048)
+          box(t, color, 0, 0.72, 1.02 * d, 2.16, 0.82, 0.134, 0.052).rotation.x = 0.074 * d
+          for (let j = -5; j <= 5; j++)
+            box(t, 0x271b13, j * 0.182, 0.75, 0.954 * d, 0.009, 0.64, 0.009).rotation.x = 0.074 * d
         }
-      }
+      } else
+        for (const d of [-1, 1]) {
+          box(t, steel, 0.74 * d, 0.365, 0, 0.11, 0.73, 0.62)
+          box(t, steel, 0.74 * d, 0.077, 0, 0.1, 0.084, 1.78)
+          for (const a of [-1, 1]) {
+            cyl(t, steel, 0.74 * d, 0.218, 0.72 * a, 0.044, 0.392, 0.044, 8)
+            cyl(
+              t,
+              hall === '第八食堂'
+                ? upper
+                  ? 0x525f72
+                  : 0x648762
+                : upper
+                  ? 0x995035
+                  : z > 1
+                    ? 0x437b75
+                    : 0xae683a,
+              0.74 * d,
+              0.441,
+              0.72 * a,
+              0.221,
+              0.065,
+              0.224,
+              18,
+            )
+          }
+        }
       box(t, 0xefebe2, 0, 0.876, 0, 0.165, 0.16, 0.121)
       box(t, 0xa38d73, 0, 0.958, 0, 0.082, 0.005, 0.018)
       box(t, 0xffffff, 0.012, 0.982, 0, 0.054, 0.059, 0.009).rotation.z = -0.25
       if ((Math.round(x + z * 3) + 18) % 3 === 0) {
         const d = x > 0 ? 1 : -1
         seats.push([x + 0.74 * d, z + 0.72, seats.length % 5])
+        if (chicken) {
+          box(t, 0x832529, 0.74 * d, 0.811, 0.105, 0.424, 0.031, 0.38)
+          for (const [y, c, h] of [
+            [0.852, 0xcf8131, 0.052],
+            [0.889, 0x74341a, 0.043],
+            [0.916, 0x769342, 0.018],
+            [0.948, 0xedab54, 0.062],
+          ])
+            cyl(t, c, 0.74 * d, y, 0.106, 0.089, h, 0.087, 16)
+          cyl(t, 0xb11d24, 0.42 * d, 0.89, 0.021, 0.052, 0.2, 0.067, 14)
+          cyl(t, 0xf4eadf, 0.42 * d, 1, 0.021, 0.071, 0.023, 0.071, 14)
+          continue
+        }
         box(t, 0x6a988d, 0.74 * d, 0.811, 0.105, 0.424, 0.031, 0.38)
         cyl(t, ivory, 0.74 * d, 0.877, 0.138, 0.098, 0.107, 0.145, 20)
         cyl(t, 0xc28538, 0.74 * d, 0.93, 0.138, 0.136, 0.01, 0.136, 20)
