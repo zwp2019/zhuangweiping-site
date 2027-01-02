@@ -320,7 +320,7 @@ class RemotePeer {
     }
   }
 
-  update(dt, clock, activeScene, activeSceneKey, weather, cameraPos, heightAt) {
+  update(dt, clock, activeScene, activeSceneKey, weather, cameraPos, heightAt, labelsVisible = true) {
     const s = this.state
     const visible = s.scene === activeSceneKey && !s.fly
     if (!visible) {
@@ -392,7 +392,7 @@ class RemotePeer {
     }
 
     const camDist = cameraPos.distanceTo(this.anchor.position)
-    const tagVisible = camDist < 95
+    const tagVisible = labelsVisible && camDist < 95
     const fade = camDist < 68 ? 1 : Math.max(0, 1 - (camDist - 68) / 27)
     const baseY = ridingMode ? 2.24 : 2.04
     const distScale = T.MathUtils.clamp(0.24 + camDist * 0.0085, 0.25, 0.85)
@@ -459,6 +459,7 @@ export function createMultiplayer(hooks) {
   let localBubbleAspect = 2
   let localBubbleLines = 1
   let localBubbleUntil = 0
+  let labelsVisible = true
 
   function notify() {
     hooks.onStatusChange?.(getSnapshot())
@@ -859,7 +860,7 @@ export function createMultiplayer(hooks) {
     }
 
     for (const peer of peers.values()) {
-      peer.update(dt, clock, ctx.scene, ctx.sceneKey, ctx.weather, ctx.camera.position, ctx.heightAt)
+      peer.update(dt, clock, ctx.scene, ctx.sceneKey, ctx.weather, ctx.camera.position, ctx.heightAt, labelsVisible)
     }
 
     if (localBubble) {
@@ -867,7 +868,7 @@ export function createMultiplayer(hooks) {
       if (left <= 0) {
         disposeSprite(localBubble)
         localBubble = null
-      } else if (ctx.heroVisible) {
+      } else if (ctx.heroVisible && labelsVisible) {
         if (localBubble.parent !== ctx.scene) ctx.scene.add(localBubble)
         const baseY = ctx.riding ? 2.18 : 2.02
         const camDist = ctx.camera.position.distanceTo(ctx.heroPos)
@@ -883,6 +884,28 @@ export function createMultiplayer(hooks) {
     }
   }
 
+  function setLabelsVisible(visible) {
+    labelsVisible = !!visible
+    for (const peer of peers.values()) {
+      if (peer.nameSprite) peer.nameSprite.visible = labelsVisible && peer.nameSprite.visible
+      if (peer.bubbleSprite) peer.bubbleSprite.visible = labelsVisible && peer.bubbleSprite.visible
+    }
+    if (localBubble && !labelsVisible) localBubble.visible = false
+  }
+
+  function countNearbyPeers(sceneKey, originPos) {
+    let count = 0
+    for (const peer of peers.values()) {
+      if (peer.state.scene !== sceneKey || peer.state.fly) continue
+      if (sceneKey !== 'campus' || !originPos) {
+        count++
+      } else if (hypot(peer.anchor.position.x - originPos.x, peer.anchor.position.z - originPos.z) < 75) {
+        count++
+      }
+    }
+    return count
+  }
+
   return {
     connect,
     disconnect,
@@ -890,6 +913,8 @@ export function createMultiplayer(hooks) {
     sendChat,
     sendEmote,
     getInviteUrl,
+    setLabelsVisible,
+    countNearbyPeers,
     update,
     getSnapshot,
     getMapPeers,

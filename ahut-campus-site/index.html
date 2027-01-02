@@ -63,6 +63,10 @@
         <symbol id="chatIcon" viewBox="0 0 24 24">
           <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z" />
         </symbol>
+        <symbol id="cameraIcon" viewBox="0 0 24 24">
+          <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z" />
+          <circle cx="12" cy="13" r="3.6" />
+        </symbol>
       </defs>
     </svg>
     <div id="game" hidden>
@@ -132,10 +136,42 @@
         <button id="fly">
           <svg><use href="#air" /></svg><span>俯瞰</span><kbd>F</kbd>
         </button>
+        <button id="camera" title="拍照留念 P">
+          <svg><use href="#cameraIcon" /></svg><span>拍照</span><kbd>P</kbd>
+        </button>
         <button id="atlas">
           <svg><use href="#mapIcon" /></svg><span>地图</span><kbd>M</kbd>
         </button>
       </div>
+      <div id="photoHud" hidden>
+        <div id="photoGrid">
+          <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        </div>
+        <div id="photoTopBar">
+          <strong id="photoPlaceTag">取景中 · 东南门</strong>
+          <span class="photo-hint">拖动旋转 · 滚轮缩放 · WASD 走位 · 空格拍照</span>
+        </div>
+        <div id="photoDock">
+          <div class="photo-tools">
+            <button id="photoHideSelf" type="button">隐藏人物</button>
+            <button id="photoHideTags" type="button">隐藏昵称</button>
+            <button id="photoGridToggle" type="button" class="active">九宫格</button>
+            <button id="photoViewToggle" type="button">切换视角</button>
+            <label class="photo-fov">
+              <span>焦距</span>
+              <input id="photoFov" type="range" min="-22" max="16" step="1" value="0" aria-label="相机焦距" />
+            </label>
+          </div>
+          <div class="photo-shutter-row">
+            <button id="photoExit" type="button">退出 <kbd>Esc</kbd></button>
+            <button id="shutterBtn" type="button" aria-label="按下快门拍照" title="拍照（空格 / P）">
+              <span></span>
+            </button>
+            <button id="photoResetFov" type="button">重设镜头</button>
+          </div>
+        </div>
+      </div>
+      <div id="shutterFlash" hidden></div>
       <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
         >© OpenStreetMap contributors · ODbL</a
       >
@@ -177,8 +213,8 @@
           <p>WASD 或方向键移动，拖动画面环顾，按住 Shift 加速。触屏用左侧摇杆移动。</p>
           <p>Q 骑电驴，B 骑自行车或下车。W 加速，A / D 转向，按住 S 或向后拉摇杆可刹停后倒车，空格只刹车。</p>
           <p>
-            M 打开地图传送，F 俯瞰，V 切换视角，T 调整昼夜与天气。靠近入口按 E 进出。数理楼按 E 走楼梯，按 R
-            直达四楼。O 查看在线校友，回车键发送聊天。
+            M 打开地图传送，F 俯瞰，V 切换视角，P 打开相机拍照，T 调整昼夜与天气。靠近入口按 E 进出。数理楼按 E
+            走楼梯，按 R 直达四楼。O 查看在线校友，回车键发送聊天。
           </p>
           <div class="row">
             <button id="person">更换人物 C</button><button id="full">全屏</button
@@ -218,6 +254,29 @@
             </div>
             <div id="mpPeers"></div>
           </div>
+        </div>
+        <div id="photoStudio" hidden>
+          <div id="photoFrameWrap">
+            <img id="photoPreview" alt="重返安工大校园留念照片" />
+          </div>
+          <div class="photo-opt-row">
+            <span>相框</span>
+            <div class="photo-chips" id="photoFrameRow"></div>
+          </div>
+          <div class="photo-opt-row">
+            <span>色调</span>
+            <div class="photo-chips" id="photoFilterRow"></div>
+          </div>
+          <div class="photo-opt-row">
+            <span>配文</span>
+            <input id="photoCaption" type="text" maxlength="28" placeholder="自定义照片配文（留空自动生成地标）" />
+          </div>
+          <div class="photo-export-row">
+            <button id="photoDownload" type="button" class="gold-btn">保存高清图片</button>
+            <button id="photoCopy" type="button">复制图片</button>
+            <button id="photoRetake" type="button">重拍一张</button>
+          </div>
+          <small class="mp-sub photo-save-tip">手机/微信浏览器也可直接长按上方照片保存到相册</small>
         </div>
       </section>
     </div>

@@ -27,6 +27,16 @@ import {
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
 import { createMultiplayer, EMOTES } from './multiplayer.js'
+import {
+  PHOTO_FRAMES,
+  PHOTO_FILTERS,
+  playShutterSound,
+  captureCanvasFrame,
+  composePhoto,
+  buildPhotoFilename,
+  downloadCanvasPng,
+  copyCanvasPng,
+} from './photo.js'
 import { scooter } from './scooter.js'
 import { bicycle } from './bike.js'
 import { dorm, dormClear, onBalcony } from './k1.js'
@@ -468,14 +478,17 @@ function show(id) {
   stop()
   mode = id
   $('overlay').hidden = false
-  $('panel').className = id === 'planner' ? 'map' : ''
+  $('panel').className = id === 'planner' ? 'map' : id === 'photo' ? 'photo' : ''
   $('title').textContent = {
     guide: '秀山漫游',
     clock: '时间与天气',
     planner: '秀山校区 · 校园地图',
     multiplayer: '秀山校园 · 在线校友',
+    photo: '秀山留念 · 校园拍照',
   }[id]
-  for (const k of ['guide', 'clock', 'planner', 'multiplayer']) $(k).hidden = id !== k
+  for (const k of ['guide', 'clock', 'planner', 'multiplayer', 'photoStudio']) {
+    $(k).hidden = (id === 'photo' ? 'photoStudio' : id) !== k
+  }
   if (id === 'planner') {
     const p = indoor ? exitPos.pos : pos
     chart($('plan').getContext('2d'), p.x, p.z, yaw, false, mp?.getMapPeers())
@@ -597,6 +610,7 @@ const shortcuts = {
   KeyE: 'door',
   KeyR: 'shortcut',
   KeyO: 'online',
+  KeyP: 'camera',
 }
 addEventListener('keydown', (e) => {
   if (!student) return
@@ -612,6 +626,7 @@ addEventListener('keydown', (e) => {
   }
   if (k === 'Escape' && !e.repeat) {
     if (mode) close()
+    else if (photoMode) setPhotoMode(false)
     else if (!$('chatBox').classList.contains('collapsed')) setChatOpen(false)
     else show('guide')
     return
@@ -626,7 +641,12 @@ addEventListener('keydown', (e) => {
       close()
     return
   }
-  if ((k === 'Enter' || k === 'NumpadEnter') && !e.repeat) {
+  if (photoMode && (k === 'Space' || k === 'KeyP') && !e.repeat) {
+    e.preventDefault()
+    takeSnapshot()
+    return
+  }
+  if (!photoMode && (k === 'Enter' || k === 'NumpadEnter') && !e.repeat) {
     e.preventDefault()
     stop()
     setChatOpen(true)
@@ -877,6 +897,10 @@ function locate() {
     fov += abs(speed) * 0.71
   }
   // Keep centimetre-thick markings distinct from the ground at aerial distances.
+  if (photoMode) {
+    if (photoHideSelf) hero.visible = false
+    fov = clamp(fov + photoFovOffset, 24, 88)
+  }
   camera.near = flying ? altitude * 0.075 : 0.145
   camera.fov = fov
   camera.updateProjectionMatrix()
@@ -992,6 +1016,7 @@ function hud() {
   if (!flying) name = librarySurface(pos.x, pos.z)?.label ?? name
   if (pos.x < 323 && pos.x > 304 && abs(pos.z - diningWest.z) < 5) name = '六食堂西梯'
   $('where').textContent = indoor ? indoor[2] : /^[A-Z]\d?$|号$/.test(name) ? name + ' 学生公寓' : name
+  if (photoMode) $('photoPlaceTag').textContent = '取景中 · ' + $('where').textContent
 }
 let toastTimer = null
 function showToast(text, duration = 3400) {
@@ -1258,6 +1283,182 @@ $('mpCopyInvite').onclick = async () => {
   }
 }
 
+let photoMode = false,
+  photoHideSelf = false,
+  photoHideTags = false,
+  photoGridOn = true,
+  photoFovOffset = 0,
+  photoSource = null,
+  photoComposed = null,
+  photoFrame = 'film',
+  photoFilter = 'none',
+  photoMeta = null
+
+function updatePhotoButtons() {
+  $('photoHideSelf').classList.toggle('active', photoHideSelf)
+  $('photoHideTags').classList.toggle('active', photoHideTags)
+  $('photoGridToggle').classList.toggle('active', photoGridOn)
+  $('photoGrid').classList.toggle('no-lines', !photoGridOn)
+  $('photoViewToggle').textContent = first ? '第三人称' : '第一人称'
+}
+
+function setPhotoMode(active) {
+  photoMode = !!active
+  if (photoMode) {
+    setChatOpen(false)
+    mp?.setLabelsVisible(!photoHideTags)
+    $('photoPlaceTag').textContent = '取景中 · ' + ($('where').textContent || '秀山校区')
+  } else {
+    mp?.setLabelsVisible(true)
+    photoFovOffset = 0
+    $('photoFov').value = '0'
+  }
+  $('game').classList.toggle('photo-mode', photoMode)
+  $('photoHud').hidden = !photoMode
+  updatePhotoButtons()
+  controls()
+  needsDraw = true
+}
+
+function renderPhotoPreview() {
+  if (!photoSource) return
+  photoComposed = composePhoto(photoSource, {
+    ...photoMeta,
+    frame: photoFrame,
+    filter: photoFilter,
+    caption: $('photoCaption').value,
+  })
+  $('photoPreview').src = photoComposed.toDataURL('image/png')
+  for (const b of $('photoFrameRow').children) b.classList.toggle('active', b.dataset.id === photoFrame)
+  for (const b of $('photoFilterRow').children) b.classList.toggle('active', b.dataset.id === photoFilter)
+}
+
+function triggerShutterFlash() {
+  const flash = $('shutterFlash')
+  flash.hidden = false
+  flash.classList.remove('flash')
+  void flash.offsetWidth
+  flash.classList.add('flash')
+  setTimeout(() => {
+    flash.hidden = true
+    flash.classList.remove('flash')
+  }, 380)
+}
+
+function takeSnapshot() {
+  playShutterSound()
+  triggerShutterFlash()
+  const prevHeroVis = hero.visible
+  const prevBikeVis = bike.root.visible
+  if (photoHideSelf) {
+    hero.visible = false
+    if (riding) bike.root.visible = false
+  }
+  mp?.setLabelsVisible(!photoHideTags)
+  renderer.render(scene, camera)
+  photoSource = captureCanvasFrame(renderer.domElement)
+  hero.visible = prevHeroVis
+  bike.root.visible = prevBikeVis
+
+  const place = $('where').textContent || '秀山校区'
+  const peerCount = mp?.countNearbyPeers(indoor ? indoor[2] : 'campus', pos) || 0
+  photoMeta = {
+    place,
+    campusTime: `${$('hour').textContent} ${$('period').textContent}`.trim(),
+    skyLabel: { clear: '晴天', rain: '小雨', after: '雨后' }[skyMode] || '晴天',
+    peerCount,
+    siteTag: location.hostname.includes('zhuangweiping.cn')
+      ? 'zhuangweiping.cn/ahut-campus'
+      : '重返安工大 · 秀山漫游',
+  }
+  $('photoCaption').value = ''
+  $('photoCaption').placeholder =
+    peerCount > 0 ? `默认：在 ${place} 与 ${peerCount} 位校友合影` : `默认：重返安工大 · ${place}`
+  renderPhotoPreview()
+  show('photo')
+}
+
+for (const item of PHOTO_FRAMES) {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.dataset.id = item.id
+  btn.textContent = item.label
+  btn.onclick = () => {
+    photoFrame = item.id
+    renderPhotoPreview()
+  }
+  $('photoFrameRow').append(btn)
+}
+
+for (const item of PHOTO_FILTERS) {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.dataset.id = item.id
+  btn.textContent = item.label
+  btn.onclick = () => {
+    photoFilter = item.id
+    renderPhotoPreview()
+  }
+  $('photoFilterRow').append(btn)
+}
+
+$('camera').onclick = () => setPhotoMode(!photoMode)
+$('photoExit').onclick = () => setPhotoMode(false)
+$('shutterBtn').onclick = () => takeSnapshot()
+$('photoHideSelf').onclick = () => {
+  photoHideSelf = !photoHideSelf
+  updatePhotoButtons()
+  needsDraw = true
+}
+$('photoHideTags').onclick = () => {
+  photoHideTags = !photoHideTags
+  mp?.setLabelsVisible(!photoHideTags)
+  updatePhotoButtons()
+  needsDraw = true
+}
+$('photoGridToggle').onclick = () => {
+  photoGridOn = !photoGridOn
+  updatePhotoButtons()
+}
+$('photoViewToggle').onclick = () => {
+  if (!flying) {
+    first = !first
+    pitch = clamp(pitch, -0.165, 0.5)
+    controls()
+    updatePhotoButtons()
+    needsDraw = true
+  }
+}
+$('photoFov').oninput = (e) => {
+  photoFovOffset = +e.target.value
+  needsDraw = true
+}
+$('photoResetFov').onclick = () => {
+  photoFovOffset = 0
+  $('photoFov').value = '0'
+  zoom = 4.24
+  needsDraw = true
+}
+$('photoCaption').oninput = () => renderPhotoPreview()
+$('photoDownload').onclick = async () => {
+  if (!photoComposed) return
+  await downloadCanvasPng(photoComposed, buildPhotoFilename(photoMeta?.place))
+  showToast('照片已保存到本地')
+}
+$('photoCopy').onclick = async () => {
+  if (!photoComposed) return
+  try {
+    const ok = await copyCanvasPng(photoComposed)
+    showToast(ok ? '已复制到剪贴板，可直接粘贴到微信/QQ' : '当前浏览器不支持复制图片，请点保存图片')
+  } catch {
+    showToast('当前环境不支持复制图片，请点保存图片或长按保存')
+  }
+}
+$('photoRetake').onclick = () => {
+  close()
+  if (!photoMode) setPhotoMode(true)
+}
+
 let lastPlanRefresh = 0
 let last = performance.now()
 function frame(now) {
@@ -1327,7 +1528,7 @@ function frame(now) {
     if (riding) {
       bike.root.position.copy(pos)
       bike.root.rotation.copy(hero.rotation)
-      bike.root.visible = true
+      bike.root.visible = !(photoMode && photoHideSelf)
     }
     bike.animate(riding && !mode ? dist : 0, phase, steer, riding ? weather.night : 0, braking)
     mp.update(animDt, clock, {

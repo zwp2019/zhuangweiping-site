@@ -650,7 +650,7 @@ h2 {
 #scoot:hover { background: #cbf8ea; }
 #vehicleName { font-size: 13px; margin-right: 6px; }
 @media (max-width: 870px), (pointer: coarse) {
-  #controls:has(#scoot:not([hidden])) #atlas { grid-column: 1/-1; }
+  #controls:has(#scoot[hidden]):has(#ride:not([hidden])) #atlas { grid-column: 1/-1; }
 }
 @media (max-width: 1240px) {
   #game:has(#scoot:not([hidden])) #hints { display: none; }
@@ -994,5 +994,288 @@ input:focus {
 @media (max-width: 560px) {
   #home-link {
     display: none;
+  }
+}
+
+/* ===== Photo Mode & Postcard Studio ===== */
+#game.photo-mode {
+  background: none;
+}
+#game.photo-mode header,
+#game.photo-mode #north,
+#game.photo-mode #radar,
+#game.photo-mode #hints,
+#game.photo-mode #controls,
+#game.photo-mode #chatBox,
+#game.photo-mode #credit,
+#game.photo-mode #notice,
+#game.photo-mode #stick {
+  display: none !important;
+}
+
+#photoHud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#photoGrid {
+  position: absolute;
+  inset: clamp(16px, 3vw, 34px);
+  border: 1px solid #ffffff1c;
+  background-image:
+    linear-gradient(to right, transparent 33.2%, #ffffff26 33.3%, transparent 33.5%, transparent 66.5%, #ffffff26 66.6%, transparent 66.8%),
+    linear-gradient(to bottom, transparent 33.2%, #ffffff26 33.3%, transparent 33.5%, transparent 66.5%, #ffffff26 66.6%, transparent 66.8%);
+}
+#photoGrid.no-lines {
+  border-color: transparent;
+  background-image: none;
+}
+#photoGrid .c {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #ffd391cc;
+  border-style: solid;
+  border-width: 0;
+}
+#photoGrid .tl { top: -1px; left: -1px; border-top-width: 2.5px; border-left-width: 2.5px; }
+#photoGrid .tr { top: -1px; right: -1px; border-top-width: 2.5px; border-right-width: 2.5px; }
+#photoGrid .bl { bottom: -1px; left: -1px; border-bottom-width: 2.5px; border-left-width: 2.5px; }
+#photoGrid .br { bottom: -1px; right: -1px; border-bottom-width: 2.5px; border-right-width: 2.5px; }
+
+#photoTopBar {
+  position: absolute;
+  top: clamp(18px, 3vw, 32px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: #0d181dd6;
+  border: 1px solid #ffffff26;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  font-size: 13px;
+}
+#photoPlaceTag {
+  color: var(--gold);
+  font-weight: 650;
+}
+.photo-hint {
+  color: #cddadf;
+  font-size: 12px;
+}
+
+#photoDock {
+  position: absolute;
+  bottom: clamp(18px, 3vw, 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(590px, 94vw);
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #0c171cd9;
+  border: 1px solid #ffffff24;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 36px #0006;
+  pointer-events: auto;
+}
+.photo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+}
+.photo-tools button {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 16px;
+  background: #17272fd9;
+}
+.photo-tools button.active {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 650;
+}
+.photo-fov {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #cfe0e5;
+  padding: 0 10px;
+  height: 32px;
+  border-radius: 16px;
+  background: #17272fd9;
+}
+.photo-fov input {
+  width: 96px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: var(--gold);
+}
+.photo-shutter-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+}
+.photo-shutter-row > button:not(#shutterBtn) {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 19px;
+}
+#shutterBtn {
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffffff26;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 20px #0008;
+}
+#shutterBtn span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fffdf8;
+  transition: transform 0.12s, background 0.12s;
+}
+#shutterBtn:hover span {
+  background: #ffefd0;
+}
+#shutterBtn:active span {
+  transform: scale(0.88);
+}
+
+#shutterFlash {
+  position: fixed;
+  inset: 0;
+  background: #fffdf7;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+#shutterFlash.flash {
+  animation: shutterFlashAnim 0.34s ease-out forwards;
+}
+@keyframes shutterFlashAnim {
+  0% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+#panel.photo {
+  width: min(760px, 95vw);
+  padding: 18px;
+}
+#photoStudio {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+#photoFrameWrap {
+  background: #0a1216;
+  border-radius: 12px;
+  border: 1px solid #ffffff1a;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  max-height: 52dvh;
+  overflow: hidden;
+}
+#photoPreview {
+  max-width: 100%;
+  max-height: calc(52dvh - 20px);
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px #0008;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+}
+.photo-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.photo-opt-row > span {
+  width: 38px;
+  flex: none;
+  font-size: 13px;
+  color: #b7c8ce;
+  font-weight: 600;
+}
+.photo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  flex: 1;
+}
+.photo-chips button {
+  height: 33px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#photoCaption {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  font-size: 13px;
+}
+.photo-export-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.photo-export-row button {
+  flex: 1;
+  height: 40px;
+  font-size: 14px;
+}
+.photo-save-tip {
+  text-align: center;
+  display: block;
+}
+
+@media (max-width: 870px), (pointer: coarse) {
+  .photo-hint {
+    display: none;
+  }
+  #photoDock {
+    bottom: 14px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .photo-fov input {
+    width: 72px;
+  }
+  #shutterBtn {
+    width: 56px;
+    height: 56px;
+  }
+  #shutterBtn span {
+    width: 40px;
+    height: 40px;
+  }
+  .photo-export-row {
+    flex-wrap: wrap;
+  }
+  #photoDownload {
+    flex: 1 1 100%;
   }
 }
