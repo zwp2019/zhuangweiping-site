@@ -243,7 +243,7 @@ location ^~ /ahut-ws {
 fi
 
 # 5. Check whether public HTTPS /ahut-ws proxy is already reachable.
-if curl -fsS --connect-timeout 5 "https://${DOMAIN}/ahut-ws/health" >/dev/null 2>&1; then
+if curl -fsS --connect-timeout 5 "https://${DOMAIN}/ahut-ws/health" 2>/dev/null | grep -q '"service":"ahut-campus-server"'; then
   echo "[ahut-ws] Public proxy verified: https://${DOMAIN}/ahut-ws/health"
 else
   echo "[ahut-ws] Local WS server is running on 127.0.0.1:${PORT}, awaiting Nginx /ahut-ws reverse proxy in Baota Panel."

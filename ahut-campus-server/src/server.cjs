@@ -1,6 +1,26 @@
 const http = require('node:http')
+const fs = require('node:fs')
+const path = require('node:path')
 const crypto = require('node:crypto')
 const { WebSocketServer, WebSocket } = require('ws')
+const { createContentFilter } = require('./contentFilter.cjs')
+
+function loadExtraWords() {
+  const words = []
+  if (process.env.EXTRA_SENSITIVE_WORDS) {
+    words.push(...process.env.EXTRA_SENSITIVE_WORDS.split(/[,;\n]/))
+  }
+  const extraFile = path.join(__dirname, 'extra-words.txt')
+  try {
+    if (fs.existsSync(extraFile)) {
+      words.push(...fs.readFileSync(extraFile, 'utf8').split(/\r?\n/))
+    }
+  } catch {}
+  return words.map((w) => w.trim()).filter((w) => w && !w.startsWith('#'))
+}
+
+const contentFilter = createContentFilter(loadExtraWords())
+const maskText = (str) => contentFilter.maskText(str)
 
 const PORT = Number(process.env.PORT) || 5199
 const HOST = process.env.HOST || '127.0.0.1'
@@ -226,7 +246,8 @@ function resolveTargetChannel(requested) {
 
 function joinChannel(client, msg) {
   const { key, notice } = resolveTargetChannel(msg.channel)
-  const nextName = cleanText(msg.name, MAX_NAME_LEN) || client.name || defaultName(client.id)
+  const rawName = cleanText(msg.name, MAX_NAME_LEN)
+  const nextName = (rawName ? maskText(rawName) : '') || client.name || defaultName(client.id)
   const avatar = Number.isInteger(msg.avatar) && msg.avatar >= 0 && msg.avatar < 6 ? msg.avatar : client.avatar
 
   if (client.channel && client.channel.key === key) {
@@ -401,8 +422,8 @@ wss.on('connection', (ws, _req, ip = 'unknown') => {
 
       case 'profile': {
         if (!client.channel) return
-        const nextName = cleanText(msg.name, MAX_NAME_LEN)
-        if (nextName) client.name = nextName
+        const rawName = cleanText(msg.name, MAX_NAME_LEN)
+        if (rawName) client.name = maskText(rawName)
         if (Number.isInteger(msg.avatar) && msg.avatar >= 0 && msg.avatar < 6) {
           client.avatar = msg.avatar
         }
@@ -419,8 +440,9 @@ wss.on('connection', (ws, _req, ip = 'unknown') => {
         if (!client.channel) return
         const now = Date.now()
         if (now - client.lastChatAt < 700) return
-        const text = cleanText(msg.text, MAX_CHAT_LEN)
-        if (!text) return
+        const rawText = cleanText(msg.text, MAX_CHAT_LEN)
+        if (!rawText) return
+        const text = maskText(rawText)
         client.lastChatAt = now
         const entry = {
           id: client.id,

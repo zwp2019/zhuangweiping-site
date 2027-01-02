@@ -2,6 +2,7 @@ import * as T from 'three'
 import { actor } from './people.js'
 import { bicycle } from './bike.js'
 import { scooter } from './scooter.js'
+import { maskSensitiveText } from './contentFilter.js'
 
 const AVATAR_LOOKS = [0, 1, 2, 6, 8, 4]
 const BIKE_PALETTE = [0xd98f32, 0x4b9fd4, 0xd45b4a, 0x5ab372, 0x8a6fd1, 0xd66f98]
@@ -632,9 +633,12 @@ export function createMultiplayer(hooks) {
       }
 
       case 'chat': {
-        if (msg.id === selfId) showLocalBubble(msg.text)
-        else peers.get(msg.id)?.showBubble(msg.text, latestClock)
-        hooks.onChatMessage?.(msg)
+        const safeText = maskSensitiveText(msg.text || '')
+        if (!safeText) return
+        const safeMsg = { ...msg, text: safeText }
+        if (msg.id === selfId) showLocalBubble(safeText)
+        else peers.get(msg.id)?.showBubble(safeText, latestClock)
+        hooks.onChatMessage?.(safeMsg)
         break
       }
 
@@ -754,7 +758,7 @@ export function createMultiplayer(hooks) {
 
   function setProfile(nextName, nextAvatar) {
     if (typeof nextName === 'string') {
-      selfName = nextName.trim().slice(0, 16)
+      selfName = maskSensitiveText(nextName.trim().slice(0, 16))
       storageSet(STORAGE_NAME, selfName)
     }
     sendJson({
@@ -766,7 +770,7 @@ export function createMultiplayer(hooks) {
   }
 
   function sendChat(text) {
-    const clean = (text || '').trim().slice(0, 80)
+    const clean = maskSensitiveText((text || '').trim().slice(0, 80))
     if (!clean) return false
     if (status !== 'online') {
       showLocalBubble(clean)
