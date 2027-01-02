@@ -455,11 +455,34 @@ export function createMultiplayer(hooks) {
   const serverUrl = resolveServerUrl()
   let latestClock = 0
 
+  let localNameSprite = null
+  let localNameAspect = 2
+  let localNameKey = ''
   let localBubble = null
   let localBubbleAspect = 2
   let localBubbleLines = 1
   let localBubbleUntil = 0
   let labelsVisible = true
+
+  function ensureLocalNameTag() {
+    const label = (selfName || '').trim() || '秀山校友'
+    const color = selfColor || '#ffd391'
+    const key = label + '|' + color
+    if (localNameSprite && localNameKey === key) return
+    disposeSprite(localNameSprite)
+    const { tex, aspect } = buildNameTag(label, color)
+    localNameAspect = aspect
+    localNameKey = key
+    const mat = new T.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      fog: false,
+    })
+    localNameSprite = new T.Sprite(mat)
+    localNameSprite.renderOrder = 60
+  }
 
   function notify() {
     hooks.onStatusChange?.(getSnapshot())
@@ -560,6 +583,7 @@ export function createMultiplayer(hooks) {
         selfId = msg.id
         selfColor = msg.color || '#ffd391'
         if (!selfName && msg.name) selfName = msg.name
+        ensureLocalNameTag()
         channelKey = msg.channel || 'shard:1'
         channelLabel = msg.label || '秀山校区'
         totalOnline = Number(msg.totalOnline) || 1
@@ -607,6 +631,7 @@ export function createMultiplayer(hooks) {
       case 'profile': {
         if (msg.id === selfId) {
           if (msg.name) selfName = msg.name
+          ensureLocalNameTag()
           notify()
           return
         }
@@ -761,6 +786,7 @@ export function createMultiplayer(hooks) {
     if (typeof nextName === 'string') {
       selfName = maskSensitiveText(nextName.trim().slice(0, 16))
       storageSet(STORAGE_NAME, selfName)
+      ensureLocalNameTag()
     }
     sendJson({
       t: 'profile',
@@ -863,6 +889,24 @@ export function createMultiplayer(hooks) {
       peer.update(dt, clock, ctx.scene, ctx.sceneKey, ctx.weather, ctx.camera.position, ctx.heightAt, labelsVisible)
     }
 
+    ensureLocalNameTag()
+    const baseY = ctx.riding ? 2.24 : 2.04
+    const camDist = ctx.camera.position.distanceTo(ctx.heroPos)
+    const distScale = T.MathUtils.clamp(0.24 + camDist * 0.0085, 0.25, 0.85)
+    const showLocalTag = !!(ctx.heroVisible && labelsVisible && localNameSprite)
+
+    if (localNameSprite) {
+      if (showLocalTag) {
+        if (localNameSprite.parent !== ctx.scene) ctx.scene.add(localNameSprite)
+        localNameSprite.visible = true
+        localNameSprite.position.set(ctx.heroPos.x, ctx.heroPos.y + baseY, ctx.heroPos.z)
+        localNameSprite.scale.set(distScale * localNameAspect, distScale, 1)
+        localNameSprite.material.opacity = 1
+      } else {
+        localNameSprite.visible = false
+      }
+    }
+
     if (localBubble) {
       const left = localBubbleUntil - clock
       if (left <= 0) {
@@ -870,12 +914,13 @@ export function createMultiplayer(hooks) {
         localBubble = null
       } else if (ctx.heroVisible && labelsVisible) {
         if (localBubble.parent !== ctx.scene) ctx.scene.add(localBubble)
-        const baseY = ctx.riding ? 2.18 : 2.02
-        const camDist = ctx.camera.position.distanceTo(ctx.heroPos)
-        const distScale = T.MathUtils.clamp(0.22 + camDist * 0.0085, 0.23, 0.78)
         const h = distScale * (localBubbleLines > 1 ? 1.55 : 1.15)
         localBubble.visible = true
-        localBubble.position.set(ctx.heroPos.x, ctx.heroPos.y + baseY + h * 0.42, ctx.heroPos.z)
+        localBubble.position.set(
+          ctx.heroPos.x,
+          ctx.heroPos.y + baseY + distScale * 0.55 + h * 0.48,
+          ctx.heroPos.z,
+        )
         localBubble.scale.set(h * localBubbleAspect, h, 1)
         localBubble.material.opacity = Math.min(1, left / 0.8)
       } else {
@@ -890,7 +935,24 @@ export function createMultiplayer(hooks) {
       if (peer.nameSprite) peer.nameSprite.visible = labelsVisible && peer.nameSprite.visible
       if (peer.bubbleSprite) peer.bubbleSprite.visible = labelsVisible && peer.bubbleSprite.visible
     }
+    if (localNameSprite && !labelsVisible) localNameSprite.visible = false
     if (localBubble && !labelsVisible) localBubble.visible = false
+  }
+
+  // Auto-reconnect immediately when network recovers or tab returns to foreground.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+      if (!manualOffline && status === 'offline') {
+        reconnectDelay = 1000
+        connect()
+      }
+    })
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !manualOffline && status === 'offline') {
+        reconnectDelay = 1000
+        connect()
+      }
+    })
   }
 
   function countNearbyPeers(sceneKey, originPos) {
