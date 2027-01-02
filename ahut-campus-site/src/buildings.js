@@ -80,9 +80,9 @@ const lobbyWall = paint(1024, 512, (ctx, w, h) => {
 })
 // Shallow parallax lobby behind the glass. Intersect each view ray with the
 // back wall, floor or ceiling in local metres, keeping all doors aligned.
-function vestibule(o, w, food, interior = false) {
+function vestibule(o, w, food, interior = false, backdrop = lobbyWall) {
   const mat = new T.ShaderMaterial({
-    uniforms: { wall: { value: lobbyWall }, widthM: { value: w }, night: vestibuleLight },
+    uniforms: { wall: { value: backdrop }, widthM: { value: w }, night: vestibuleLight },
     vertexShader: `varying vec2 st; varying vec3 ray;
    void main(){
     st=uv;
@@ -616,6 +616,7 @@ export function architecture(scene, houses) {
     [322.5, -45, -pi / 2, '第六食堂', 8],
     [-37, 275, 2.35, '数理楼', 6],
     [278, -248, -pi / 2, '第九食堂', 7],
+    [-284, -19.7, 0.0048, '研究生食堂', 10],
   ]) {
     const o = group(scene, x, 0, z)
     o.rotation.y = a

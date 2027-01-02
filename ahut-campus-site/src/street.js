@@ -1,3 +1,4 @@
+import { sportsStops } from './sportsPark.js'
 import { retailStops } from './retail.js'
 import { group, box, ball, batch, sign, pi, rod } from './art.js'
 import { outdoorSteps } from './stairs.js'
@@ -5,6 +6,8 @@ import { outdoorSteps } from './stairs.js'
 // Labels are on the mapped footprints. Views land on the pavement outside.
 export const places = [
   ...retailStops,
+  ...sportsStops,
+  { label: [-284, -32, '研究生食堂'], view: [-281, -7, 0.19, -0.04] },
   { label: [64, -77, '大学生活动中心'], view: [44.8, -34, 0.0077, 0.056] },
   { label: [260, 214, '逸夫楼食街'], view: [235, 232, -1.11, -0.045] },
   { label: [337, 242, '老食堂台阶'], view: [338.39, 256.5, 0.056, 0.018] },

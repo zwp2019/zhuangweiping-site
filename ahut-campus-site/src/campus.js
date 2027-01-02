@@ -4,8 +4,7 @@ import * as T from 'three'
 import { group, mesh, box, rod, paint, blob, rand, batch, pi } from './art.js'
 const white = 0xfff5db,
   green = 0xc8ccc2,
-  metal = 0x314e57,
-  blue = 0x51a2bd
+  metal = 0x314e57
 export function lighting(s, out = true) {
   const ambient = new T.HemisphereLight(0xe4efff, 0xd4c0ae, out ? 1.72 : 1.49)
   const sun = new T.DirectionalLight(0xffefce, out ? 2.16 : 1.28)
@@ -29,25 +28,35 @@ export function lighting(s, out = true) {
   follow()
   return { sun, ambient, follow }
 }
+const hoopRim = new T.TorusGeometry(0.232, 0.014, 6, 32)
 export function hoop(o, z, dir) {
   const p = group(o, 0, 0, z)
   p.rotation.y = dir
-  box(p, green, 0, 1.68, 0, 0.21, 3.4, 0.21)
-  rod(p, green, [0, 2.35, 0], [0, 3.18, 1], 0.126)
-  box(p, white, 0, 3.37, 1, 2.41, 1.48, 0.13)
-  box(p, blue, 0, 3.37, 1.08, 2.15, 1.25, 0.04)
-  box(p, white, 0, 3.27, 1.12, 0.96, 0.68, 0.04)
-  box(p, blue, 0, 3.27, 1.15, 0.8, 0.53, 0.05)
-  mesh(p, new T.TorusGeometry(0.39, 0.045, 6, 32), 0xe44524, 0, 2.98, 1.56).rotation.x = pi / 2
+  // Rear support stands outside the baseline. The rim projects 1.57 m into play.
+  box(p, green, 0, 0.164, 0, 0.93, 0.31, 1.01)
+  box(p, green, 0, 1.29, 0, 0.18, 2.54, 0.19)
+  box(p, 0x276365, 0, 1, 0.11, 0.32, 1.43, 0.24)
+  for (const d of [-1, 1]) {
+    rod(p, green, [0, 2.35, 0], [d * 0.58, 3.23, 1.78], 0.058)
+    rod(p, green, [0, 2.35, 0], [d * 0.58, 3.79, 1.78], 0.042)
+  }
+  box(p, white, 0, 3.475, 1.8, 1.8, 1.05, 0.073)
+  box(p, 0x567881, 0, 3.475, 1.84, 1.71, 0.96, 0.016)
+  box(p, white, 0, 3.266, 1.852, 0.59, 0.45, 0.012)
+  box(p, 0x567881, 0, 3.266, 1.862, 0.51, 0.37, 0.012)
+  box(p, 0xc84520, 0, 3.024, 1.93, 0.15, 0.07, 0.17)
+  mesh(p, hoopRim, 0xe44524, 0, 3.05, 2.22).rotation.x = pi / 2
   for (let i = 0; i < 10; i++) {
-    let a = i * pi * 0.2
-    rod(
-      p,
-      white,
-      [0.38 * Math.sin(a), 2.98, 1.56 + 0.38 * Math.cos(a)],
-      [0.26 * Math.sin(a + 0.5), 2.52, 1.56 + 0.26 * Math.cos(a + 0.5)],
-      0.013,
-    )
+    const a = i * pi * 0.2
+    for (const d of [-1, 1])
+      rod(
+        p,
+        white,
+        [0.23 * Math.sin(a), 3.05, 2.22 + 0.23 * Math.cos(a)],
+        [0.14 * Math.sin(a + d * 0.63), 2.65, 2.22 + 0.14 * Math.cos(a + d * 0.63)],
+        0.007,
+        4,
+      )
   }
   return p
 }
@@ -105,8 +114,7 @@ export function streetDetails(scene, roads, width) {
     batch(row)
   }
   for (let x of [249, 282]) {
-    for (let k = 0; k <= 3; k++)
-      box(bikes, 0x656869, x - 0.54 + 2.28 * k, 1.19, -288.87, 0.068, 2.38, 0.096)
+    for (let k = 0; k <= 3; k++) box(bikes, 0x656869, x - 0.54 + 2.28 * k, 1.19, -288.87, 0.068, 2.38, 0.096)
     box(bikes, 0x6f7779, x + 2.91, 2.46, -289.86, 7.39, 0.096, 2.72).rotation.x = -0.11
     for (let k = 0; k <= 28; k++)
       box(bikes, 0xa1a5a3, x - 0.67 + 0.25 * k, 2.52, -289.86, 0.034, 0.031, 2.74).rotation.x = -0.11
@@ -143,6 +151,12 @@ export function sportsSurface(scene, courts) {
     c.stroke()
     c.beginPath()
     c.arc(0, 0, 1.8, 0, 2 * pi)
+    c.fillStyle = '#ab4943'
+    c.fill()
+    c.stroke()
+    c.beginPath()
+    c.moveTo(-1.8, 0)
+    c.lineTo(1.8, 0)
     c.stroke()
     for (let i = 0; i < 2; i++) {
       c.rotate(pi)
@@ -164,7 +178,7 @@ export function sportsSurface(scene, courts) {
     }
     c.globalCompositeOperation = 'source-atop'
     for (let j = 0; j < 150000; j++) {
-      c.fillStyle = j % 2 ? '#1614131f' : '#ecebdd1a'
+      c.fillStyle = j % 2 ? '#16141311' : '#ecebdd0c'
       c.fillRect(rand() * 15 - 7.5, rand() * 28 - 14, 0.047, 0.047)
     }
   })

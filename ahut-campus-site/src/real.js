@@ -1,4 +1,6 @@
-import { fitDiningHalls, stores } from './retail.js'
+import { annexes, extraPaths } from './westCampus.js'
+import { sportsPark, drawPads, sportsObstacles } from './sportsPark.js'
+import { fitDiningHalls, stores, lectureStores, lectureWalk } from './retail.js'
 import { places, racks } from './street.js'
 import { isK, galleryPass, linkPaving, linkClearance } from './dormLinks.js'
 import { gardens, lectureGardens, gardenMap } from './lectureGarden.js'
@@ -25,7 +27,8 @@ import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
 import geo from './geo.json'
 const { boundary, areas, roads } = geo
-const houses = fitDiningHalls(geo.houses)
+const houses = fitDiningHalls([...geo.houses, ...annexes])
+roads.push(...extraPaths, ['', 'footway', lectureWalk, false])
 // Keep the south footway outside both dining hall entrances.
 const hallPath = roads.find(
   ([, type, p]) => type === 'footway' && p.at(-1)?.[0] === 125.11 && p.at(-1)?.[1] === -115.84,
@@ -110,7 +113,11 @@ function field(c) {
                 ? '#c6bc94'
                 : '#309e91'
     if (['soccer;athletics', 'running', 'track'].includes(type)) col = '#c3593d'
-    if (type === 'soccer') continue
+    if (type === 'soccer' || type === 'tennis') continue
+    if (id === 376384804 && c === ground) col = '#86b555'
+    if (id === 376384780) col = '#538883'
+    if (id === 376384781 && c === ground) col = '#ad4146'
+    if (c === ground && type === 'basketball' && p[0][0] < 0) col = '#ad4146'
     draw(c, p, col)
     if (type === 'basketball') {
       const x = p.slice(0, 4).reduce((s, v) => s + v[0] / 4, 0),
@@ -119,6 +126,7 @@ function field(c) {
       if (c === ground) courts.push([x, z])
     }
   }
+  drawPads(c, c !== ground)
   for (let x of [257, 278])
     for (let z of [-68, -35]) {
       if (c !== ground) court(c, x, z, 0.012, 15, 28)
@@ -195,6 +203,11 @@ for (let c of [ground, map, walk]) {
     }
   if (c !== walk) {
     for (const [x, z, a, length, width] of [
+      ...lectureStores.map(([, x, z, yaw, width]) => [x, z, yaw, 7, width + 2]),
+      [-284, -19.7, 0, 15, 27],
+      [151, 250, pi, 19, 19],
+      [151, 231, pi, 25, 3.6],
+      [310, -82.7, 0, 10, 12],
       [-37, 275, 2.35, 18.2, 9.8],
       [322.5, -45, -pi / 2, 12.28, 12],
       [355, -24.9, 0, 25, 13.8],
@@ -276,6 +289,8 @@ function obstacle(x, z, angle, rects) {
   for (const r of rects) walk.fillRect(...r)
   walk.restore()
 }
+sportsObstacles(obstacle, courts)
+obstacle(-284, -19.7, 0, [[-5.4, 0, 10.8, 1.44]])
 for (const [, x, z, yaw, width] of stores) obstacle(x, z, -yaw, [[-width / 2, 0, width, 1.42]])
 for (const g of eightDoors)
   if (g !== eightDoors[1])
@@ -373,10 +388,10 @@ export const labels = [
   [-52, -391, '北门'],
   [-173, 1, '慧中路'],
   [511, 75, '东篮球场'],
-  [175, 273, '逸夫楼'],
+  [175, 284, '逸夫楼'],
   [-117, -94, '建工楼'],
 
-  [-375, -51, '研究生公寓'],
+  [-390, -51, '研究生公寓'],
   [65, -392, '校医院'],
   [619, 179, '老体育馆'],
   [355, 366, '湖区'],
@@ -531,7 +546,10 @@ export function create(s, skyBuffer) {
   lectureGardens(s)
   streetDetails(s, roads, width)
   sportsSurface(s, courts)
-  for (let [x, z] of courts) for (let d of [-1, 1]) hoop(s, z + 13 * d, d > 0 ? pi : 0).position.x = x
+  const baskets = group(s)
+  for (const [x, z] of courts)
+    for (const d of [-1, 1]) hoop(baskets, z + (z > 0 ? 13.65 : 14.65) * d, d > 0 ? pi : 0).position.x = x
+  batch(baskets)
   // West grandstand aligned to the long axis of the athletics track.
   const stand = group(s, -419, 0, 104)
   stand.rotation.y = -0.36
@@ -545,8 +563,17 @@ export function create(s, skyBuffer) {
   sign(stand, '安徽工业大学', 3.1, 7.6, 0, 17, 2).rotation.y = pi / 2
   batch(stand)
   const plants = grove(s)
+  sportsPark(s, plants)
   const plaza = (a, b) =>
     linkClearance(a, b) ||
+    (a > 533 && a < 565 && b > 189 && b < 285 && lectureStores.some(
+      ([, x, z, yaw, w]) => Math.abs((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) < w / 2 + 2 &&
+        Math.hypot(a - x, b - z) < 12,
+    )) ||
+    (a > -296 && a < -216 && b > 39 && b < 266) ||
+    (a > -299 && a < -269 && b > -22 && b < 1) ||
+    (a > 140 && a < 162 && b > 203 && b < 252) ||
+    (a > 301 && a < 324 && b > -85 && b < -66) ||
     (a > 60 && a < 102 && b > -119 && b < -99) ||
     (a > 54 && a < 95 && b > -202 && b < -175) ||
     (a > 31 && a < 66 && b > -212 && b < -185) ||
@@ -613,8 +640,10 @@ export function create(s, skyBuffer) {
       }
     }
   for (let d of [-1, 1])
-    for (let k = 0; k < 8; k++)
-      plants.tree(104 + d * (41 + rand() * 17), 167 + 15 * d + k * 3, 1.1 + rand() * 0.6)
+    for (let k = 0; k < 8; k++) {
+      const x = 104 + d * (41 + rand() * 17), z = 167 + 15 * d + k * 3, r = 1.1 + rand() * 0.6
+      if (grid[4 * index(x, z)] < 180 && open(x, z)) plants.tree(x, z, r)
+    }
   for (const x of [237, 247, 278, 289, 301, 312, 326, 337]) plants.tree(x, -289.14, 1.04 + rand() * 0.46)
   for (const x of [239, 249, 278, 307, 331]) plants.lamp(x, -290)
   for (let x = 228; x <= 336; x += 8) plants.tree(x === 268 ? 271.9 : x, -285.65, 1.12 + rand() * 0.46)

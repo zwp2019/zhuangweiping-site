@@ -1,3 +1,4 @@
+import { masts } from './sportsPark.js'
 import { storeLights } from './retail.js'
 import { librarySurface } from './library.js'
 import { precipitation } from './weather.js'
@@ -74,7 +75,7 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     blending: T.AdditiveBlending,
     depthWrite: false,
   })
-  const pools = new T.InstancedMesh(new T.PlaneGeometry(16, 16), poolMat, lamps.length)
+  const pools = new T.InstancedMesh(new T.PlaneGeometry(16, 16), poolMat, lamps.length + masts.length)
   const points = Array.from({ length: 3 }, () => new T.PointLight(0xffd8a4, 0, 15, 1.65))
   const bulbs = lamps.map(([x, z], i) => {
     const sprite = new T.Sprite(lampMat)
@@ -83,6 +84,24 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     scene.add(sprite)
     pools.setMatrixAt(i, new T.Matrix4().makeRotationX(-pi / 2).setPosition(x + 1.11, 0.055, z))
     return sprite
+  })
+  // Aim the broad light pools into the courts. Reuse the street-light budget.
+  masts.forEach(([x, z], i) => {
+    const d = x < -260 ? 1 : -1
+    const beacon = new T.Sprite(lampMat)
+    beacon.position.set(x + d * 0.23, 10.13, z)
+    beacon.userData.watts = 295
+    beacon.userData.flood = true
+    beacon.scale.setScalar(5.6)
+    bulbs.push(beacon)
+    scene.add(beacon)
+    pools.setMatrixAt(
+      lamps.length + i,
+      new T.Matrix4()
+        .makeRotationX(-Math.PI / 2)
+        .scale(new T.Vector3(4.6, 4.1, 1))
+        .setPosition(x + d * 17, 0.062, z),
+    )
   })
   // Pool the existing lights between nearby street lamps and recessed entry lights.
   for (const [x, y, z] of [
@@ -162,10 +181,12 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     for (const b of bulbs) {
       const d = b.position.distanceToSquared(pos)
       b.visible = night > 0.01 && d < 210 ** 2
-      if (b.visible && d < 20 ** 2) near.push(b)
+      if (b.visible && d < (b.userData.flood ? 44 : 20) ** 2) near.push(b)
     }
     near.sort((a, b) => a.position.distanceToSquared(pos) - b.position.distanceToSquared(pos))
     points.forEach((p, i) => {
+      p.distance = near[i]?.userData.flood ? 48 : 15
+      p.color.setHex(near[i]?.userData.flood ? 0xe1eeff : 0xffd8a4)
       p.intensity = near[i] ? night * (near[i].userData.watts ?? 47) : 0
       if (near[i]) p.position.copy(near[i].position)
     })
@@ -188,11 +209,12 @@ export const lake = [
   [39, 160],
   [60, 176],
   [90, 186],
-  [123, 197],
-  [157, 204],
-  [166, 218],
-  [152, 236],
-  [112, 246],
+  // The east bank stays west of the continuous path beside Yifu Hall.
+  [102, 191],
+  [108, 199],
+  [111, 213],
+  [110, 236],
+  [108, 252],
   [105, 282],
   [86, 303],
   [60, 302],
@@ -328,13 +350,10 @@ export function waterfront(scene, areas, plants) {
     }
   for (const [x, z] of [
     [6, 198],
-    [127, 219],
+    [96, 219],
   ]) {
     for (let i = 0; i < 6; i++) plants.tree(x + Math.cos(i) * 3, z + Math.sin(i) * 3, 1.22)
-    const mound = new T.Mesh(
-      new T.SphereGeometry(1, 24, 12),
-      new T.MeshLambertMaterial({ color: 0x526637 }),
-    )
+    const mound = new T.Mesh(new T.SphereGeometry(1, 24, 12), new T.MeshLambertMaterial({ color: 0x526637 }))
     mound.position.set(x, -0.12, z)
     mound.scale.set(8, 0.87, 6)
     // Small uneven banks between the root zone and the reflected water.
@@ -343,17 +362,7 @@ export function waterfront(scene, areas, plants) {
         r = 0.83 + 0.09 * Math.sin(j * 4.13)
       const u = x + 8 * r * Math.cos(a),
         v = z + 6 * r * Math.sin(a)
-      ball(
-        walls,
-        j % 3 === 0 ? 0x777467 : 0x5f7143,
-        u,
-        0.19,
-        v,
-        0.66,
-        0.21 + 0.16 * Math.cos(j),
-        0.61,
-        true,
-      )
+      ball(walls, j % 3 === 0 ? 0x777467 : 0x5f7143, u, 0.19, v, 0.66, 0.21 + 0.16 * Math.cos(j), 0.61, true)
       if (j % 2)
         ball(
           walls,

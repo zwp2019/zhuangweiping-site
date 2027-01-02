@@ -721,6 +721,8 @@ function locate() {
     camera.lookAt(aim)
     fov += abs(speed) * 0.71
   }
+  // Keep centimetre-thick markings distinct from the ground at aerial distances.
+  camera.near = flying ? altitude * 0.075 : 0.145
   camera.fov = fov
   camera.updateProjectionMatrix()
 }

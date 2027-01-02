@@ -15,6 +15,7 @@ import ochre from '../assets/students/woman-in-sweater.glb'
 import athlete from '../assets/students/female-athlete.glb'
 import charcoal from '../assets/students/man.glb'
 import { group, blob, pi } from './art.js'
+import { practice } from './practice.js'
 import { open } from './real.js'
 import { path, travel } from './traffic.js'
 import { stairSurface } from './stairs.js'
@@ -373,7 +374,29 @@ export function actor(parent, index, detailed = false, look = index) {
       contacts[i].position.y = delta + 0.019
     }
   }
-  return { root, animate, study, seatedMotion, plantFeet }
+  function practicePose(t, bat, height, reach, swing) {
+    reset()
+    const base = worldRot(root)
+    bones.Spine01.rotateY(swing * 0.42)
+    bones.Spine02.rotateX(0.05 + 0.03 * Math.sin(3 * t))
+    bones.neck.rotateX(-0.11)
+    for (const d of [-1, 1]) {
+      const side = d < 0 ? 'Right' : 'Left'
+      const wrist = bat
+        ? d < 0
+          ? vec(-0.37, height, reach)
+          : vec(0.39, 1.03, 0.19 - swing * 0.25)
+        : vec(d * 0.133, height, reach)
+      solve(
+        bones[side + 'Arm'],
+        bones[side + 'ForeArm'],
+        bones[side + 'Hand'],
+        root.localToWorld(wrist),
+        vec(0.63 * d, -1, -0.25).applyQuaternion(base),
+      )
+    }
+  }
+  return { root, animate, study, seatedMotion, plantFeet, practice: practicePose }
 }
 // Virtual students move over continuous routes. Only nearby skeletons are evaluated.
 export function campusLife(scene) {
@@ -566,6 +589,7 @@ export function campusLife(scene) {
   route(track, 55, 0, 'run')
   const pool = Array.from({ length: 54 }, () => [])
   const crowd = group(scene)
+  const drills = practice(crowd, actor)
   // A few students stop at the counters. Never occupy the open path to a shop.
   const customers = [-6.4, 0, 6.4].flatMap((u, i) =>
     [
@@ -598,6 +622,7 @@ export function campusLife(scene) {
       const a = T.MathUtils.clamp(((x - pos.x) * ex + (z - pos.z) * ez) / range, 0, 1)
       return a > 0.02 && Math.hypot(x - pos.x - a * ex, z - pos.z - a * ez) < width
     }
+    drills(t, pos, obscures, !rain && hour >= 6 && hour < 22)
     const meal = Math.max(
       ...[7.4, 11.9, 17.8].map((h) => 1 - T.MathUtils.smoothstep(Math.abs(h - hour), 0.34, 1.22)),
     )
