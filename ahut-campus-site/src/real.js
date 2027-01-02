@@ -1,3 +1,4 @@
+import { hallMap, inHallZone, courtTrees } from './lectureHall.js'
 import { dormAnnexes, dormPaths, northWater, northDetails } from './northCampus.js'
 import { annexes, extraPaths } from './westCampus.js'
 import { sportsPark, drawPads, sportsObstacles } from './sportsPark.js'
@@ -313,16 +314,13 @@ for (let c of [ground, map, walk]) {
       c.restore()
     }
   }
+  hallMap(c, draw, c === ground ? 'ground' : c === map ? 'map' : 'walk')
   entranceSurface(c, c === walk)
   if (c !== ground)
-    for (let [n, , p, h] of houses)
-      draw(
-        c,
-        n === '东区阶梯教室' && c === walk ? p.filter((_, i) => ![39, 40, 41].includes(i)) : p,
-        c === walk ? 'black' : n.includes('食堂') ? '#d98235' : '#c57356',
-        0,
-        h,
-      )
+    for (const [n, , p, h] of houses) {
+      if (n === '东区阶梯教室') continue
+      draw(c, p, c === walk ? 'black' : n.includes('食堂') ? '#d98235' : '#c57356', 0, h)
+    }
   // The roof opening is visible from above but there is no ground-level
   // passage into this service court. Do not drop a player inside it.
   if (c === walk)
@@ -418,7 +416,9 @@ export function open(x, z) {
 }
 // A shore or a bike rack stops the rider but should not push the camera inside the backpack.
 const solid = make(1)
-for (const [, , p, holes] of houses) draw(solid, p, 'white', 0, holes)
+hallMap(solid, draw, 'camera')
+for (const [name, , p, holes] of houses)
+  if (name !== '东区阶梯教室') draw(solid, p, 'white', 0, holes)
 let solidPixels
 export function cameraClear(x, z) {
   const corridor = galleryPass(x, z)
@@ -598,7 +598,9 @@ export function create(s, skyBuffer) {
   const shade = make(1)
   shade.fillStyle = 'white'
   shade.fillRect(-X, -Z, W, H)
-  for (const [, , p] of houses) {
+  hallMap(shade, draw, 'shade')
+  for (const [name, , p] of houses) {
+    if (name === '东区阶梯教室') continue
     draw(shade, p, '#dfdfdf', 7)
     draw(shade, p, '#b7b7b7', 3)
     draw(shade, p, '#747474', 1.2)
@@ -630,6 +632,7 @@ export function create(s, skyBuffer) {
   sportsPark(s, plants)
   const plaza = (a, b) =>
     linkClearance(a, b) ||
+    inHallZone(a, b) ||
     racks.some(([x, z]) => Math.abs(a - x) < 3.2 && Math.abs(b - z) < 2) ||
     (a > 382 && a < 486 && b > -372 && b < -240) ||
     (a > 134 && a < 155 && b > -450 && b < -432) ||
@@ -850,6 +853,7 @@ export function create(s, skyBuffer) {
   ]) {
     if (open(x, z) && plants.trunks.every(([a, b]) => Math.hypot(a - x, b - z) > 3.6)) plants.tree(x, z, r)
   }
+  courtTrees(plants)
   northDetails(s, plants, (x, z) => open(x, z) && grid[4 * index(x, z)] < 180 && !plaza(x, z))
   const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)

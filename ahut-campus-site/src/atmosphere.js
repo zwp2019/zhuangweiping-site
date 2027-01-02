@@ -1,3 +1,4 @@
+import { hallLights, underCanopy } from './lectureHall.js'
 import { masts } from './sportsPark.js'
 import { storeLights } from './retail.js'
 import { librarySurface } from './library.js'
@@ -104,7 +105,8 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     )
   })
   // Pool the existing lights between nearby street lamps and recessed entry lights.
-  for (const [x, y, z] of [
+  for (const [x, y, z, watts = 16] of [
+    ...hallLights,
     [242.3, 3.11, -371.2],
     [247, 3.1, -349],
     [247, 3.1, -315],
@@ -127,7 +129,7 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     const beacon = new T.Sprite(lampMat)
     beacon.position.set(x, y, z)
     beacon.scale.setScalar(1.29)
-    beacon.userData.watts = 16
+    beacon.userData.watts = watts
     bulbs.push(beacon)
     scene.add(beacon)
   }
@@ -147,7 +149,7 @@ export function atmosphere(scene, lights, lamps, lakes, ground) {
     uniforms.day.value = day
     uniforms.dusk.value = dusk
     uniforms.time.value = t
-    rainFX(t, pos, flying || !!librarySurface(pos.x, pos.z), day, rain, wetness)
+    rainFX(t, pos, flying || underCanopy(pos.x, pos.z) || !!librarySurface(pos.x, pos.z), day, rain, wetness)
     lakes.choose(flying ? { y: 100 } : pos, wetness && !flying)
     const x = Math.floor(pos.x * 4) / 4,
       z = Math.floor(pos.z * 4) / 4

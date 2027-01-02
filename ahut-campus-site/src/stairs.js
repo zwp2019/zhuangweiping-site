@@ -1,3 +1,4 @@
+import { lectureSurface } from './lectureHall.js'
 // All stair dimensions are in metres. Local +Z points down the flight.
 import * as T from 'three'
 import { box, group, rod, batch, sign, pi } from './art.js'
@@ -117,7 +118,9 @@ export function outdoorSteps(
   return rise * count
 }
 // One spatial query is shared by stepping, bicycle collision and foot placement.
-export function stairSurface(x, z) {
+export function stairSurface(x, z, previous = 0) {
+  const hall = lectureSurface(x, z, previous)
+  if (hall) return hall
   const room = librarySurface(x, z)
   if (room) return room
   for (const f of flights) {

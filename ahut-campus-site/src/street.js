@@ -1,3 +1,4 @@
+import { hallStops } from './lectureHall.js'
 import { sportsStops } from './sportsPark.js'
 import { retailStops } from './retail.js'
 import { group, box, ball, batch, sign, pi, rod } from './art.js'
@@ -7,6 +8,7 @@ import { outdoorSteps } from './stairs.js'
 export const places = [
   ...retailStops,
   ...sportsStops,
+  ...hallStops,
   { label: [99, -480, '凤翔路北门'], view: [125, -443, 0, 0.041] },
   { label: [-284, -32, '研究生食堂'], view: [-281, -7, 0.19, -0.04] },
   { label: [64, -77, '大学生活动中心'], view: [44.8, -34, 0.0077, 0.056] },

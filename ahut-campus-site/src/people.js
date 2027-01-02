@@ -1,3 +1,4 @@
+import { hallRoutes, underCanopy } from './lectureHall.js'
 import { scooter } from './scooter.js'
 import { dress } from './studentStyle.js'
 import { umbrella } from './umbrella.js'
@@ -595,6 +596,7 @@ export function campusLife(scene) {
   }
   track.push(track[0])
   route(track, 55, 0, 'run')
+  for (const path of hallRoutes) route(path, 22, 0.58)
   const pool = Array.from({ length: 54 }, () => [])
   const crowd = group(scene)
   const drills = practice(crowd, actor)
@@ -745,7 +747,7 @@ export function campusLife(scene) {
           false,
           0,
           0,
-          rain && !r.sprint,
+          rain && !r.sprint && !underCanopy(x, z),
           r.id,
           glance,
         )

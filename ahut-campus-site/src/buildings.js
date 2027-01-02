@@ -1,3 +1,4 @@
+import { lectureHall, lectureLights } from './lectureHall.js'
 import { shopfronts } from './retail.js'
 import { streetFronts } from './street.js'
 import { dormLinks, splitK2, overPassage } from './dormLinks.js'
@@ -303,6 +304,7 @@ function facade(style) {
 }
 const palette = Object.fromEntries(Object.keys(styles).map((k) => [k, facade(k)]))
 export function litWindows(on) {
+  lectureLights(on)
   vestibuleLight.value = on
   for (const facade of Object.values(palette)) facade.emissiveIntensity = on * 0.54
 }
@@ -389,7 +391,8 @@ export function architecture(scene, houses) {
                 ? 6
                 : +n || (/食堂|餐厅|澡堂/.test(name) ? 2 : /门/.test(name) ? 1 : 6)
     if (name === '东区阶梯教室') {
-      lectureHall(scene, p)
+      lectureHall(scene, mirror)
+      entranceLink(scene, p)
       continue
     }
     const height = volume(scene, p, holes, style, levels, k2),
@@ -1101,42 +1104,12 @@ function gym(s) {
 }
 
 // The narrow entrance link runs above the pedestrian court.
-function lectureHall(scene, p) {
-  const outline = p.filter((_, i) => i !== 39 && i !== 40 && i !== 41)
-  const h = volume(scene, outline, [], 'hall', 4)
-  const roof = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
-  const m = mesh(
-    scene,
-    new T.ExtrudeGeometry(roof, { depth: 0.91, bevelEnabled: false }),
-    0x3685b4,
-    0,
-    h,
-    0,
-  )
-  m.rotation.x = -pi / 2
+function entranceLink(scene, p) {
   const o = group(scene)
-  for (let i = 1; i < outline.length; i++) {
-    const a = outline[i - 1],
-      b = outline[i],
-      w = Math.hypot(b[0] - a[0], b[1] - a[1])
-    const f = edge(o, a, b)
-    box(f, 0x76a1b3, 0, h + 0.51, 0, w + 0.15, 0.44, 2)
-    for (let j = 1; j <= 3; j++) box(f, 0xd3c7ac, 0, 4.65 * j, 0, w + 0.18, 0.71, 1.3)
-    if (i % 2 === 0) box(f, 0xd4cfc0, 0, h / 2, 0, 0.61, h, 0.92)
-  }
   const link = edge(o, p[40], p[39])
   box(link, 0xddd5be, 0, 9, 0, 59, 3.32, 4.57)
   box(link, 0x4e5c60, 0, 9.49, 0, 58.9, 1.53, 4.65)
   for (let k = -17; k < 18; k++) box(link, 0x8f9592, k * 1.62, 9.49, 2.38, 0.062, 1.53, 0.07)
-  for (let k = 0; k < 38; k++) {
-    const a = outline[k],
-      b = outline[k + 1]
-    const w = Math.hypot(b[0] - a[0], b[1] - a[1])
-    const front = edge(o, a, b)
-    box(front, 0x467fa0, 0, h + 0.06, -1.23, w + 0.46, 0.31, 4.3)
-    box(front, 0xd8d4c4, 0, h - 0.2, -2.95, w + 0.24, 0.16, 0.31)
-  }
-  for (let k = -2; k < 3; k++) box(link, 0xdbd2bb, 11 * k, 5.1, 0, 1, 10.2, 1)
   box(link, 0xd9d1bc, 28, 10.35, 0, 6.8, 20.7, 7)
   box(link, 0x43565c, 28, 18.38, 3.54, 4, 2.06, 0.13)
   for (let i = -4; i <= 4; i++)

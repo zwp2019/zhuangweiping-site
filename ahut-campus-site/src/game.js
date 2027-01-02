@@ -1,3 +1,4 @@
+import { inHallZone, underCanopy } from './lectureHall.js'
 import { gardens } from './lectureGarden.js'
 import { kfc, kfcName, nearShop } from './retail.js'
 import { places } from './street.js'
@@ -77,7 +78,7 @@ const doors = [
 const inDorm = () => indoor === doors[0]
 const dining = () => doors.indexOf(indoor) >= 3
 const inStairs = () => indoor === doors[2]
-const groundHeight = (x, z) => Math.max(walkway(x, z), elevation(x, z))
+const groundHeight = (x, z, previous = 0) => Math.max(walkway(x, z), stairSurface(x, z, previous)?.height ?? 0)
 let viewY = 0,
   stairStop = 0
 const destinations = [
@@ -184,7 +185,7 @@ function standBike() {
   bike.root.visible = false
 }
 function vehicleControls() {
-  const unavailable = !!indoor || flying || !!librarySurface(pos.x, pos.z)
+  const unavailable = !!indoor || flying || !!librarySurface(pos.x, pos.z) || (pos.y > 0.4 && inHallZone(pos.x, pos.z))
   $('ride').hidden = unavailable
   $('scoot').hidden = unavailable || !!riding
 }
@@ -210,7 +211,7 @@ function controls() {
 }
 function ride(electric = false) {
   if (flying || indoor || (!riding && librarySurface(pos.x, pos.z))) return
-  if (!riding && stairSurface(pos.x, pos.z)) {
+  if (!riding && stairSurface(pos.x, pos.z, pos.y)) {
     stairStop = clock + 2
     return
   }
@@ -562,7 +563,7 @@ function pass(x, z) {
   if (indoor) return canStudyAt(x, z)
   if (flying) return abs(x) < 788 && z > -474 && z < 565
   if (!open(x, z)) return false
-  const surface = stairSurface(x, z)
+  const surface = stairSurface(x, z, pos.y)
   if (surface?.blocked) return false
   if (riding && surface) {
     stairStop = clock + 1.8
@@ -572,7 +573,7 @@ function pass(x, z) {
 }
 function advance(x, z) {
   if (!pass(x, z)) return
-  const y = inStairs() ? stairwellHeight(x, z, pos.y) : indoor || flying ? 0 : groundHeight(x, z)
+  const y = inStairs() ? stairwellHeight(x, z, pos.y) : indoor || flying ? 0 : groundHeight(x, z, pos.y)
   pos.set(x, y, z)
 }
 function move(dt) {
@@ -614,7 +615,7 @@ function move(dt) {
     speed =
       Math.min(1, len) * (flying ? (fast ? 94 : 42) : inDorm() ? 1.55 : indoor ? 2.68 : fast ? 5.46 : 1.96)
     if (inStairs()) speed = Math.min(speed, fast ? 2.43 : 1.56)
-    else if (!flying && !indoor && stairSurface(pos.x, pos.z)) speed = Math.min(speed, fast ? 2.42 : 1.52)
+    else if (!flying && !indoor && stairSurface(pos.x, pos.z, pos.y)) speed = Math.min(speed, fast ? 2.42 : 1.52)
     dx = ((x * cos(yaw) + z * sin(yaw)) * speed * dt) / Math.max(0.001, len)
     dz = ((z * cos(yaw) - x * sin(yaw)) * speed * dt) / Math.max(0.001, len)
     if (speed > 0.01)
@@ -845,7 +846,10 @@ function hud() {
   if (!flying && pos.z < -187 && pos.z > -207 && pos.x > 38 && pos.x < 61)
     name = pos.x < 47 ? '肯悦咖啡' : '肯德基'
   if (!flying && pos.x >= 130 && pos.x < 145 && pos.z > -327 && pos.z < -270) name = 'H 区商铺'
+  if (!flying && underCanopy(pos.x, pos.z)) name = '阶教外廊'
   if (!flying) name = nearShop(pos.x, pos.z) ?? name
+  if (!flying && inHallZone(pos.x, pos.z) && pos.y > 0.4)
+    name = pos.y >= 4.64 ? '阶教二楼外廊' : '阶教北梯'
   if (atK) name = 'K 区西门'
   if (hypot(pos.x - gardens[0].x, pos.z - gardens[0].z) < 25) name = '阶梯教室花坛'
   if (!flying && inGallery(pos.x, pos.z))
@@ -890,14 +894,14 @@ function frame(now) {
       riding,
       phase,
       steer,
-      weather.rain && !indoor && !flying && !inGallery(pos.x, pos.z) && !librarySurface(pos.x, pos.z),
+      weather.rain && !indoor && !flying && !underCanopy(pos.x, pos.z) && !inGallery(pos.x, pos.z) && !librarySurface(pos.x, pos.z),
     )
     if (
       !riding &&
       !flying &&
-      (inStairs() || (!indoor && (stairSurface(pos.x, pos.z) || abs(viewY - pos.y) > 0.002)))
+      (inStairs() || (!indoor && (stairSurface(pos.x, pos.z, pos.y) || abs(viewY - pos.y) > 0.002)))
     ) {
-      student.plantFeet((x, z) => (inStairs() ? stairwellHeight(x, z, pos.y) : groundHeight(x, z)))
+      student.plantFeet((x, z) => (inStairs() ? stairwellHeight(x, z, pos.y) : groundHeight(x, z, pos.y)))
     }
     if (riding) {
       bike.root.position.copy(pos)
