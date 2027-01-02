@@ -26,6 +26,7 @@ import {
 } from './stairs.js'
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
+import { createMultiplayer, EMOTES } from './multiplayer.js'
 import { scooter } from './scooter.js'
 import { bicycle } from './bike.js'
 import { dorm, dormClear, onBalcony } from './k1.js'
@@ -153,6 +154,7 @@ function changePerson() {
   student = avatars[selected] ??= actor(hero, modelIdx, true, look)
   if (student.root.parent !== hero) hero.add(student.root)
   student.animate(0, clock, 0, riding, phase, steer)
+  mp?.setProfile(undefined, avatar)
   if (!hasHero(modelIdx)) {
     ensureHero(modelIdx)
       .then(() => {
@@ -271,6 +273,32 @@ function leave() {
   hero.rotation.y = yaw + pi
   controls()
 }
+function ensureIndoorRoom(d) {
+  const room = doors.find((entry) => entry[2] === d[2])
+  const roomScene = (room[4] ??= room[3]())
+  if (doors.indexOf(d) >= 3 && !roomScene.userData.diners) {
+    roomScene.userData.diners = roomScene.userData.seats.map(([x, z, i]) => {
+      const person = actor(roomScene, [1, 2, 1, 0, 2][i], false, [7, 3, 6, 0, 8][i])
+      person.root.position.set(x, 0, z)
+      person.root.rotation.y = pi
+      person.root.scale.setScalar(0.92)
+      person.study(0.59)
+      return person
+    })
+  }
+  if (d === doors[1] && !roomScene.userData.readers) {
+    roomScene.userData.readers = []
+    for (const [x, z, i] of roomScene.userData.readingSeats) {
+      const reader = actor(roomScene, [2, 3, 0, 1, 2, 5][i % 6], false, (i * 5 + 1) % 9)
+      reader.root.position.set(x, 0, z)
+      reader.root.scale.setScalar(0.95)
+      reader.root.rotation.y = pi
+      reader.study(0.595)
+      roomScene.userData.readers.push(reader)
+    }
+  }
+  return roomScene
+}
 function enter(alternate = false) {
   let d = doorway()
   const fromRoom = indoor === doors[1]
@@ -290,29 +318,7 @@ function enter(alternate = false) {
   lastMap = -1
   indoor = d
   // Doors sharing a floor use one interior. Keep d for the return position and HUD.
-  const room = doors.find((entry) => entry[2] === d[2])
-  scene = room[4] ??= room[3]()
-  if (dining() && !scene.userData.diners) {
-    scene.userData.diners = scene.userData.seats.map(([x, z, i]) => {
-      const person = actor(scene, [1, 2, 1, 0, 2][i], false, [7, 3, 6, 0, 8][i])
-      person.root.position.set(x, 0, z)
-      person.root.rotation.y = pi
-      person.root.scale.setScalar(0.92)
-      person.study(0.59)
-      return person
-    })
-  }
-  if (d === doors[1] && !scene.userData.readers) {
-    scene.userData.readers = []
-    for (const [x, z, i] of scene.userData.readingSeats) {
-      const reader = actor(scene, [2, 3, 0, 1, 2, 5][i % 6], false, (i * 5 + 1) % 9)
-      reader.root.position.set(x, 0, z)
-      reader.root.scale.setScalar(0.95)
-      reader.root.rotation.y = pi
-      reader.study(0.595)
-      scene.userData.readers.push(reader)
-    }
-  }
+  scene = ensureIndoorRoom(d)
   scene.add(hero)
   hero.scale.setScalar(1)
   if (inDorm()) pos.set(0.255, 0, 2.58)
@@ -324,6 +330,95 @@ function enter(alternate = false) {
   pitch = 0.06
   hero.rotation.y = pi
   controls()
+}
+function teleportToPeer(peer) {
+  if (!peer) return
+  if (peer.scene && peer.scene !== 'campus') {
+    const targetDoor = doors.find((entry) => entry[2] === peer.scene)
+    if (targetDoor) {
+      if (flying) fly()
+      if (riding) ride()
+      if (indoor) leave()
+      stop()
+      const outside = closest(targetDoor[0], targetDoor[1]) || [targetDoor[0], targetDoor[1]]
+      exitPos = { pos: new T.Vector3(outside[0], groundHeight(outside[0], outside[1]), outside[1]), yaw: 0, pitch: 0.06 }
+      indoor = targetDoor
+      scene = ensureIndoorRoom(targetDoor)
+      scene.add(hero)
+      hero.scale.setScalar(1)
+      let spawnX = peer.x,
+        spawnY = peer.y || 0,
+        spawnZ = peer.z
+      let placed = false
+      for (const [dx, dz] of [
+        [0.9, 0.9],
+        [-0.9, 0.9],
+        [0.9, -0.9],
+        [-0.9, -0.9],
+        [0, 1.1],
+        [0, -1.1],
+        [0, 0],
+      ]) {
+        const tx = peer.x + dx,
+          tz = peer.z + dz
+        if (inStairs()) {
+          const h = stairwellHeight(tx, tz, spawnY)
+          if (h !== null) {
+            spawnX = tx
+            spawnY = h
+            spawnZ = tz
+            placed = true
+            break
+          }
+        } else if (pass(tx, tz)) {
+          spawnX = tx
+          spawnY = 0
+          spawnZ = tz
+          placed = true
+          break
+        }
+      }
+      if (!placed) {
+        if (inDorm()) [spawnX, spawnY, spawnZ] = [0.255, 0, 2.58]
+        else if (inStairs()) [spawnX, spawnY, spawnZ] = [-1.38, 0, 2.82]
+        else if (dining()) [spawnX, spawnY, spawnZ] = [0, 0, 6.68]
+        else [spawnX, spawnY, spawnZ] = studyRoom.spawn
+      }
+      pos.set(spawnX, spawnY, spawnZ)
+      viewY = pos.y
+      yaw = Math.atan2(spawnX - peer.x, spawnZ - peer.z)
+      if (!Number.isFinite(yaw)) yaw = 0
+      pitch = 0.06
+      hero.rotation.y = pi + yaw
+      speed = steer = reverseDelay = 0
+      lastMap = -1
+      close()
+      controls()
+      hud()
+      showToast(`已传送到 ${peer.name} 身边（${peer.scene}）`)
+      return
+    }
+  }
+  const baseX = peer.scene === 'campus' ? peer.x : peer.ox
+  const baseZ = peer.scene === 'campus' ? peer.z : peer.oz
+  let targetPt = null
+  for (const ang of [0.6, 2.1, -0.9, -2.4, 0]) {
+    const tx = baseX + Math.sin(ang) * 1.9
+    const tz = baseZ + Math.cos(ang) * 1.9
+    if (open(tx, tz)) {
+      targetPt = [tx, tz]
+      break
+    }
+  }
+  targetPt ||= closest(baseX, baseZ)
+  if (!targetPt) {
+    showToast(`暂时无法传送到 ${peer.name} 的位置`)
+    return
+  }
+  if (flying) fly()
+  const faceYaw = Math.atan2(targetPt[0] - baseX, targetPt[1] - baseZ)
+  teleport(targetPt[0], targetPt[1], Number.isFinite(faceYaw) ? faceYaw : yaw, 0.06)
+  showToast(`已传送到 ${peer.name} 身边`)
 }
 function teleport(x, z, a = yaw, p = 0.043) {
   const pt = closest(x, z)
@@ -374,14 +469,20 @@ function show(id) {
   mode = id
   $('overlay').hidden = false
   $('panel').className = id === 'planner' ? 'map' : ''
-  $('title').textContent = { guide: '秀山漫游', clock: '时间与天气', planner: '秀山校区 · 校园地图' }[id]
-  for (const k of ['guide', 'clock', 'planner']) $(k).hidden = id !== k
+  $('title').textContent = {
+    guide: '秀山漫游',
+    clock: '时间与天气',
+    planner: '秀山校区 · 校园地图',
+    multiplayer: '秀山校园 · 在线校友',
+  }[id]
+  for (const k of ['guide', 'clock', 'planner', 'multiplayer']) $(k).hidden = id !== k
   if (id === 'planner') {
     const p = indoor ? exitPos.pos : pos
-    chart($('plan').getContext('2d'), p.x, p.z, yaw, false)
+    chart($('plan').getContext('2d'), p.x, p.z, yaw, false, mp?.getMapPeers())
     $('note').textContent = '点击校内空地或地名传送'
   }
   if (id === 'clock') displayTime()
+  if (id === 'multiplayer' && mp) renderMpPanel(mp.getSnapshot(), true)
 }
 $('close').onclick = $('back').onclick = $('resume').onclick = close
 $('overlay').onclick = (e) => {
@@ -402,6 +503,7 @@ $('view').onclick = () => {
   }
 }
 $('pause').onclick = () => show('guide')
+$('online').onclick = () => show('multiplayer')
 $('time').onclick = () => show('clock')
 $('atlas').onclick = $('radar').onclick = () => show('planner')
 $('person').onclick = () => {
@@ -494,16 +596,41 @@ const shortcuts = {
   KeyC: 'person',
   KeyE: 'door',
   KeyR: 'shortcut',
+  KeyO: 'online',
 }
 addEventListener('keydown', (e) => {
   if (!student) return
+  const active = document.activeElement
+  const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
   const k = e.code
+  if (typing) {
+    if (k === 'Escape' && !e.repeat) {
+      active.blur()
+      if (!mode) setChatOpen(false)
+    }
+    return
+  }
   if (k === 'Escape' && !e.repeat) {
-    mode ? close() : show('guide')
+    if (mode) close()
+    else if (!$('chatBox').classList.contains('collapsed')) setChatOpen(false)
+    else show('guide')
     return
   }
   if (mode) {
-    if (!e.repeat && ((mode === 'clock' && k === 'KeyT') || (mode === 'planner' && k === 'KeyM'))) close()
+    if (
+      !e.repeat &&
+      ((mode === 'clock' && k === 'KeyT') ||
+        (mode === 'planner' && k === 'KeyM') ||
+        (mode === 'multiplayer' && k === 'KeyO'))
+    )
+      close()
+    return
+  }
+  if ((k === 'Enter' || k === 'NumpadEnter') && !e.repeat) {
+    e.preventDefault()
+    stop()
+    setChatOpen(true)
+    $('chatInput').focus()
     return
   }
   if (shortcuts[k] && !e.repeat) $(shortcuts[k]).click()
@@ -773,7 +900,7 @@ function hud() {
   $('bearing').style.transform = 'translateX(' + (-175 - heading * 2.8) + 'px)'
   $('needle').style.left = 50 + sin(yaw) * 43 + '%'
   $('needle').style.top = 50 - cos(yaw) * 43 + '%'
-  if (!indoor) chart($('map').getContext('2d'), pos.x, pos.z, yaw, true)
+  if (!indoor) chart($('map').getContext('2d'), pos.x, pos.z, yaw, true, mp?.getMapPeers())
   vehicleControls()
   const near = doorway()
   const stairs = inStairs(),
@@ -866,16 +993,303 @@ function hud() {
   if (pos.x < 323 && pos.x > 304 && abs(pos.z - diningWest.z) < 5) name = '六食堂西梯'
   $('where').textContent = indoor ? indoor[2] : /^[A-Z]\d?$|号$/.test(name) ? name + ' 学生公寓' : name
 }
+let toastTimer = null
+function showToast(text, duration = 3400) {
+  const el = $('mpToast')
+  if (!el || !text) return
+  el.textContent = text
+  el.hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    el.hidden = true
+  }, duration)
+}
+
+function setChatOpen(open) {
+  const box = $('chatBox')
+  box.classList.toggle('collapsed', !open)
+  $('chatForm').hidden = !open
+  $('emoteRow').hidden = !open
+  $('chatToggle').querySelector('span').textContent = open ? '收起' : '聊天'
+  if (open) {
+    const feed = $('chatFeed')
+    feed.scrollTop = feed.scrollHeight
+  }
+}
+
+function appendChatLine({ name, color, text, sys = false }) {
+  const feed = $('chatFeed')
+  if (!feed || !text) return
+  const row = document.createElement('div')
+  row.className = 'chat-item' + (sys ? ' sys' : '')
+  if (sys) {
+    row.textContent = text
+  } else {
+    const author = document.createElement('span')
+    author.className = 'chat-name'
+    author.style.color = color || '#ffd391'
+    author.textContent = name + ':'
+    const body = document.createElement('span')
+    body.textContent = text
+    row.append(author, body)
+  }
+  feed.append(row)
+  while (feed.children.length > 35) feed.firstChild.remove()
+  feed.scrollTop = feed.scrollHeight
+  setTimeout(() => row.classList.add('faded'), 9500)
+}
+
+for (const emote of EMOTES) {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.textContent = emote.label
+  btn.onclick = () => {
+    mp?.sendEmote(emote.kind)
+  }
+  $('emoteRow').append(btn)
+}
+
+$('chatToggle').onclick = () => {
+  const open = $('chatBox').classList.contains('collapsed')
+  setChatOpen(open)
+  if (open) $('chatInput').focus()
+}
+
+$('chatForm').onsubmit = (e) => {
+  e.preventDefault()
+  const input = $('chatInput')
+  const text = input.value.trim()
+  if (text) mp?.sendChat(text)
+  input.value = ''
+  input.blur()
+  setChatOpen(false)
+}
+
+function buildLocalState(rainActive) {
+  const anchor = indoor && exitPos ? exitPos.pos : pos
+  const umb =
+    rainActive &&
+    !indoor &&
+    !flying &&
+    !riding &&
+    !underCanopy(pos.x, pos.z) &&
+    !inGallery(pos.x, pos.z) &&
+    !librarySurface(pos.x, pos.z)
+  return {
+    scene: indoor ? indoor[2] : 'campus',
+    x: pos.x,
+    y: pos.y,
+    z: pos.z,
+    ox: anchor.x,
+    oz: anchor.z,
+    ry: hero.rotation.y,
+    rz: riding ? hero.rotation.z : 0,
+    sp: speed,
+    ride: riding === 'electric' ? 2 : riding === 'bicycle' ? 1 : 0,
+    ph: phase,
+    st: steer,
+    br: braking ? 1 : 0,
+    fly: flying ? 1 : 0,
+    umb: umb ? 1 : 0,
+    place: $('where').textContent || '秀山校区',
+  }
+}
+
+let lastPeersSig = ''
+function renderMpPanel(snap, syncFields = false) {
+  const dotCls = 'mp-dot ' + snap.status
+  $('onlineDot').className = dotCls
+  $('onlineLabel').textContent =
+    snap.status === 'online'
+      ? `在线 · ${snap.onlineCount}人`
+      : snap.status === 'connecting'
+        ? '连接中'
+        : '单机'
+
+  $('mpStatusDot').className = dotCls
+  $('mpStatusText').textContent =
+    snap.status === 'online'
+      ? `已进入 ${snap.label}`
+      : snap.status === 'connecting'
+        ? '正在连接秀山校园…'
+        : '单机漫游'
+  const extraTotal = snap.totalOnline > snap.onlineCount ? `（全校 ${snap.totalOnline} 人）` : ''
+  $('mpRoomMeta').textContent =
+    snap.status === 'online'
+      ? `当前同屏 ${snap.onlineCount} 人${extraTotal}${snap.latencyMs ? ` · 延迟 ${snap.latencyMs}ms` : ''}`
+      : '点击「重连」即可加入全校联机'
+  $('mpToggleConn').textContent = snap.status === 'offline' ? '重连' : '单机'
+
+  if (syncFields || document.activeElement !== $('mpNameInput')) {
+    $('mpNameInput').value = snap.selfName === '秀山校友' ? '' : snap.selfName
+  }
+
+  $('mpPeerCount').textContent = `当前 ${snap.onlineCount} 人`
+  const selfPlace = $('where').textContent || '东南门'
+  const selfRide = riding === 'electric' ? 2 : riding === 'bicycle' ? 1 : 0
+  const peersSig =
+    `${snap.status}|${snap.selfName}|${snap.selfColor}|${selfPlace}|${selfRide}|${flying}|` +
+    snap.peers.map((p) => `${p.id}:${p.name}:${p.color}:${p.place}:${p.ride}:${p.fly}`).join(';')
+  if (!syncFields && peersSig === lastPeersSig) return
+  lastPeersSig = peersSig
+
+  const list = $('mpPeers')
+  list.textContent = ''
+
+  const makeRow = (info, isSelf) => {
+    const item = document.createElement('div')
+    item.className = 'mp-peer'
+    const left = document.createElement('div')
+    left.className = 'mp-peer-info'
+    const dot = document.createElement('span')
+    dot.className = 'mp-dot'
+    dot.style.background = info.color || '#ffd391'
+    dot.style.boxShadow = `0 0 8px ${info.color || '#ffd391'}88`
+    const meta = document.createElement('div')
+    const nameEl = document.createElement('div')
+    nameEl.className = 'mp-peer-name'
+    nameEl.textContent = info.name
+    if (isSelf) {
+      const me = document.createElement('span')
+      me.className = 'mp-badge'
+      me.textContent = '我'
+      nameEl.append(me)
+    }
+    const locEl = document.createElement('div')
+    locEl.className = 'mp-peer-loc'
+    const extra = info.fly ? ' · 俯瞰中' : info.ride === 2 ? ' · 骑电驴' : info.ride === 1 ? ' · 骑车' : ''
+    locEl.textContent = (info.place || '秀山校区') + extra
+    meta.append(nameEl, locEl)
+    left.append(dot, meta)
+    item.append(left)
+
+    if (!isSelf) {
+      const go = document.createElement('button')
+      go.type = 'button'
+      go.textContent = '找TA'
+      go.onclick = () => teleportToPeer(info)
+      item.append(go)
+    }
+    return item
+  }
+
+  list.append(
+    makeRow(
+      {
+        name: snap.selfName,
+        color: snap.selfColor,
+        place: selfPlace,
+        ride: selfRide,
+        fly: flying,
+      },
+      true,
+    ),
+  )
+
+  for (const peer of snap.peers) {
+    list.append(makeRow(peer, false))
+  }
+
+  if (snap.peers.length === 0) {
+    const empty = document.createElement('div')
+    empty.className = 'mp-empty'
+    empty.textContent =
+      snap.status === 'online'
+        ? '此刻校园里暂时只有你一位校友，点右上「邀请好友」发给同学一起重返秀山吧！'
+        : '当前处于单机漫游模式，随时可点击「重连」加入在线校园。'
+    list.append(empty)
+  }
+}
+
+let lastWeather = { day: 1, dusk: 0, night: 0, rain: false }
+const mp = createMultiplayer({
+  getLocalState: () => ({
+    avatar,
+    state: buildLocalState(lastWeather.rain),
+  }),
+  onStatusChange: (snap) => {
+    renderMpPanel(snap, false)
+  },
+  onChatHistory: (history) => {
+    $('chatFeed').textContent = ''
+    for (const msg of history) appendChatLine(msg)
+  },
+  onChatMessage: (msg) => {
+    appendChatLine(msg)
+  },
+  onSystemMessage: (text) => {
+    appendChatLine({ text, sys: true })
+  },
+  onSystemNotice: (text) => {
+    showToast(text)
+  },
+})
+
+$('mpToggleConn').onclick = () => {
+  if (mp.getSnapshot().status === 'offline') mp.connect()
+  else mp.disconnect()
+}
+$('mpSaveName').onclick = () => {
+  const name = $('mpNameInput').value.trim().slice(0, 16)
+  if (!name) {
+    showToast('请输入昵称')
+    return
+  }
+  mp.setProfile(name, avatar)
+  showToast(`昵称已更新为「${name}」`)
+}
+$('mpNameInput').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    $('mpSaveName').click()
+  }
+}
+$('mpSwapAvatar').onclick = () => {
+  changePerson()
+  showToast('已切换人物外观')
+}
+$('mpCopyInvite').onclick = async () => {
+  const link = mp.getInviteUrl()
+  try {
+    await navigator.clipboard.writeText(link)
+    showToast('已复制邀请链接，发给校友即可同屏逛秀山')
+  } catch {
+    showToast('请复制当前网址分享给校友')
+  }
+}
+
+let lastPlanRefresh = 0
 let last = performance.now()
 function frame(now) {
   const elapsed = Math.min((now - last) / 1000, 0.45),
-    dt = mode ? 0 : Math.min(0.095, elapsed)
+    simDt = Math.min(0.095, elapsed),
+    dt = mode ? 0 : simDt
   last = now
-  if (!mode) {
-    clock += dt
-    time = (time + elapsed * rate) % 1440
+  const mpOnline = mp.getSnapshot().status === 'online'
+  if (!mode || mpOnline) {
+    clock += simDt
+    if (!mode) time = (time + elapsed * rate) % 1440
   }
-  if (mode && mode !== 'clock' && !needsDraw) {
+  const shouldRender = !mode || mode === 'clock' || mode === 'multiplayer' || needsDraw
+  if (!shouldRender) {
+    if (mpOnline) {
+      mp.update(simDt, clock, {
+        scene,
+        sceneKey: indoor ? indoor[2] : 'campus',
+        weather: lastWeather,
+        camera,
+        heroPos: pos,
+        heroVisible: hero.visible,
+        riding,
+        localState: buildLocalState(lastWeather.rain),
+        heightAt: (x, z, y) => (inStairs() ? stairwellHeight(x, z, y) : groundHeight(x, z, y)),
+      })
+      if (mode === 'planner' && clock - lastPlanRefresh > 0.25) {
+        lastPlanRefresh = clock
+        const p = indoor ? exitPos.pos : pos
+        chart($('plan').getContext('2d'), p.x, p.z, yaw, false, mp.getMapPeers())
+      }
+    }
     requestAnimationFrame(frame)
     return
   }
@@ -884,17 +1298,24 @@ function frame(now) {
   breeze(clock)
   hall.update(pos, clock, !indoor && !flying)
   const weather = world.update(time / 60, clock, indoor ? exitPos.pos : pos, flying, skyMode)
+  lastWeather = weather
   locate()
-  if (!mode || mode === 'clock') {
-    life(dt, pos, weather.day, flying || !!indoor, camera.position, weather.rain, time / 60)
+  if (!mode || mode === 'clock' || mode === 'multiplayer') {
+    const animDt = mode === 'multiplayer' ? simDt : dt
+    life(animDt, pos, weather.day, flying || !!indoor, camera.position, weather.rain, time / 60)
     student.animate(
-      dt,
+      animDt,
       clock,
-      speed,
+      mode ? 0 : speed,
       riding,
       phase,
       steer,
-      weather.rain && !indoor && !flying && !underCanopy(pos.x, pos.z) && !inGallery(pos.x, pos.z) && !librarySurface(pos.x, pos.z),
+      weather.rain &&
+        !indoor &&
+        !flying &&
+        !underCanopy(pos.x, pos.z) &&
+        !inGallery(pos.x, pos.z) &&
+        !librarySurface(pos.x, pos.z),
     )
     if (
       !riding &&
@@ -908,7 +1329,18 @@ function frame(now) {
       bike.root.rotation.copy(hero.rotation)
       bike.root.visible = true
     }
-    bike.animate(riding ? dist : 0, phase, steer, riding ? weather.night : 0, braking)
+    bike.animate(riding && !mode ? dist : 0, phase, steer, riding ? weather.night : 0, braking)
+    mp.update(animDt, clock, {
+      scene,
+      sceneKey: indoor ? indoor[2] : 'campus',
+      weather,
+      camera,
+      heroPos: pos,
+      heroVisible: hero.visible,
+      riding,
+      localState: buildLocalState(weather.rain),
+      heightAt: (x, z, y) => (inStairs() ? stairwellHeight(x, z, y) : groundHeight(x, z, y)),
+    })
   }
   if (indoor) {
     scene.userData.setClock?.(time)
@@ -947,6 +1379,7 @@ Promise.all([loadSkyBuffer(reportProgress), loadPeople(reportProgress)])
     frame(last)
     $('loading').hidden = true
     preloadExtraHeroes()
+    mp.connect()
   })
   .catch((err) => {
     console.error(err)

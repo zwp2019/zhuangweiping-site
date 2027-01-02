@@ -54,6 +54,15 @@
           <path d="M19.5 10C19.5 15.2 12 22 12 22S4.5 15.2 4.5 10a7.5 7.5 0 1 1 15 0Z" />
           <circle cx="12" cy="10" r="2.45" />
         </symbol>
+        <symbol id="usersIcon" viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3.4" />
+          <path d="M3 19c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" />
+          <circle cx="17.2" cy="9.2" r="2.5" />
+          <path d="M15.8 14c2.6.3 4.8 2 5.2 5" />
+        </symbol>
+        <symbol id="chatIcon" viewBox="0 0 24 24">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z" />
+        </symbol>
       </defs>
     </svg>
     <div id="game" hidden>
@@ -64,6 +73,11 @@
         </div>
         <div class="tools">
           <a id="home-link" href="/works/back-to-ahut/" title="返回 ZWP 个人产出集">← 返回主站</a>
+          <button id="online" title="在线校友与同游 O">
+            <span class="mp-dot offline" id="onlineDot"></span>
+            <svg><use href="#usersIcon" /></svg>
+            <span id="onlineLabel">在线</span>
+          </button>
           <button id="time" title="调整时间与天气 T">
             <svg><use id="weather" href="#sun" /></svg><strong id="hour"></strong
             ><span id="period"></span></button
@@ -89,6 +103,20 @@
         >
       </div>
       <div id="notice" hidden></div>
+      <div id="mpToast" hidden></div>
+      <section id="chatBox" class="collapsed" aria-label="校友聊天">
+        <div id="chatFeed" aria-live="polite"></div>
+        <div id="emoteRow" hidden></div>
+        <div id="chatBar">
+          <button id="chatToggle" type="button" title="展开/收起聊天 (回车发送)">
+            <svg><use href="#chatIcon" /></svg><span>聊天</span>
+          </button>
+          <form id="chatForm" hidden>
+            <input id="chatInput" type="text" maxlength="80" autocomplete="off" placeholder="回车发送消息…" />
+            <button id="chatSend" type="submit">发送</button>
+          </form>
+        </div>
+      </section>
       <div id="controls">
         <div id="speed" hidden><span id="vehicleName"></span> <span id="reverse" hidden>倒车</span><b></b> km/h</div>
         <button id="door" hidden></button><button id="shortcut" hidden></button>
@@ -150,7 +178,7 @@
           <p>Q 骑电驴，B 骑自行车或下车。W 加速，A / D 转向，按住 S 或向后拉摇杆可刹停后倒车，空格只刹车。</p>
           <p>
             M 打开地图传送，F 俯瞰，V 切换视角，T 调整昼夜与天气。靠近入口按 E 进出。数理楼按 E 走楼梯，按 R
-            直达四楼。
+            直达四楼。O 查看在线校友，回车键发送聊天。
           </p>
           <div class="row">
             <button id="person">更换人物 C</button><button id="full">全屏</button
@@ -158,6 +186,38 @@
           </div>
           <a class="guide-home" href="/works/back-to-ahut/">← 返回 ZWP 个人产出集</a>
           <button class="primary" id="back">继续探索</button>
+        </div>
+        <div id="multiplayer" hidden>
+          <div class="mp-status-card">
+            <div class="mp-status-main">
+              <span class="mp-dot offline" id="mpStatusDot"></span>
+              <div>
+                <strong id="mpStatusText">单机漫游</strong>
+                <div class="mp-sub" id="mpRoomMeta">正在连接秀山校区…</div>
+              </div>
+            </div>
+            <div class="mp-actions">
+              <button id="mpCopyInvite" type="button" class="gold-btn" title="复制链接邀请好友同游">邀请好友</button>
+              <button id="mpToggleConn" type="button">断开</button>
+            </div>
+          </div>
+
+          <div class="mp-block">
+            <label for="mpNameInput">我的昵称</label>
+            <div class="mp-inline">
+              <input id="mpNameInput" type="text" maxlength="16" placeholder="输入昵称，如：23级计科小明" />
+              <button id="mpSaveName" type="button">保存</button>
+              <button id="mpSwapAvatar" type="button" title="更换人物外观">换人物</button>
+            </div>
+          </div>
+
+          <div class="mp-block">
+            <div class="mp-peers-head">
+              <span>在线校友</span>
+              <small id="mpPeerCount">当前 1 人</small>
+            </div>
+            <div id="mpPeers"></div>
+          </div>
         </div>
       </section>
     </div>

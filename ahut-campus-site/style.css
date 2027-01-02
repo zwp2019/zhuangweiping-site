@@ -655,3 +655,344 @@ h2 {
 @media (max-width: 1240px) {
   #game:has(#scoot:not([hidden])) #hints { display: none; }
 }
+
+/* ===== Multiplayer UI ===== */
+input {
+  font: inherit;
+  color: #fff;
+  background: #0c1519d9;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 38px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s;
+}
+input:focus {
+  border-color: var(--gold);
+}
+#online {
+  border-radius: 28px;
+  background: #0c171bbe;
+  padding: 0 14px;
+  gap: 7px;
+  font-size: 14px;
+}
+#online svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+.mp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: #8b9aa0;
+  box-shadow: 0 0 0 2px #ffffff1f;
+}
+.mp-dot.online {
+  background: #53e29a;
+  box-shadow: 0 0 10px #53e29aa6;
+}
+.mp-dot.connecting {
+  background: #ffd166;
+  animation: mpPulse 1.1s infinite ease-in-out;
+}
+@keyframes mpPulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+#mpToast {
+  position: absolute;
+  top: calc(var(--gap) + 56px);
+  right: var(--gap);
+  max-width: min(340px, 84vw);
+  background: #101d23eb;
+  border: 1px solid #ffd39159;
+  color: #ffefc9;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  box-shadow: 0 8px 26px #0005;
+  pointer-events: none;
+}
+
+#chatBox {
+  position: absolute;
+  left: var(--gap);
+  bottom: calc(var(--gap) + min(14vw, 175px) + 14px);
+  width: min(330px, 42vw);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: none;
+}
+#chatFeed {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 175px;
+  overflow-y: auto;
+  padding-right: 4px;
+  pointer-events: none;
+}
+#chatBox:not(.collapsed) #chatFeed {
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.chat-item {
+  align-self: flex-start;
+  max-width: 100%;
+  background: #0d181dc7;
+  border: 1px solid #ffffff1c;
+  backdrop-filter: blur(5px);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+  transition: opacity 0.45s;
+}
+.chat-item.sys {
+  background: #0f2027b5;
+  color: #ffe3ad;
+  font-size: 12px;
+}
+.chat-item.faded {
+  opacity: 0;
+  pointer-events: none;
+}
+#chatBox:not(.collapsed) .chat-item.faded {
+  opacity: 0.78;
+}
+.chat-name {
+  font-weight: 650;
+  margin-right: 6px;
+}
+#emoteRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: auto;
+}
+#emoteRow button {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 14px;
+  background: #101d22de;
+}
+#chatBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+#chatToggle {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 13px;
+  gap: 6px;
+  background: #0d191ec9;
+}
+#chatToggle svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+#chatForm {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+}
+#chatInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  font-size: 13px;
+  border-radius: 18px;
+  padding: 0 13px;
+}
+#chatSend {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+#multiplayer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mp-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0d181dc8;
+  border: 1px solid #ffffff1c;
+}
+.mp-status-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.mp-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mp-sub {
+  font-size: 12px;
+  color: #aebec4;
+  margin-top: 2px;
+}
+.mp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mp-block label,
+.mp-peers-head span {
+  font-size: 13px;
+  color: #d6e2e6;
+  font-weight: 600;
+}
+.mp-inline {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.mp-inline input {
+  flex: 1;
+  min-width: 0;
+}
+.mp-inline button,
+.mp-actions button {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  flex: none;
+}
+.gold-btn {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 650;
+}
+.mp-peers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#mpPeers {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 260px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.mp-peer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #0d181db0;
+  border: 1px solid #ffffff16;
+}
+.mp-peer-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.mp-peer-name {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-badge {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #ffd3912b;
+  color: var(--gold);
+  border: 1px solid #ffd39159;
+}
+.mp-peer-loc {
+  font-size: 12px;
+  color: #aebec4;
+  margin-top: 2px;
+}
+.mp-peer button {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 7px;
+  background: #ffd391;
+  color: var(--ink);
+  font-weight: 650;
+  flex: none;
+}
+.mp-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: #9fb0b6;
+  background: #0d181d78;
+  border-radius: 10px;
+}
+
+@media (max-width: 870px), (pointer: coarse) {
+  #online {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  #online svg {
+    width: 16px;
+    height: 16px;
+  }
+  #chatBox {
+    left: var(--gap);
+    top: 204px;
+    bottom: auto;
+    width: min(270px, calc(100vw - 32px));
+  }
+  #chatBox.collapsed #chatFeed {
+    max-height: 92px;
+  }
+  #mpToast {
+    top: 62px;
+    right: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 560px) {
+  #home-link {
+    display: none;
+  }
+}

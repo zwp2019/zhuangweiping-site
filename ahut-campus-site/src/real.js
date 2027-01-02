@@ -488,7 +488,7 @@ for (let i = 0; i < layer.data.length; i += 4) {
 }
 ctx.putImageData(layer, 0, 0)
 const nearbyLabels = [...dorms.map((d) => d.center), ...places.map((p) => p.label)]
-export function chart(c, x, z, heading, small) {
+export function chart(c, x, z, heading, small, peers = []) {
   const size = c.canvas.width
   c.save()
   if (small) {
@@ -560,6 +560,38 @@ export function chart(c, x, z, heading, small) {
       6,
     )
     c.fillText('100 m', -688, 470)
+  }
+  if (peers && peers.length) {
+    const peerScale = small ? (librarySurface(x, z) ? 0.36 : 1) : 1.7
+    for (const peer of peers) {
+      if (small && Math.hypot(x - peer.x, z - peer.z) > 135) continue
+      c.save()
+      c.translate(peer.x, peer.z)
+      if (small) c.rotate(-heading)
+      const r = 6.2 * peerScale
+      c.beginPath()
+      c.arc(0, 0, r * 1.45, 0, 2 * pi)
+      c.fillStyle = 'rgba(12, 22, 28, 0.38)'
+      c.fill()
+      c.beginPath()
+      c.arc(0, 0, r, 0, 2 * pi)
+      c.fillStyle = peer.color || '#4dd0e1'
+      c.fill()
+      c.lineWidth = 2.6 * peerScale
+      c.strokeStyle = '#ffffff'
+      c.stroke()
+      if (!small || Math.hypot(x - peer.x, z - peer.z) < 85) {
+        c.textAlign = 'center'
+        c.font = small ? `bold ${Math.round(11 * peerScale)}px sans-serif` : 'bold 18px sans-serif'
+        c.lineWidth = small ? 3 * peerScale : 5
+        c.strokeStyle = '#132229'
+        c.fillStyle = '#fff9e6'
+        const label = peer.indoor ? peer.name + ' (室内)' : peer.name
+        c.strokeText(label, 0, -r - (small ? 5 * peerScale : 8))
+        c.fillText(label, 0, -r - (small ? 5 * peerScale : 8))
+      }
+      c.restore()
+    }
   }
   c.translate(x, z)
   c.rotate(-heading)
