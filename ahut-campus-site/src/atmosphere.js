@@ -8,6 +8,7 @@ import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import concrete from '../assets/concrete_pavement.jpg'
 import { paint, pi, group, box, batch, ball } from './art.js'
+import { isMobile } from './device.js'
 import { litWindows } from './buildings.js'
 const smooth = T.MathUtils.smoothstep
 const color = (n) => new T.Color(n)
@@ -275,8 +276,8 @@ export function waterfront(scene, areas, plants) {
       const pond = new T.Mesh(geometry, water)
       if (p === lake) {
         const mirror = new Reflector(geometry, {
-          textureWidth: 640,
-          textureHeight: 360,
+          textureWidth: isMobile ? 320 : 640,
+          textureHeight: isMobile ? 180 : 360,
           multisample: 0,
           clipBias: 0.001,
         })

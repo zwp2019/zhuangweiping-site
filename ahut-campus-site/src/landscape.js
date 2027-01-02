@@ -7,6 +7,7 @@ import road from '../assets/asphalt_02.jpg'
 import stone from '../assets/concrete_pavement.jpg'
 import { pi, mesh, rand, box, group, cyl, rod, paint, batch, blob } from './art.js'
 import { fetchBuffer } from './fetchBuffer.js'
+import { isMobile } from './device.js'
 const load = (uri) => {
   const map = new T.TextureLoader().load(uri)
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -22,7 +23,26 @@ export function loadSkyBuffer(onChunk) {
 }
 export function daylight(scene, skyBuffer) {
   const env = new HDRLoader().parse(skyBuffer)
-  const sky = new T.DataTexture(env.data, env.width, env.height, T.RGBAFormat, env.type)
+  let { data, width, height, type } = env
+  if (isMobile && width >= 2048 && height >= 1024 && data?.length === width * height * 4) {
+    const nw = width >> 1,
+      nh = height >> 1
+    const small = new data.constructor(nw * nh * 4)
+    for (let y = 0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        const si = (y * 2 * width + x * 2) * 4
+        const di = (y * nw + x) * 4
+        small[di] = data[si]
+        small[di + 1] = data[si + 1]
+        small[di + 2] = data[si + 2]
+        small[di + 3] = data[si + 3]
+      }
+    }
+    data = small
+    width = nw
+    height = nh
+  }
+  const sky = new T.DataTexture(data, width, height, T.RGBAFormat, type)
   Object.assign(sky, {
     mapping: T.EquirectangularReflectionMapping,
     colorSpace: T.LinearSRGBColorSpace,
@@ -355,7 +375,7 @@ export function meadow(scene, ground, shade) {
   }
   shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   shape.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
-  const count = 14500
+  const count = isMobile ? 5500 : 14500
   const offsets = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) offsets.set([rnd() * 26, rnd() * 26, rnd()], 3 * i)
   shape.setAttribute('offset', new T.InstancedBufferAttribute(offsets, 3))

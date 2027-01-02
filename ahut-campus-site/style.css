@@ -679,6 +679,8 @@ input:focus {
   padding: 0 14px;
   gap: 7px;
   font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 #online svg {
   width: 18px;
@@ -994,6 +996,24 @@ input:focus {
 @media (max-width: 560px) {
   #home-link {
     display: none;
+  }
+  .tools {
+    gap: 6px;
+  }
+  #place small {
+    white-space: nowrap;
+  }
+  #online svg {
+    display: none;
+  }
+  #online {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  #time {
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 5px;
   }
 }
 

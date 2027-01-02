@@ -23,6 +23,7 @@ import { path, travel } from './traffic.js'
 import { stairSurface } from './stairs.js'
 import { bicycle } from './bike.js'
 import { fetchBuffer } from './fetchBuffer.js'
+import { isMobile } from './device.js'
 import geo from './geo.json'
 
 const library = [],
@@ -61,6 +62,13 @@ async function parseModel(url, i, onChunk) {
 }
 
 export async function loadPeople(onChunk) {
+  if (isMobile) {
+    // Load lightweight student GLBs sequentially on mobile to prevent iOS Safari/WKWebView OOM reloads.
+    for (let i = 0; i < npcUrls.length; i++) {
+      await parseModel(npcUrls[i], i, onChunk)
+    }
+    return
+  }
   await Promise.all([
     ...npcUrls.map((url, i) => parseModel(url, i, onChunk)),
     parseModel(heroUrls[0], 6, onChunk),
@@ -68,10 +76,11 @@ export async function loadPeople(onChunk) {
 }
 
 export function hasHero(index) {
-  return Boolean(library[6 + index])
+  return isMobile || Boolean(library[6 + index])
 }
 
 export function ensureHero(index) {
+  if (isMobile) return Promise.resolve(library[index])
   const slot = 6 + index
   if (library[slot]) return Promise.resolve(library[slot])
   if (!pending.has(slot)) {
@@ -87,6 +96,7 @@ export function ensureHero(index) {
 }
 
 export function preloadExtraHeroes() {
+  if (isMobile) return
   ensureHero(1).catch(() => {})
   ensureHero(2).catch(() => {})
 }

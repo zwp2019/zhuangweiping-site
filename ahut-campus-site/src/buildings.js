@@ -262,7 +262,7 @@ function facade(style) {
         rect(g, 0, 0, 256, 66)
         c.restore()
       }
-    const pixels = c.getImageData(0, 0, 1024, 1024)
+    const pixels = c.getImageData(0, 0, c.canvas.width, c.canvas.height)
     for (let i = 0; i < pixels.data.length; i += 4) {
       let v = (rand() - 0.5) * 13
       for (let j = 0; j < 3; j++) pixels.data[i + j] += v

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { isMobile } from './device.js'
 export const pi = Math.PI
 let seed = 572
 export function rand() {
@@ -13,13 +14,16 @@ export function group(p, x = 0, y = 0, z = 0) {
   return o
 }
 export function paint(w, h, fn) {
+  const scale = isMobile && w * h >= 768 * 768 ? 0.5 : 1
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  fn(c.getContext('2d'), w, h)
+  c.width = Math.max(1, Math.round(w * scale))
+  c.height = Math.max(1, Math.round(h * scale))
+  const ctx = c.getContext('2d')
+  if (scale !== 1) ctx.scale(scale, scale)
+  fn(ctx, w, h)
   const tex = new T.CanvasTexture(c)
   tex.colorSpace = T.SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = isMobile ? 2 : 4
   return tex
 }
 const mats = new Map(),
@@ -84,7 +88,8 @@ export function rod(p, c, a, b, r, n = 8) {
   return m
 }
 export function sign(p, str, x, y, z, w, h, bg = '#18516a', fg = '#fff7ce') {
-  const tex = paint(768, Math.round((768 * h) / w), (ctx, W, H) => {
+  const baseW = isMobile ? 384 : 768
+  const tex = paint(baseW, Math.max(32, Math.round((baseW * h) / w)), (ctx, W, H) => {
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = fg

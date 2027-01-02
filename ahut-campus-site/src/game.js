@@ -41,6 +41,7 @@ import { scooter } from './scooter.js'
 import { bicycle } from './bike.js'
 import { dorm, dormClear, onBalcony } from './k1.js'
 import { studyRoom, classRoom, canStudyAt, refectory, canDineAt, roomLight } from './rooms.js'
+import { isMobile } from './device.js'
 
 const $ = (id) => document.getElementById(id)
 const { sin, cos, abs, hypot } = Math,
@@ -49,13 +50,21 @@ const approach = (current, target, k) =>
   current + Math.atan2(sin(target - current), cos(target - current)) * k
 const renderer = new T.WebGLRenderer({
   canvas: $('world'),
-  antialias: true,
-  powerPreference: 'high-performance',
+  antialias: !isMobile,
+  powerPreference: isMobile ? 'default' : 'high-performance',
 })
 renderer.toneMapping = T.ACESFilmicToneMapping
 renderer.toneMappingExposure = 1.07
 renderer.shadowMap.enabled = true
-renderer.shadowMap.type = T.PCFSoftShadowMap
+renderer.shadowMap.type = isMobile ? T.PCFShadowMap : T.PCFSoftShadowMap
+if (isMobile) {
+  $('plan').width = 1248
+  $('plan').height = 864
+}
+$('world').addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  showToast('图形上下文暂时重置，正在恢复画面…', 4500)
+})
 const camera = new T.PerspectiveCamera(55, 1, 0.145, 565)
 camera.layers.enable(1)
 import { librarySurface, buildLibrary } from './library.js'
@@ -147,7 +156,9 @@ function resize() {
     h = innerHeight
   portrait = w / h < 0.9
   camera.aspect = w / h
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65, Math.sqrt(2500000 / (w * h))))
+  const maxDpr = isMobile ? 1.25 : 1.65
+  const maxPixels = isMobile ? 1150000 : 2500000
+  renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr, Math.sqrt(maxPixels / (w * h))))
   renderer.setSize(w, h, false)
   camera.updateProjectionMatrix()
 }
@@ -1554,7 +1565,7 @@ function frame(now) {
   renderer.render(scene, camera)
   requestAnimationFrame(frame)
 }
-const TOTAL_BOOT_BYTES = 24_200_000
+const TOTAL_BOOT_BYTES = isMobile ? 15_200_000 : 24_200_000
 let loadedBytes = 0
 function reportProgress(delta) {
   loadedBytes += delta
@@ -1565,24 +1576,35 @@ function reportProgress(delta) {
   if (bar) bar.style.width = `${pct}%`
 }
 
-Promise.all([loadSkyBuffer(reportProgress), loadPeople(reportProgress)])
-  .then(([skyBuffer]) => {
-    $('status').textContent = '正在构建秀山校区三维世界…'
-    const bar = $('loadbar')
-    if (bar) bar.style.width = '99%'
-    world = create(campus, skyBuffer)
-    changePerson()
-    hall.populate(actor)
-    life = campusLife(campus)
-    teleport(...arrival.slice(1))
-    $('game').hidden = false
-    last = performance.now()
-    frame(last)
-    $('loading').hidden = true
-    preloadExtraHeroes()
-    mp.connect()
-  })
-  .catch((err) => {
-    console.error(err)
-    $('status').textContent = '载入失败，请使用支持 WebGL 2 的浏览器重新打开'
-  })
+async function bootCampus() {
+  let skyBuffer
+  if (isMobile) {
+    // Load HDR and lightweight models sequentially on mobile to keep peak RAM well below iOS Jetsam limits.
+    skyBuffer = await loadSkyBuffer(reportProgress)
+    await loadPeople(reportProgress)
+  } else {
+    ;[skyBuffer] = await Promise.all([loadSkyBuffer(reportProgress), loadPeople(reportProgress)])
+  }
+  $('status').textContent = '正在构建秀山校区三维世界…'
+  const bar = $('loadbar')
+  if (bar) bar.style.width = '99%'
+  // Yield a frame so mobile browsers paint 99% and let GC reclaim temporary fetch buffers before GPU upload.
+  await new Promise((r) => setTimeout(r, 40))
+  world = create(campus, skyBuffer)
+  skyBuffer = null
+  changePerson()
+  hall.populate(actor)
+  life = campusLife(campus)
+  teleport(...arrival.slice(1))
+  $('game').hidden = false
+  last = performance.now()
+  frame(last)
+  $('loading').hidden = true
+  preloadExtraHeroes()
+  mp.connect()
+}
+
+bootCampus().catch((err) => {
+  console.error(err)
+  $('status').textContent = '载入失败，请使用支持 WebGL 2 的浏览器重新打开'
+})

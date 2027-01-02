@@ -27,6 +27,7 @@ import { grove, daylight, terrain, meadow } from './landscape.js'
 import * as T from 'three'
 import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
+import { isMobile } from './device.js'
 import geo from './geo.json'
 const { boundary, areas, roads } = geo
 const houses = fitDiningHalls([...geo.houses, ...annexes, ...dormAnnexes])
@@ -68,7 +69,7 @@ function draw(c, p, color, w = 0, holes = []) {
     c.fill('evenodd')
   }
 }
-const ground = make(2),
+const ground = make(isMobile ? 1 : 2),
   map = make(1),
   walk = make(1)
 const width = (t) => ({ residential: 9, primary: 8, footway: 3, living_street: 6 })[t] || 4
@@ -405,9 +406,12 @@ for (const c of [ground, map, walk]) markWaterfront(c, c === walk)
 for (const c of [ground, map, walk]) gardenMap(c, c === walk)
 linkPaving(map, true)
 linkPaving(ground, false)
-const grid = walk.getImageData(0, 0, W, H).data
+const rawGrid = walk.getImageData(0, 0, W, H).data
+const grid = new Uint8Array(W * H)
+for (let i = 0; i < grid.length; i++) grid[i] = rawGrid[i * 4]
+walk.canvas.width = walk.canvas.height = 0
 const index = (x, z) => Math.floor(z + Z) * W + Math.floor(x + X)
-const pass = (i) => grid[i * 4] > 85
+const pass = (i) => grid[i] > 85
 export function open(x, z) {
   const corridor = galleryPass(x, z)
   if (corridor !== undefined) return corridor
@@ -424,7 +428,7 @@ export function cameraClear(x, z) {
   const corridor = galleryPass(x, z)
   if (corridor !== undefined) return corridor
   const room = librarySurface(x, z)
-  return room ? !room.blocked : !behindPortal(x, z) && !solidPixels[4 * index(x, z)]
+  return room ? !room.blocked : !behindPortal(x, z) && !solidPixels[index(x, z)]
 }
 export function closest(x, z) {
   for (let r = 0; r < 85; r++)
@@ -487,6 +491,7 @@ for (let i = 0; i < layer.data.length; i += 4) {
   layer.data.set(palette, i)
 }
 ctx.putImageData(layer, 0, 0)
+map.canvas.width = map.canvas.height = 0
 const nearbyLabels = [...dorms.map((d) => d.center), ...places.map((p) => p.label)]
 export function chart(c, x, z, heading, small, peers = []) {
   const size = c.canvas.width
@@ -626,7 +631,7 @@ export function create(s, skyBuffer) {
   s.fog = new T.FogExp2(0xd5d9d6, 0.0038)
   const tex = new T.CanvasTexture(ground.canvas)
   tex.colorSpace = T.SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = isMobile ? 2 : 8
   const shade = make(1)
   shade.fillStyle = 'white'
   shade.fillRect(-X, -Z, W, H)
@@ -718,7 +723,7 @@ export function create(s, skyBuffer) {
               nearGate(u, v) ||
               plaza(u, v) ||
               !open(u, v) ||
-              grid[4 * index(u, v)] > 180 ||
+              grid[index(u, v)] > 180 ||
               Math.abs(v + 293) < 9 ||
               (u > 63 && u < 133 && v > 125 && v < 208)
             )
@@ -734,7 +739,7 @@ export function create(s, skyBuffer) {
                   [-4, -2, 0, 2, 4].every((d) => {
                     const x = hx + (dx / l) * d,
                       z = hz + (dz / l) * d
-                    return open(x, z) && grid[4 * index(x, z)] < 180
+                    return open(x, z) && grid[index(x, z)] < 180
                   })
                 )
                   plants.hedge(hx, hz, 7.72, -Math.atan2(dz, dx), 0.56 + rand() * 0.34)
@@ -746,7 +751,7 @@ export function create(s, skyBuffer) {
   for (let d of [-1, 1])
     for (let k = 0; k < 8; k++) {
       const x = 104 + d * (41 + rand() * 17), z = 167 + 15 * d + k * 3, r = 1.1 + rand() * 0.6
-      if (grid[4 * index(x, z)] < 180 && open(x, z)) plants.tree(x, z, r)
+      if (grid[index(x, z)] < 180 && open(x, z)) plants.tree(x, z, r)
     }
   for (const x of [237, 247, 278, 289, 301, 312, 326, 337]) plants.tree(x, -289.14, 1.04 + rand() * 0.46)
   for (const x of [239, 249, 278, 307, 331]) plants.lamp(x, -290)
@@ -775,7 +780,7 @@ export function create(s, skyBuffer) {
   for (let j = 0; j < 26; j++) {
     const x = -31 + Math.sin(j * 0.22) * 8,
       z = 115 + j * 5
-    if (!plaza(x, z) && open(x, z) && grid[4 * index(x, z)] < 180) plants.tree(x, z, 1.18 + rand() * 0.36)
+    if (!plaza(x, z) && open(x, z) && grid[index(x, z)] < 180) plants.tree(x, z, 1.18 + rand() * 0.36)
   }
   for (let j = 0; j < 10; j++) plants.tree(36 + j * 5, 143 + j * 1.6, 0.8 + rand() * 0.26)
   for (let x = 228; x < 334; x += 6) plants.hedge(x, -287.58, 6, -0.01, 0.73)
@@ -790,7 +795,7 @@ export function create(s, skyBuffer) {
         const [u, v] = project(i * d, 5.44)
         if (
           !open(u, v) ||
-          grid[4 * index(u, v)] > 180 ||
+          grid[index(u, v)] > 180 ||
           plants.trunks.some(([a, b]) => Math.abs(a - u) + Math.abs(b - v) < 4)
         )
           continue
@@ -829,13 +834,14 @@ export function create(s, skyBuffer) {
       plaza(x, z) ||
       nearGate(x, z) ||
       !open(x, z) ||
-      grid[i] > 180 ||
+      grid[i / 4] > 180 ||
       plants.trunks.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 21)
     )
       continue
     if (fieldMask[i + 1]) plants.hedge(x, z, 2.7, 0.29, 0.8)
     else plants.tree(x, z, 0.83 + rand() * 0.9)
   }
+  green.canvas.width = green.canvas.height = 0
   // Follow the planted strip inside the northern boundary, leaving the K/L path free.
   for (let i = 1; i < boundary.length; i++) {
     const [x, z] = boundary[i - 1],
@@ -886,7 +892,7 @@ export function create(s, skyBuffer) {
     if (open(x, z) && plants.trunks.every(([a, b]) => Math.hypot(a - x, b - z) > 3.6)) plants.tree(x, z, r)
   }
   courtTrees(plants)
-  northDetails(s, plants, (x, z) => open(x, z) && grid[4 * index(x, z)] < 180 && !plaza(x, z))
+  northDetails(s, plants, (x, z) => open(x, z) && grid[index(x, z)] < 180 && !plaza(x, z))
   const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)
   for (const [x, z, r] of plants.trunks) {
@@ -896,7 +902,7 @@ export function create(s, skyBuffer) {
     gradient.addColorStop(1, '#16161300')
     shade.fillStyle = gradient
     shade.fillRect(x - r * 5, z - r * 5, 10 * r, 10 * r)
-    if (open(x, z)) grid[4 * index(x, z)] = 0
+    if (open(x, z)) grid[index(x, z)] = 0
   }
   // Keep low, over-the-shoulder views out of dense hedges and tree trunks.
   solid.fillStyle = 'white'
@@ -908,7 +914,10 @@ export function create(s, skyBuffer) {
     solid.restore()
   }
   for (const [x, z, r] of plants.trunks) solid.fillRect(x - 0.31 * r, z - 0.31 * r, 0.62 * r, 0.62 * r)
-  solidPixels = solid.getImageData(0, 0, W, H).data
+  const rawSolid = solid.getImageData(0, 0, W, H).data
+  solidPixels = new Uint8Array(W * H)
+  for (let i = 0; i < solidPixels.length; i++) solidPixels[i] = rawSolid[i * 4]
+  solid.canvas.width = solid.canvas.height = 0
   const treeDetail = plants.finish()
   // Limit fine details to the near field. Keep full footprints and roof silhouettes at distance.
   const detail = []

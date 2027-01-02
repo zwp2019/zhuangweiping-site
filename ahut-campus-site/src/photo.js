@@ -192,7 +192,8 @@ export function composePhoto(sourceCanvas, options) {
   }
 
   // Default: 'film' cinematic postcard strip at the bottom.
-  const barH = Math.max(88, Math.round(sh * 0.125))
+  const isPortrait = sw < sh
+  const barH = isPortrait ? Math.max(96, Math.round(sw * 0.24)) : Math.max(88, Math.round(sh * 0.125))
   const out = document.createElement('canvas')
   out.width = sw
   out.height = sh + barH
@@ -215,6 +216,27 @@ export function composePhoto(sourceCanvas, options) {
   ctx.fillStyle = 'rgba(255, 211, 145, 0.45)'
   ctx.fillRect(0, sh, sw, Math.max(2, Math.round(barH * 0.02)))
 
+  if (isPortrait) {
+    const padX = Math.max(18, Math.round(sw * 0.06))
+    const maxW = sw - padX * 2
+    const mainSize = Math.max(18, Math.round(barH * 0.24))
+    const subSize = Math.max(11, Math.round(barH * 0.145))
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#fff9ec'
+    ctx.font = `700 ${mainSize}px "Songti SC","STSong","PingFang SC",serif`
+    ctx.fillText(titleLine, sw / 2, sh + barH * 0.3, maxW)
+
+    ctx.fillStyle = '#b4c5cb'
+    ctx.font = `500 ${subSize}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`
+    ctx.fillText(`安徽工业大学 · 秀山校区 · ${place}`, sw / 2, sh + barH * 0.58, maxW)
+
+    ctx.fillStyle = '#ffd391'
+    ctx.font = `500 ${subSize}px system-ui,"PingFang SC",sans-serif`
+    ctx.fillText(`${metaRight}  ·  ${siteTag}`, sw / 2, sh + barH * 0.82, maxW)
+    return out
+  }
+
   const padX = Math.max(26, Math.round(sw * 0.032))
   const mainSize = Math.max(22, Math.round(barH * 0.31))
   const subSize = Math.max(13, Math.round(barH * 0.19))
@@ -230,21 +252,21 @@ export function composePhoto(sourceCanvas, options) {
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#fff9ec'
   ctx.font = `700 ${mainSize}px "Songti SC","STSong","PingFang SC",serif`
-  ctx.fillText(titleLine, textX, sh + barH * 0.38, sw * 0.58)
+  ctx.fillText(titleLine, textX, sh + barH * 0.38, sw * 0.54)
 
   ctx.fillStyle = '#b4c5cb'
   ctx.font = `500 ${subSize}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`
-  ctx.fillText(`安徽工业大学 · 秀山校区 · ${place}`, textX, sh + barH * 0.72, sw * 0.58)
+  ctx.fillText(`安徽工业大学 · 秀山校区 · ${place}`, textX, sh + barH * 0.72, sw * 0.54)
 
   // Right: timestamp, weather & signature badge.
   ctx.textAlign = 'right'
   ctx.fillStyle = '#ffd391'
   ctx.font = `600 ${Math.round(subSize * 1.05)}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`
-  ctx.fillText(siteTag, sw - padX, sh + barH * 0.38, sw * 0.36)
+  ctx.fillText(siteTag, sw - padX, sh + barH * 0.38, sw * 0.34)
 
   ctx.fillStyle = '#9db0b7'
   ctx.font = `500 ${subSize}px system-ui,"PingFang SC",sans-serif`
-  ctx.fillText(metaRight, sw - padX, sh + barH * 0.72, sw * 0.36)
+  ctx.fillText(metaRight, sw - padX, sh + barH * 0.72, sw * 0.34)
 
   return out
 }

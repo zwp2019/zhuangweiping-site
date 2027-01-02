@@ -2,6 +2,7 @@ import { racks } from './street.js'
 import { roadPaint } from './roadPaint.js'
 import * as T from 'three'
 import { group, mesh, cyl, box, rod, paint, blob, rand, batch, pi } from './art.js'
+import { isMobile } from './device.js'
 const white = 0xfff5db,
   green = 0xc8ccc2,
   metal = 0x314e57
@@ -16,7 +17,7 @@ export function lighting(s, out = true) {
   c.far = 270
   c.near = 1
   c.updateProjectionMatrix()
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048)
   sun.shadow.normalBias = 0.022
   sun.shadow.bias = -0.00028
   sun.shadow.radius = 2
@@ -200,7 +201,8 @@ export function sportsSurface(scene, courts) {
       c.stroke()
     }
     c.globalCompositeOperation = 'source-atop'
-    for (let j = 0; j < 150000; j++) {
+    const grains = isMobile ? 32000 : 150000
+    for (let j = 0; j < grains; j++) {
       c.fillStyle = j % 2 ? '#16141311' : '#ecebdd0c'
       c.fillRect(rand() * 15 - 7.5, rand() * 28 - 14, 0.047, 0.047)
     }
