@@ -90,16 +90,24 @@ EOF
   systemctl enable "${SERVICE_NAME}" >/dev/null 2>&1 || true
   systemctl restart "${SERVICE_NAME}"
 else
-  # Stop any prior instance managed by this user.
+  # Stop any prior instance managed by this user and wait until port is actually freed.
   if [ -f "${APP_DIR}/server.pid" ]; then
     OLD_PID="$(cat "${APP_DIR}/server.pid" 2>/dev/null || true)"
     if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
       kill "$OLD_PID" 2>/dev/null || true
-      sleep 0.5
     fi
   fi
   pkill -f "${APP_DIR}/server.cjs" 2>/dev/null || true
-  sleep 0.3
+
+  for i in $(seq 1 20); do
+    if ! curl -fsS --connect-timeout 1 "http://127.0.0.1:${PORT}/ahut-ws/health" >/dev/null 2>&1; then
+      break
+    fi
+    if [ "$i" -eq 10 ]; then
+      pkill -9 -f "${APP_DIR}/server.cjs" 2>/dev/null || true
+    fi
+    sleep 0.3
+  done
 
   if command -v pm2 >/dev/null 2>&1; then
     pm2 delete "${SERVICE_NAME}" >/dev/null 2>&1 || true
@@ -117,18 +125,21 @@ else
         "${NODE_BIN}" "${APP_DIR}/server.cjs" \
         </dev/null >>"${APP_DIR}/server.log" 2>&1 &
     fi
-    echo $! > "${APP_DIR}/server.pid"
+    NEW_PID=$!
+    echo "$NEW_PID" > "${APP_DIR}/server.pid"
   fi
 fi
 
-# 3. Verify local WebSocket server health.
+# 3. Verify local WebSocket server health and confirm new process stayed alive.
 READY=0
-for _ in $(seq 1 15); do
+for _ in $(seq 1 20); do
   if curl -fsS "http://127.0.0.1:${PORT}/ahut-ws/health" >/dev/null 2>&1; then
-    READY=1
-    break
+    if [ -z "${NEW_PID:-}" ] || kill -0 "$NEW_PID" 2>/dev/null; then
+      READY=1
+      break
+    fi
   fi
-  sleep 0.4
+  sleep 0.35
 done
 if [ "$READY" -ne 1 ]; then
   echo "[ahut-ws] ERROR: local health check failed on 127.0.0.1:${PORT}"

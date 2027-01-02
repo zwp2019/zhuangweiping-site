@@ -537,10 +537,15 @@ heartbeatTimer.unref?.()
 function shutdown() {
   clearInterval(snapTimer)
   clearInterval(heartbeatTimer)
+  for (const ws of wss.clients) {
+    try {
+      ws.terminate()
+    } catch {}
+  }
   wss.close(() => {
     server.close(() => process.exit(0))
   })
-  setTimeout(() => process.exit(0), 2000).unref?.()
+  setTimeout(() => process.exit(0), 400).unref?.()
 }
 
 process.on('SIGTERM', shutdown)
