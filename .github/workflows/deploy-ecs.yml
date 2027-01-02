@@ -117,13 +117,13 @@ jobs:
             demo-site/.cloudflare/output/v1/workers/default/assets/ \
             "${USER_NAME}@${ECS_HOST}:${DEMO_DIR}/"
 
-          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "mkdir -p /www/ahut-campus-server"
+          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" 'mkdir -p "$HOME/ahut-campus-server"'
           rsync -rvz --no-perms --no-owner --no-group --omit-dir-times \
             -e "ssh $SSH_OPTS" \
             ahut-campus-server/dist/server.cjs \
             ahut-campus-server/deploy-ecs-ws.sh \
-            "${USER_NAME}@${ECS_HOST}:/www/ahut-campus-server/"
+            "${USER_NAME}@${ECS_HOST}:~/ahut-campus-server/"
 
-          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" "chmod +x /www/ahut-campus-server/deploy-ecs-ws.sh && /www/ahut-campus-server/deploy-ecs-ws.sh"
+          ssh $SSH_OPTS "${USER_NAME}@${ECS_HOST}" 'chmod +x "$HOME/ahut-campus-server/deploy-ecs-ws.sh" && "$HOME/ahut-campus-server/deploy-ecs-ws.sh"'
 
           rm -f ~/.ssh/deploy_key
