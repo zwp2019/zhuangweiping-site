@@ -1,7 +1,7 @@
 import { racks } from './street.js'
 import { roadPaint } from './roadPaint.js'
 import * as T from 'three'
-import { group, mesh, box, rod, paint, blob, rand, batch, pi } from './art.js'
+import { group, mesh, cyl, box, rod, paint, blob, rand, batch, pi } from './art.js'
 const white = 0xfff5db,
   green = 0xc8ccc2,
   metal = 0x314e57
@@ -75,11 +75,34 @@ export function streetDetails(scene, roads, width) {
   batch(stripes)
   const bikes = group(scene)
   const rim = new T.TorusGeometry(0.299, 0.023, 6, 30)
+  const tire = new T.TorusGeometry(0.184, 0.05, 6, 20)
+  function parkedScooter(o, color) {
+    const dark = 0x28292e
+    for (const d of [-1, 1]) {
+      mesh(o, tire, dark, 0, 0.234, d * 0.54).rotation.y = pi / 2
+      cyl(o, 0x85898b, 0, 0.234, d * 0.54, 0.14, 0.089, 0.14, 14).rotation.z = pi / 2
+      rod(o, dark, [0, 0.234, d * 0.54], [0, 0.54, d * 0.41], 0.06)
+    }
+    box(o, dark, 0, 0.21, 0, 0.39, 0.13, 0.83)
+    box(o, color, 0, 0.47, -0.35, 0.4, 0.43, 0.65, 0.11)
+    box(o, dark, 0, 0.74, -0.35, 0.39, 0.13, 0.71, 0.06)
+    box(o, 0xb93022, 0, 0.6, -0.68, 0.26, 0.07, 0.02)
+    box(o, color, 0, 0.56, 0.39, 0.4, 0.68, 0.14, 0.06).rotation.x = 0.1
+    rod(o, dark, [0, 0.85, 0.41], [0, 1.08, 0.33], 0.041)
+    rod(o, dark, [-0.32, 1.08, 0.33], [0.32, 1.08, 0.33], 0.025)
+    box(o, color, 0, 1.08, 0.36, 0.39, 0.17, 0.19, 0.06)
+    box(o, white, 0, 1.08, 0.45, 0.23, 0.1, 0.03, 0.014)
+    blob(o, 0, 0, 0.39, 1.01)
+  }
   function parkedRow(parent, start, z, count, variation) {
     for (let i = 0; i < count; i++) {
       const o = group(parent, start + i * 0.79, 0, z + variation() * 0.13)
       o.rotation.y = 0.23 + variation() * 0.34
       const color = [0x487e93, 0xb7b1a7, 0x3f4549, 0xb68136, 0xbe4d36][i % 5]
+      if (i % 3 === 1) {
+        parkedScooter(o, color)
+        continue
+      }
       for (let d of [-1, 1]) {
         mesh(o, rim, 0x242424, 0, 0.316, d * 0.55).rotation.y = pi / 2
         for (let j = 0; j < 6; j++) {

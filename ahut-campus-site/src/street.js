@@ -7,6 +7,7 @@ import { outdoorSteps } from './stairs.js'
 export const places = [
   ...retailStops,
   ...sportsStops,
+  { label: [99, -480, '凤翔路北门'], view: [125, -443, 0, 0.041] },
   { label: [-284, -32, '研究生食堂'], view: [-281, -7, 0.19, -0.04] },
   { label: [64, -77, '大学生活动中心'], view: [44.8, -34, 0.0077, 0.056] },
   { label: [260, 214, '逸夫楼食街'], view: [235, 232, -1.11, -0.045] },
@@ -15,6 +16,9 @@ export const places = [
 
 // Static bike stands share their coordinates with the collision map.
 export const racks = [
+  [198, -385],
+  [58, -222],
+  [153, -264],
   [32, -46],
   [62, -46],
   [324.9, 243.6],

@@ -1,3 +1,4 @@
+import { dormAnnexes, dormPaths, northWater, northDetails } from './northCampus.js'
 import { annexes, extraPaths } from './westCampus.js'
 import { sportsPark, drawPads, sportsObstacles } from './sportsPark.js'
 import { fitDiningHalls, stores, lectureStores, lectureWalk } from './retail.js'
@@ -27,14 +28,15 @@ import { lighting, hoop, streetDetails, sportsSurface } from './campus.js'
 import { group, mesh, paint, batch, pi, sign, box, rand } from './art.js'
 import geo from './geo.json'
 const { boundary, areas, roads } = geo
-const houses = fitDiningHalls([...geo.houses, ...annexes])
-roads.push(...extraPaths, ['', 'footway', lectureWalk, false])
+const houses = fitDiningHalls([...geo.houses, ...annexes, ...dormAnnexes])
+roads.push(...extraPaths, ...dormPaths, ['', 'footway', lectureWalk, false])
 // Keep the south footway outside both dining hall entrances.
 const hallPath = roads.find(
   ([, type, p]) => type === 'footway' && p.at(-1)?.[0] === 125.11 && p.at(-1)?.[1] === -115.84,
 )
 if (hallPath) hallPath[2].splice(-1, 0, [49, -114], [56, -109], [102, -109], [111, -115])
 areas.push([-1, 'water', lake])
+northWater.forEach((p, i) => areas.push([-2 - i, 'water', p]))
 roads.push(['湖桥', 'primary', crossings[0], false], ['图书馆广场', 'footway', crossings[1], false])
 const W = 1664,
   H = 1152,
@@ -126,6 +128,20 @@ function field(c) {
       if (c === ground) courts.push([x, z])
     }
   }
+  // Follow the north sports ground's mapped perimeter for the lane markings.
+  const ring = areas.find(([id]) => id === 1216689254)?.[2]
+  if (ring && c === ground) {
+    for (let lane = 1; lane <= 7; lane++) {
+      const dx = 1 - (lane * 1.23) / 51,
+        dz = 1 - (lane * 1.23) / 66
+      draw(
+        c,
+        ring.map(([x, z]) => [434 + (x - 434) * dx, -306 + (z + 306) * dz]),
+        '#f3d4bb',
+        0.19,
+      )
+    }
+  }
   drawPads(c, c !== ground)
   for (let x of [257, 278])
     for (let z of [-68, -35]) {
@@ -173,7 +189,44 @@ for (let c of [ground, map, walk]) {
   draw(c, boundary, c === walk ? '#777' : '#99ce58')
   if (c === walk) {
     for (const [, t, p] of areas) if (t === 'water') draw(c, p, 'black')
-  } else field(c)
+  } else {
+    field(c)
+    // The street beyond the northern campus boundary is background scenery.
+    if (c === ground) {
+      const street = [
+        [-840, -462],
+        [-425, -432],
+        [-220, -406],
+        [-120, -414],
+        [-58, -426],
+        [99, -480],
+        [142, -484],
+        [207, -476],
+        [256, -458],
+        [285, -442],
+        [334, -401],
+        [410, -398],
+        [584, -400],
+        [840, -418],
+      ]
+      draw(c, street, '#c2baa9', 22)
+      draw(c, street, '#787878', 17)
+      draw(c, street, '#d8b573', 0.46)
+      for (const [x, z, u, v] of [
+        [-56, -401, -58, -426],
+        [124.53, -466, 124, -484],
+      ])
+        draw(
+          c,
+          [
+            [x, z],
+            [u, v],
+          ],
+          '#909090',
+          9,
+        )
+    }
+  }
   for (let [name, t, p, area] of roads) {
     if (c !== walk && !area) draw(c, p, '#e6d1a7', width(t) + 1.4)
     draw(
@@ -204,6 +257,10 @@ for (let c of [ground, map, walk]) {
   if (c !== walk) {
     for (const [x, z, a, length, width] of [
       ...lectureStores.map(([, x, z, yaw, width]) => [x, z, yaw, 7, width + 2]),
+      ...racks.filter(([, z]) => z < -210).map(([x, z]) => [x, z - 1.5, 0, 3.2, 5]),
+      [144, -445, 0, 8.5, 10],
+      [182, -390.55, 0, 12, 15],
+      [382, -21.43, 0, 19, 12],
       [-284, -19.7, 0, 15, 27],
       [151, 250, pi, 19, 19],
       [151, 231, pi, 25, 3.6],
@@ -290,6 +347,13 @@ function obstacle(x, z, angle, rects) {
   walk.restore()
 }
 sportsObstacles(obstacle, courts)
+for (const x of [118.2, 131]) obstacle(x, -460.3, 0, [[-0.8, -0.8, 1.6, 1.6]])
+obstacle(144, -445, 0, [[-3.26, -0.38, 6.52, 0.82]])
+for (const [x, z] of [
+  [-69, -236],
+  [-58, -248],
+])
+  obstacle(x, z, 0, [[-0.4, -11, 0.8, 22]])
 obstacle(-284, -19.7, 0, [[-5.4, 0, 10.8, 1.44]])
 for (const [, x, z, yaw, width] of stores) obstacle(x, z, -yaw, [[-width / 2, 0, width, 1.42]])
 for (const g of eightDoors)
@@ -385,7 +449,7 @@ export const labels = [
   [425, -313, '北操场'],
   [576, -79, '冶金学院'],
   [368, 490, '东南门'],
-  [-52, -391, '北门'],
+  [-52, -391, 'J 区北门'],
   [-173, 1, '慧中路'],
   [511, 75, '东篮球场'],
   [175, 284, '逸夫楼'],
@@ -566,6 +630,11 @@ export function create(s, skyBuffer) {
   sportsPark(s, plants)
   const plaza = (a, b) =>
     linkClearance(a, b) ||
+    racks.some(([x, z]) => Math.abs(a - x) < 3.2 && Math.abs(b - z) < 2) ||
+    (a > 382 && a < 486 && b > -372 && b < -240) ||
+    (a > 134 && a < 155 && b > -450 && b < -432) ||
+    (a > 164 && a < 197 && b > -391 && b < -377) ||
+    (a > 374 && a < 390 && b > -23 && b < -5) ||
     (a > 533 && a < 565 && b > 189 && b < 285 && lectureStores.some(
       ([, x, z, yaw, w]) => Math.abs((a - x) * Math.cos(yaw) - (b - z) * Math.sin(yaw)) < w / 2 + 2 &&
         Math.hypot(a - x, b - z) < 12,
@@ -781,6 +850,7 @@ export function create(s, skyBuffer) {
   ]) {
     if (open(x, z) && plants.trunks.every(([a, b]) => Math.hypot(a - x, b - z) > 3.6)) plants.tree(x, z, r)
   }
+  northDetails(s, plants, (x, z) => open(x, z) && grid[4 * index(x, z)] < 180 && !plaza(x, z))
   const signLighting = landmark(s, plants)
   const lakes = waterfront(s, areas, plants)
   for (const [x, z, r] of plants.trunks) {

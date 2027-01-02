@@ -580,6 +580,21 @@ export function architecture(scene, houses) {
               Math.hypot(depth * 0.5, 2) + 0.65,
             )
             roof.rotation.x = d * Math.atan(4 / depth)
+            // Dark collector rows visible on the south slopes across the canal.
+            if (d === 1 && /G[1-4]|J[1-3]/.test(name) && length > 36) {
+              const bank = group(base, 0, height + 1.33, depth / 4)
+              bank.rotation.x = roof.rotation.x
+              const count = Math.floor((length - 13) / 2.35)
+              for (let j = 0; j < 3; j++) {
+                const z = (j - 1) * 2.07
+                box(bank, 0x9a9b98, 4, 0.195, z, count * 2.35, 0.105, 1.99)
+                for (let k = 0; k < count; k++) {
+                  const x = 4 + (k - (count - 1) / 2) * 2.35
+                  box(bank, (k + j) % 4 ? 0x344d64 : 0x405d71, x, 0.266, z, 2.26, 0.068, 1.89)
+                  box(bank, 0x829097, x, 0.305, z, 0.035, 0.015, 1.89)
+                }
+              }
+            }
           }
           box(base, 0x514646, 0, height + 2.4, 0, length + 0.58, 0.19, 0.2)
           box(base, 0xbfbdb0, -length * 0.39, height + 1.65, 0, 3.3, 3.4, 4.8)

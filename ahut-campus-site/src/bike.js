@@ -83,5 +83,5 @@ export function bicycle(scene, paint = 0xe8a13a) {
       beam.target.position.copy(root.localToWorld(new T.Vector3(turn * 3, 0, 5.7)))
     }
   }
-  return { root, animate }
+  return { root, animate, beam }
 }

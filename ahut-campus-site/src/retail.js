@@ -28,6 +28,9 @@ export const lectureWalk = [
 export const kfc = { x: 54.2, z: -187.19, yaw: pi + 0.013 }
 export const kfcName = '肯德基 · 八餐厅101'
 export const retailStops = [
+  { label: [180, -426, '家乐园'], view: [178, -380, -0.32, 0.02] },
+  { label: [139, -456, '北门外卖柜'], view: [140.2, -439, -0.18, 0.052] },
+  { label: [391, 23, '艾薇造型'], view: [379, -10, -0.26, 0.025] },
   { label: [576, 228, '阶教商铺'], view: [555.9, 278.2, 0.77, -0.013] },
   { label: [148, 247, '顺丰速运'], view: [147, 238, pi + 0.29, -0.02] },
   { label: [309, -80, '百味卤菜'], view: [305, -70, -0.27, -0.02] },
@@ -38,6 +41,8 @@ export const retailStops = [
 ]
 export const stores = [
   ...lectureStores,
+  ['家乐园', 182, -390.56, 0.002, 10.6, 0x287853, 'grocery'],
+  ['艾薇造型', 382.47, -21.43, -0.002, 6.7, 0x44333b, 'salon'],
   ['顺丰速运', 151, 250.04, pi, 10.4, 0x303338, 'post'],
   ['百味卤菜', 309.5, -82.74, 0, 8.8, 0x922d20, 'rice'],
   // Storefront, location, width, fascia and product display.
@@ -84,6 +89,7 @@ export function fitDiningHalls(houses) {
   })
 }
 export function nearShop(x, z) {
+  if (Math.abs(x - 182) < 7 && z > -391 && z < -379) return '家乐园'
   for (const [name, a, b, yaw, width] of stores) {
     const dx = x - a,
       dz = z - b,
@@ -185,6 +191,8 @@ const fascia = {
 }
 // Estimated window lettering and service counters, distinct from the map names.
 const windowText = {
+  家乐园: ['食品 · 饮料', '日用百货'],
+  艾薇造型: ['剪发 · 造型', 'HAIR STUDIO'],
   阶梯教室104打印店: ['彩印 · 复印', '装订 · 扫描'],
   库迪咖啡: ['点单  ORDER', '取餐  PICK UP'],
   绝世造型: ['剪发 · 造型', 'HAIR STUDIO'],
@@ -252,7 +260,7 @@ function shopWall(kind, bg) {
     for (let i = 0; i < 4; i++) rect('#fff3cf', 41 + 192 * i, 29, 110, 5)
   })
 }
-function lectureWindows(o, name, w, bg, kind) {
+function shopWindows(o, name, w, bg, kind) {
   for (const [i, label] of windowText[name].entries()) {
     const x = (i ? 1 : -1) * (w > 8 ? w / 3 : w / 2 - 0.95)
     sign(o, label, x, 2.65, 1.07, 1.49, 0.31, bg, '#fffdfa')
@@ -317,7 +325,7 @@ export function shopfronts(scene, vestibule) {
     box(raised, tone, 0, 3.65, face / 2 + 0.045, w, 0.95, face - 0.1)
     box(raised, 0xeae1ce, 0, 3.21, face + 0.02, w, 0.045, 0.045)
     const text = fascia[name] ?? name
-    if (windowText[name]) lectureWindows(raised, name, w, bg, kind)
+    if (windowText[name]) shopWindows(raised, name, w, bg, kind)
     sign(raised, text, 0, 3.66, face, Math.min(w - 0.36, anchor ? 6.1 : 8), 0.86, bg, '#fffdf6')
     for (let i = -1; i < 2; i++) box(raised, 0xffe7c2, i * w * 0.32, 3.028, 1.83, 0.57, 0.043, 0.199)
     if (anchor) {

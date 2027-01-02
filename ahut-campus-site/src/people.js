@@ -1,3 +1,4 @@
+import { scooter } from './scooter.js'
 import { dress } from './studentStyle.js'
 import { umbrella } from './umbrella.js'
 import { gateway, approachEntrance } from './gate.js'
@@ -151,7 +152,7 @@ export function actor(parent, index, detailed = false, look = index) {
       bone.quaternion.copy(q)
     }
   }
-  function ride(crank, steer) {
+  function ride(crank, steer, electric) {
     const base = worldRot(root),
       axis = X.clone().applyQuaternion(base)
     const lean = (o, amount) => {
@@ -161,24 +162,28 @@ export function actor(parent, index, detailed = false, look = index) {
       )
     }
     const seat = root.worldToLocal(point(bones.Hips))
-    model.position.set(-seat.x, 0.99 - seat.y, -0.145 - seat.z)
-    lean(bones.Spine02, 0.46)
+    model.position.set(-seat.x, (electric ? 0.93 : 0.99) - seat.y, -0.145 - seat.z)
+    lean(bones.Spine02, electric ? 0.12 : 0.46)
     lean(bones.Spine01, 0.115)
-    lean(bones.neck, -0.4)
+    lean(bones.neck, electric ? -0.16 : -0.4)
     const local = (...p) => root.localToWorld(vec(...p))
     for (const d of [-1, 1]) {
       const side = d > 0 ? 'Left' : 'Right',
         b = (suffix) => bones[side + suffix]
       const foot = b('Foot'),
         initial = worldRot(foot)
-      const pedal = local(
-        0.122 * d,
-        0.46 + d * 0.153 * Math.cos(crank),
-        -0.06 + d * 0.153 * Math.sin(crank),
-      )
+      const pedal = electric
+        ? local(d * 0.146, 0.416, 0.067)
+        : local(0.122 * d, 0.46 + d * 0.153 * Math.cos(crank), -0.06 + d * 0.153 * Math.sin(crank))
       solve(b('UpLeg'), b('Leg'), foot, pedal, vec(d * 0.11, 0, 1).applyQuaternion(base))
       foot.quaternion.copy(worldRot(foot.parent).invert().multiply(initial))
-      const wrist = local(0.244 * d, 1.091, 0.394 - d * 0.244 * Math.sin(steer))
+      const wrist = electric
+        ? local(
+            0.267 * d * Math.cos(steer) - 0.2 * Math.sin(steer),
+            1.104,
+            0.55 - 0.2 * Math.cos(steer) - 0.267 * d * Math.sin(steer),
+          )
+        : local(0.244 * d, 1.091, 0.394 - d * 0.244 * Math.sin(steer))
       solve(b('Arm'), b('ForeArm'), b('Hand'), wrist, vec(d * 0.52, -1, -0.5).applyQuaternion(base))
     }
   }
@@ -239,7 +244,7 @@ export function actor(parent, index, detailed = false, look = index) {
       model.position.y = -0.017
     } else {
       reset()
-      if (cycle) ride(crank, steer)
+      if (cycle) ride(crank, steer, cycle === 'electric')
       else {
         const shift = Math.sin(t * 0.93) * 0.018 + 0.026
         bones.Spine02.rotateX(Math.sin(t * 2.1) * 0.017 + 0.037)
@@ -401,6 +406,7 @@ export function actor(parent, index, detailed = false, look = index) {
 // Virtual students move over continuous routes. Only nearby skeletons are evaluated.
 export function campusLife(scene) {
   const routes = []
+  const motors = []
   const looks = [0, 1, 2, 1, 0, 2, 1, 5, 2, 0, 1, 2, 0, 1, 4, 0, 2, 1, 0, 1]
   const colors = [0x397885, 0x8d3035, 0xe2ae42, 0x343d47, 0xc7ccbf]
   let seed = 631
@@ -424,10 +430,12 @@ export function campusLife(scene) {
       const activity = random()
       for (let m = 0; m <= (pair ? 1 : 0); m++) {
         const id = routes.length
+        const electric = bike && id % 5 < 2
         routes.push({
           road,
           start: start + 0.21 * m,
-          v,
+          v: electric ? v + 1.2 : v,
+          electric,
           bike,
           sprint,
           food,
@@ -647,7 +655,8 @@ export function campusLife(scene) {
     const score = (p) => p.dist * (p.r.last === frame - 1 ? 0.82 : 1)
     near.sort((a, b) => score(a) - score(b))
     const accepted = []
-    let cyclists = 0,
+    let motorCount = 0,
+      cyclists = 0,
       walkers = 0
     for (const p of near) {
       if (p.r.bike ? cyclists >= 4 : walkers >= 16) continue
@@ -713,14 +722,17 @@ export function campusLife(scene) {
       o.scale.setScalar(r.bike ? 1 : 0.963 + 0.016 * (r.id % 6))
       r.last = frame
       if (r.bike) {
-        const bike = (r.model ??= bicycle(crowd, colors[r.id % colors.length]))
+        // Reuse at most four motor scooters, even when crossing the entire campus.
+        const bike = r.electric
+          ? (motors[motorCount++] ??= scooter(crowd, null, 0xb8c9dc))
+          : (r.model ??= bicycle(crowd, colors[r.id % colors.length]))
         bike.root.visible = true
         bike.root.position.copy(o.position)
         bike.root.rotation.copy(o.rotation)
         const phase = t * r.v + r.start,
           steer = p.turn ? 0.4 : -lean * 0.4
-        person.animate(dt, t, 0, true, phase, steer)
-        bike.animate(dt * r.v, phase, steer, 0)
+        person.animate(dt, t, 0, r.electric ? 'electric' : true, phase, steer)
+        bike.animate(dt * r.v, phase, steer, r.electric ? 1 - day : 0)
       } else {
         const glance =
           r.partner && !p.turn
@@ -739,6 +751,7 @@ export function campusLife(scene) {
         )
       }
     }
+    for (let i = motorCount; i < motors.length; i++) motors[i].root.visible = false
     for (const r of routes) if (r.model && r.last !== frame) r.model.root.visible = false
     pool.forEach((p, i) => {
       for (let k = used[i]; k < p.length; k++) p[k].root.visible = false

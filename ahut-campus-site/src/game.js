@@ -25,6 +25,7 @@ import {
 } from './stairs.js'
 import { group, pi } from './art.js'
 import { loadPeople, hasHero, ensureHero, preloadExtraHeroes, actor, campusLife } from './people.js'
+import { scooter } from './scooter.js'
 import { bicycle } from './bike.js'
 import { dorm, dormClear, onBalcony } from './k1.js'
 import { studyRoom, classRoom, canStudyAt, refectory, canDineAt, roomLight } from './rooms.js'
@@ -50,7 +51,10 @@ const campus = new T.Scene(),
   hall = buildLibrary(campus),
   hero = group(campus),
   pos = hero.position,
-  bike = bicycle(campus)
+  pedalBike = bicycle(campus),
+  electricBike = scooter(campus, pedalBike.beam)
+let bike = pedalBike,
+  braking = false
 let world = null
 const westLanding = approachGate(diningWest, 3.24)
 const upperDining = approachGate(diningEast, 3.24)
@@ -179,29 +183,44 @@ function standBike() {
   }
   bike.root.visible = false
 }
+function vehicleControls() {
+  const unavailable = !!indoor || flying || !!librarySurface(pos.x, pos.z)
+  $('ride').hidden = unavailable
+  $('scoot').hidden = unavailable || !!riding
+}
 function controls() {
-  $('ride').hidden = !!indoor || flying
+  vehicleControls()
   $('view').hidden = flying
   $('fly').hidden = !!indoor
   $('ride').querySelector('span').textContent = riding ? '下车' : '骑车'
+  $('ride')
+    .querySelector('use')
+    .setAttribute('href', riding === 'electric' ? '#scooterIcon' : '#bikeIcon')
+  $('throttle').textContent = riding === 'electric' ? '加速' : '蹬车'
+  $('vehicleName').textContent = riding === 'electric' ? '电驴' : '自行车'
   $('fly').querySelector('span').textContent = flying ? '落地' : '俯瞰'
   $('view').querySelector('span').textContent = first ? '第三人称' : '视角'
   $('run').textContent = flying ? '快速' : '跑步'
-  $('walkingKeys').hidden = riding
+  $('walkingKeys').hidden = !!riding
   $('cyclingKeys').hidden = !riding
   $('radar').hidden = !!indoor
   $('speed').hidden = !riding
   hero.visible = !first && !flying
   if (world) world.markers.visible = flying
 }
-function ride() {
-  if (flying || indoor) return
+function ride(electric = false) {
+  if (flying || indoor || (!riding && librarySurface(pos.x, pos.z))) return
   if (!riding && stairSurface(pos.x, pos.z)) {
     stairStop = clock + 2
     return
   }
   stairStop = 0
-  riding = !riding
+  if (!riding) {
+    bike.root.visible = false
+    bike = electric ? electricBike : pedalBike
+    riding = electric ? 'electric' : 'bicycle'
+  } else riding = false
+  braking = false
   speed = steer = reverseDelay = 0
   if (riding) {
     hero.rotation.y = pi + yaw
@@ -334,6 +353,7 @@ function teleport(x, z, a = yaw, p = 0.043) {
 function stop() {
   keys.clear()
   reverseDelay = 0
+  braking = false
   stick.set(0, 0)
   drag = joy = null
   $('stick').querySelector('i').style.transform = ''
@@ -366,7 +386,10 @@ $('close').onclick = $('back').onclick = $('resume').onclick = close
 $('overlay').onclick = (e) => {
   if (e.target === $('overlay')) close()
 }
-$('ride').onclick = ride
+$('ride').onclick = () => ride()
+$('scoot').onclick = () => {
+  if (!riding || riding === 'electric') ride(true)
+}
 $('fly').onclick = fly
 $('door').onclick = () => enter()
 $('shortcut').onclick = () => enter(true)
@@ -463,6 +486,7 @@ for (const option of $('skies').children)
 const shortcuts = {
   KeyV: 'view',
   KeyB: 'ride',
+  KeyQ: 'scoot',
   KeyT: 'time',
   KeyM: 'atlas',
   KeyF: 'fly',
@@ -561,6 +585,8 @@ function move(dt) {
     // Opposite input brakes to zero before engaging the other direction.
     const reverse = z > 0.12
     const forward = z < -0.08
+    const motor = riding === 'electric'
+    braking = keys.has('Space') || (reverse && speed > 0) || (forward && speed < 0)
     const decelerate = (rate) => Math.sign(speed) * Math.max(0, abs(speed) - dt * rate)
     if (!reverse) reverseDelay = 0
     if (keys.has('Space')) {
@@ -573,9 +599,10 @@ function move(dt) {
       reverseDelay = Math.max(0, reverseDelay - dt)
       if (!reverseDelay) speed = Math.max(-1.65, speed - dt * (2.4 * z + speed * 0.5))
     } else if (forward && speed < 0) speed = decelerate(6.2)
+    else if (forward && motor) speed = Math.min(8.8, speed + dt * (-z * 4.6 - speed * 0.32))
     else if (forward) speed = Math.min(fast ? 10.6 : 7.15, speed + dt * (-z * 3.42 - speed * 0.31))
     else speed = decelerate(speed < 0 ? 3.1 : 0.63 + speed * 0.095)
-    steer = T.MathUtils.damp(steer, -x * 0.53, 9, dt)
+    steer = T.MathUtils.damp(steer, -x * (motor ? 0.49 : 0.53), 9, dt)
     const direction = speed < 0 ? -1 : 1
     hero.rotation.y += direction * steer * (1.7 + Math.min(1, abs(speed) * 0.43)) * dt
     if (!drag && abs(speed) > 0.05) yaw = approach(yaw, hero.rotation.y - pi, 1 - Math.exp(-dt * 6))
@@ -746,7 +773,7 @@ function hud() {
   $('needle').style.left = 50 + sin(yaw) * 43 + '%'
   $('needle').style.top = 50 - cos(yaw) * 43 + '%'
   if (!indoor) chart($('map').getContext('2d'), pos.x, pos.z, yaw, true)
-  $('ride').hidden = !!indoor || flying || !!librarySurface(pos.x, pos.z)
+  vehicleControls()
   const near = doorway()
   const stairs = inStairs(),
     atTop = stairs && pos.y > stairwellTop - 0.01 && pos.z >= 1.75
@@ -877,7 +904,7 @@ function frame(now) {
       bike.root.rotation.copy(hero.rotation)
       bike.root.visible = true
     }
-    bike.animate(riding ? dist : 0, phase, steer, riding ? weather.night : 0)
+    bike.animate(riding ? dist : 0, phase, steer, riding ? weather.night : 0, braking)
   }
   if (indoor) {
     scene.userData.setClock?.(time)
